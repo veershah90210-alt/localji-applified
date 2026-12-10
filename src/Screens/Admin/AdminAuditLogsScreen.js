@@ -3,6 +3,7 @@ import { FlatList, RefreshControl, StatusBar, StyleSheet } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAdminContext } from '../../context/admin_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import AuditLogCard from '../../Component/AuditLogCard';
 import Loader from '../../Component/Loader';
@@ -11,6 +12,8 @@ import colors from '../../Utils/colors';
 
 const AdminAuditLogsScreen = props => {
   const { FetchAuditLogs, audit_logs_array, audit_logs_loading } = useAdminContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
@@ -26,8 +29,8 @@ const AdminAuditLogsScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Audit Logs"
         subtitle="SECURITY & COMPLIANCE"
@@ -45,8 +48,8 @@ const AdminAuditLogsScreen = props => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[colors.gold]}
-              tintColor={colors.gold}
+              colors={[t.gold]}
+              tintColor={t.gold}
             />
           }
           ListEmptyComponent={

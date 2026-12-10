@@ -246,7 +246,10 @@ router.get('/merchants', optionalAuth, (req, res) => {
       m =>
         m.business_name.toLowerCase().includes(query) ||
         (m.category_name || '').toLowerCase().includes(query) ||
-        (m.city || '').toLowerCase().includes(query),
+        (m.city || '').toLowerCase().includes(query) ||
+        (m.address || '').toLowerCase().includes(query) ||
+        (m.description || '').toLowerCase().includes(query) ||
+        (m.highlights || '').toLowerCase().includes(query),
     );
   }
   const hasExplicitCity = city && String(city).trim() !== '' && city !== 'Nearby (GPS)';

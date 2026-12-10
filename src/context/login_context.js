@@ -9,6 +9,7 @@ import {
   register_url,
   logout_url,
   profile_url,
+  change_password_url,
   update_interests_url,
   delete_user_url,
 } from '../Utils/baseUrl';
@@ -22,6 +23,9 @@ import {
   UPDATE_PROFILE_BEGIN,
   UPDATE_PROFILE_SUCCESS,
   UPDATE_PROFILE_ERROR,
+  CHANGE_PASSWORD_BEGIN,
+  CHANGE_PASSWORD_SUCCESS,
+  CHANGE_PASSWORD_ERROR,
   UPDATE_INTERESTS_BEGIN,
   UPDATE_INTERESTS_SUCCESS,
   UPDATE_INTERESTS_ERROR,
@@ -34,6 +38,7 @@ const initialState = {
   login_loading: false,
   register_loading: false,
   profile_loading: false,
+  password_loading: false,
   interests_loading: false,
   user_info: null,
   token: null,
@@ -319,6 +324,55 @@ export const Loginprovider = ({ children }) => {
     return null;
   };
 
+  const ChangePassword = async (payload, props) => {
+    const Token = await AsyncStorage.getItem('token');
+    dispatch({ type: CHANGE_PASSWORD_BEGIN });
+    try {
+      const res = await axios.post(change_password_url, payload, {
+        headers: {
+          Accept: ACCEPT_HEADER,
+          Authorization: 'Bearer ' + Token,
+        },
+      });
+      if (res.data?.status === 'Token is Expired') {
+        setLogout(props);
+        return false;
+      }
+      if (res.data?.success === 1 || res.data?.status === 'success') {
+        dispatch({ type: CHANGE_PASSWORD_SUCCESS });
+        Toast.show({
+          type: ALERT_TYPE.SUCCESS,
+          title: 'Password Updated',
+          textBody: res.data?.message || 'Your password has been changed',
+        });
+        if (props?.navigation?.goBack) {
+          props.navigation.goBack();
+        }
+        return true;
+      }
+      dispatch({ type: CHANGE_PASSWORD_ERROR });
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Error',
+        textBody: res.data?.message || 'Unable to change password',
+      });
+      return false;
+    } catch (err) {
+      console.log('change_password error:', err);
+      dispatch({ type: CHANGE_PASSWORD_ERROR });
+      if (err.response?.data?.status === 'Token is Expired') {
+        setLogout(props);
+        return false;
+      }
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Error',
+        textBody: err.response?.data?.message || 'Unable to change password',
+      });
+      return false;
+    }
+  };
+
   return (
     <LoginContext.Provider
       value={{
@@ -327,6 +381,7 @@ export const Loginprovider = ({ children }) => {
         LoginUser,
         RegisterUser,
         UpdateProfile,
+        ChangePassword,
         UpdateInterests,
         DeleteAccount,
         RefreshProfile,

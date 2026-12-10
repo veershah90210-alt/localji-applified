@@ -477,3 +477,286 @@ describe('Admin Brand Offers & Moderation', () => {
     expect(outOfBounds.body.data.city).toBe('Nearby (GPS)');
   });
 });
+
+describe('Staff Consent, Merchant Hierarchy & Employee Removal', () => {
+  test('Inviting staff requires user consent before upgrading role or granting access', async () => {
+    const ownerRes = await request(app).post('/api/v1/auth/login').send({
+      email: 'merchant@localji.in',
+      password: 'Merchant@123',
+    });
+    const ownerToken = ownerRes.body.data.token;
+
+    // Register Rohan as a customer
+    const rohanReg = await request(app).post('/api/v1/auth/register').send({
+      name: 'Rohan',
+      email: 'rohan.test@localji.in',
+      phone: '9777777771',
+      password: 'Password@123',
+    });
+    const rohanToken = rohanReg.body.data.token;
+
+    // Owner invites Rohan as Cashier (staff tier)
+    const inviteRes = await request(app)
+      .post('/api/v1/merchant/staff')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({
+        email: 'rohan.test@localji.in',
+        staff_name: 'Rohan',
+        role_tier: 'staff',
+        role_title: 'Cashier',
+        can_scan_qr: 1,
+      });
+    expect(inviteRes.status).toBe(201);
+    expect(inviteRes.body.data.status).toBe('pending');
+
+    // Rohan is STILL a customer and CANNOT access merchant dashboard
+    const rohanProfileBefore = await request(app)
+      .get('/api/v1/auth/profile')
+      .set('Authorization', `Bearer ${rohanToken}`);
+    expect(rohanProfileBefore.body.data.role).toBe('customer');
+    expect(rohanProfileBefore.body.data.pending_invitations_count).toBe(1);
+
+    const dashBefore = await request(app)
+      .get('/api/v1/merchant/dashboard')
+      .set('Authorization', `Bearer ${rohanToken}`);
+    expect(dashBefore.status).toBe(403);
+
+    // Rohan views pending invitations and declines first
+    const invListRes = await request(app)
+      .get('/api/v1/merchant/staff-invitations')
+      .set('Authorization', `Bearer ${rohanToken}`);
+    expect(invListRes.status).toBe(200);
+    expect(invListRes.body.data).toHaveLength(1);
+    const inviteId = invListRes.body.data[0].id;
+
+    const declineRes = await request(app)
+      .post(`/api/v1/merchant/staff-invitations/${inviteId}/respond`)
+      .set('Authorization', `Bearer ${rohanToken}`)
+      .send({ action: 'decline' });
+    expect(declineRes.status).toBe(200);
+
+    const rohanAfterDecline = await request(app)
+      .get('/api/v1/auth/profile')
+      .set('Authorization', `Bearer ${rohanToken}`);
+    expect(rohanAfterDecline.body.data.role).toBe('customer');
+    expect(rohanAfterDecline.body.data.pending_invitations_count).toBe(0);
+
+    // Owner re-invites Rohan, and Rohan accepts
+    const reinviteRes = await request(app)
+      .post('/api/v1/merchant/staff')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({
+        email: 'rohan.test@localji.in',
+        staff_name: 'Rohan',
+        role_tier: 'staff',
+        role_title: 'Cashier',
+        can_scan_qr: 1,
+      });
+    expect(reinviteRes.status).toBe(201);
+
+    const acceptRes = await request(app)
+      .post(`/api/v1/merchant/staff-invitations/${reinviteRes.body.data.id}/respond`)
+      .set('Authorization', `Bearer ${rohanToken}`)
+      .send({ action: 'accept' });
+    expect(acceptRes.status).toBe(200);
+
+    // Now Rohan is a merchant staff member and can access merchant dashboard
+    const rohanAfterAccept = await request(app)
+      .get('/api/v1/auth/profile')
+      .set('Authorization', `Bearer ${rohanToken}`);
+    expect(rohanAfterAccept.body.data.role).toBe('merchant');
+    expect(rohanAfterAccept.body.data.merchant.role_tier).toBe('staff');
+    expect(rohanAfterAccept.body.data.merchant.is_owner).toBe(0);
+    expect(rohanAfterAccept.body.data.merchant.can_manage_campaigns).toBe(0);
+
+    const dashAfter = await request(app)
+      .get('/api/v1/merchant/dashboard')
+      .set('Authorization', `Bearer ${rohanToken}`);
+    expect(dashAfter.status).toBe(200);
+  });
+
+  test('Merchant hierarchy restricts campaigns, business profile, and staff management', async () => {
+    const ownerRes = await request(app).post('/api/v1/auth/login').send({
+      email: 'merchant@localji.in',
+      password: 'Merchant@123',
+    });
+    const ownerToken = ownerRes.body.data.token;
+
+    const rohanRes = await request(app).post('/api/v1/auth/login').send({
+      email: 'rohan.test@localji.in',
+      password: 'Password@123',
+    });
+    const rohanToken = rohanRes.body.data.token;
+
+    // Get existing campaign from owner
+    const campsRes = await request(app)
+      .get('/api/v1/merchant/campaigns')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    const existingCampaignId = campsRes.body.data[0].id;
+
+    // Staff (Cashier) CANNOT create, edit, or toggle campaigns, CANNOT update profile, CANNOT invite staff
+    const createCampStaff = await request(app)
+      .post('/api/v1/merchant/campaigns')
+      .set('Authorization', `Bearer ${rohanToken}`)
+      .send({
+        title: 'Unauthorized Promo',
+        discount_type: 'percentage',
+        discount_value: 20,
+        total_limit: 10,
+        valid_from: new Date().toISOString(),
+        valid_until: new Date(Date.now() + 86400000).toISOString(),
+      });
+    expect(createCampStaff.status).toBe(403);
+
+    const editCampStaff = await request(app)
+      .put(`/api/v1/merchant/campaigns/${existingCampaignId}`)
+      .set('Authorization', `Bearer ${rohanToken}`)
+      .send({ title: 'Hacked Title' });
+    expect(editCampStaff.status).toBe(403);
+
+    const toggleCampStaff = await request(app)
+      .post('/api/v1/merchant/campaigns/toggle-status')
+      .set('Authorization', `Bearer ${rohanToken}`)
+      .send({ campaign_id: existingCampaignId, status: 'paused' });
+    expect(toggleCampStaff.status).toBe(403);
+
+    const editProfileStaff = await request(app)
+      .put('/api/v1/merchant/profile')
+      .set('Authorization', `Bearer ${rohanToken}`)
+      .send({ business_name: 'Hacked Name' });
+    expect(editProfileStaff.status).toBe(403);
+
+    // Owner promotes Rohan to Manager
+    const staffListRes = await request(app)
+      .get('/api/v1/merchant/staff')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    const rohanStaffRow = staffListRes.body.data.find(s => s.email === 'rohan.test@localji.in');
+    expect(rohanStaffRow).toBeTruthy();
+
+    const promoteRes = await request(app)
+      .put(`/api/v1/merchant/staff/${rohanStaffRow.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ role_tier: 'manager', role_title: 'Store Manager', can_manage_campaigns: 1 });
+    expect(promoteRes.status).toBe(200);
+    expect(promoteRes.body.data.role_tier).toBe('manager');
+    expect(promoteRes.body.data.can_manage_campaigns).toBe(1);
+
+    // Manager CAN create and edit campaigns, but STILL CANNOT edit business profile or remove staff
+    const createCampMgr = await request(app)
+      .post('/api/v1/merchant/campaigns')
+      .set('Authorization', `Bearer ${rohanToken}`)
+      .send({
+        title: 'Manager Promo',
+        discount_type: 'fixed',
+        discount_value: 50,
+        total_limit: 20,
+        valid_from: new Date().toISOString(),
+        valid_until: new Date(Date.now() + 86400000).toISOString(),
+      });
+    expect(createCampMgr.status).toBe(201);
+
+    const editProfileMgr = await request(app)
+      .put('/api/v1/merchant/profile')
+      .set('Authorization', `Bearer ${rohanToken}`)
+      .send({ business_name: 'Hacked By Manager' });
+    expect(editProfileMgr.status).toBe(403);
+
+    const deleteStaffMgr = await request(app)
+      .delete(`/api/v1/merchant/staff/${rohanStaffRow.id}`)
+      .set('Authorization', `Bearer ${rohanToken}`);
+    expect(deleteStaffMgr.status).toBe(403);
+
+    // Owner removes Rohan from staff
+    const removeRes = await request(app)
+      .delete(`/api/v1/merchant/staff/${rohanStaffRow.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`);
+    expect(removeRes.status).toBe(200);
+
+    // Rohan's role reverts to customer and merchant access is revoked
+    const rohanAfterRemove = await request(app)
+      .get('/api/v1/auth/profile')
+      .set('Authorization', `Bearer ${rohanToken}`);
+    expect(rohanAfterRemove.body.data.role).toBe('customer');
+    expect(rohanAfterRemove.body.data.merchant).toBeNull();
+
+    const dashAfterRemove = await request(app)
+      .get('/api/v1/merchant/dashboard')
+      .set('Authorization', `Bearer ${rohanToken}`);
+    expect(dashAfterRemove.status).toBe(403);
+  });
+});
+
+describe('Profile Enhancements, Merchant Photos & Password Change', () => {
+  test('User can update extended profile fields, view stats, and change password', async () => {
+    const loginRes = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'customer@localji.in', password: 'Customer@123' });
+    expect(loginRes.status).toBe(200);
+    const token = loginRes.body.data.token;
+
+    const updateRes = await request(app)
+      .put('/api/v1/auth/profile')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        bio: 'Love neighborhood bakeries',
+        address: 'Indiranagar 100ft Rd',
+        avatar_url: 'https://example.com/avatar.jpg',
+      });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.data.bio).toBe('Love neighborhood bakeries');
+    expect(updateRes.body.data.address).toBe('Indiranagar 100ft Rd');
+    expect(updateRes.body.data.avatar_url).toBe('https://example.com/avatar.jpg');
+    expect(updateRes.body.data.stats).toBeDefined();
+
+    const badPass = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ current_password: 'WrongPassword', new_password: 'NewPassword@123' });
+    expect(badPass.status).toBe(401);
+
+    const changePass = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ current_password: 'Customer@123', new_password: 'NewPassword@123' });
+    expect(changePass.status).toBe(200);
+
+    const oldLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'customer@localji.in', password: 'Customer@123' });
+    expect(oldLogin.status).toBe(401);
+
+    const newLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'customer@localji.in', password: 'NewPassword@123' });
+    expect(newLogin.status).toBe(200);
+  });
+
+  test('Merchant owner can update photos and rich business details', async () => {
+    const loginRes = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'merchant@localji.in', password: 'Merchant@123' });
+    expect(loginRes.status).toBe(200);
+    const token = loginRes.body.data.token;
+
+    const updateRes = await request(app)
+      .put('/api/v1/merchant/profile')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        opening_hours: 'Mon-Sun: 11 AM - 11 PM',
+        website: 'https://roma.example.com',
+        highlights: 'Wood-fired oven • Patio seating',
+        price_range: '₹₹ • ₹900 for two',
+        images: [
+          'https://example.com/p1.jpg',
+          'https://example.com/p2.jpg',
+        ],
+      });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.data.opening_hours).toBe('Mon-Sun: 11 AM - 11 PM');
+    expect(updateRes.body.data.website).toBe('https://roma.example.com');
+    expect(JSON.parse(updateRes.body.data.images_json)).toEqual([
+      'https://example.com/p1.jpg',
+      'https://example.com/p2.jpg',
+    ]);
+  });
+});

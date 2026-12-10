@@ -1,20 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
-  KeyboardAvoidingView,
-  ScrollView,
-  Platform,
   StatusBar,
   StyleSheet,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useLoginContext } from '../../context/login_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
+import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import colors from '../../Utils/colors';
 import { isValidEmail, isValidMobile, isNonEmpty } from '../../Utils/validation';
 
@@ -26,8 +25,16 @@ const RegisterScreen = props => {
   const [role, setRole] = useState('customer');
 
   const { RegisterUser, register_loading } = useLoginContext();
+  const { theme, selected_location, DetectAndPinpointCity } = useBasicContext();
+  const t = theme || colors;
 
-  const handleRegister = () => {
+  useEffect(() => {
+    if (selected_location?.mode !== 'gps') {
+      DetectAndPinpointCity(false);
+    }
+  }, []);
+
+  const handleRegister = async () => {
     if (!isNonEmpty(name)) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
@@ -61,6 +68,14 @@ const RegisterScreen = props => {
       return;
     }
 
+    let loc = selected_location;
+    if (loc?.mode !== 'gps') {
+      const detected = await DetectAndPinpointCity(false);
+      if (detected) {
+        loc = detected;
+      }
+    }
+
     RegisterUser(
       {
         name: name.trim(),
@@ -68,26 +83,26 @@ const RegisterScreen = props => {
         phone: phone.trim(),
         password,
         role,
+        city: loc?.city || 'Bengaluru',
+        latitude: loc?.latitude,
+        longitude: loc?.longitude,
       },
       props,
     );
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Create Account"
         subtitle="JOIN LOCALJI"
         onBack={() => props.navigation.goBack()}
       />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}>
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled">
-          <Text style={styles.roleLabel}>Select Account Type</Text>
+      <KeyboardAwareContainer
+        contentContainerStyle={styles.scroll}
+        keyboardVerticalOffset={72}>
+          <Text style={[styles.roleLabel, { color: t.gold }]}>Select Account Type</Text>
           <View style={styles.roleRow}>
             {[
               { key: 'customer', label: 'Customer' },
@@ -95,12 +110,17 @@ const RegisterScreen = props => {
             ].map(item => (
               <TouchableOpacity
                 key={item.key}
-                style={[styles.rolePill, role === item.key && styles.rolePillActive]}
+                style={[
+                  styles.rolePill,
+                  { backgroundColor: t.surface, borderColor: t.border },
+                  role === item.key && { backgroundColor: t.gold, borderColor: t.gold },
+                ]}
                 onPress={() => setRole(item.key)}>
                 <Text
                   style={[
                     styles.roleText,
-                    role === item.key && styles.roleTextActive,
+                    { color: t.textSecondary },
+                    role === item.key && { color: t.white, fontWeight: '800' },
                   ]}>
                   {item.label}
                 </Text>
@@ -108,7 +128,7 @@ const RegisterScreen = props => {
             ))}
           </View>
 
-          <View style={styles.card}>
+          <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
             <CustomInput
               label="Full Name"
               value={name}
@@ -148,8 +168,7 @@ const RegisterScreen = props => {
               style={styles.submitBtn}
             />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareContainer>
     </LinearGradient>
   );
 };

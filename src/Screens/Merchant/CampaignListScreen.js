@@ -3,6 +3,7 @@ import { FlatList, RefreshControl, StatusBar, StyleSheet } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { useMerchantContext } from '../../context/merchant_context';
+import { useLoginContext } from '../../context/login_context';
 import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CampaignCard from '../../Component/CampaignCard';
@@ -16,10 +17,19 @@ const CampaignListScreen = props => {
     campaigns_array,
     campaigns_loading,
     ToggleCampaignStatus,
+    merchant_profile,
   } = useMerchantContext();
+  const { user_info } = useLoginContext();
   const { theme } = useBasicContext();
   const t = theme || colors;
   const [refreshing, setRefreshing] = useState(false);
+
+  const canManageCampaigns = Boolean(
+    merchant_profile?.is_owner ||
+      merchant_profile?.can_manage_campaigns ||
+      user_info?.merchant?.is_owner ||
+      user_info?.merchant?.can_manage_campaigns,
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -38,10 +48,12 @@ const CampaignListScreen = props => {
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Campaigns"
-        subtitle="MANAGE COUPONS"
-        rightIcon="add"
-        onRightPress={() =>
-          props.navigation.navigate('AddEditCampaignScreen', { campaign: null })
+        subtitle={canManageCampaigns ? 'MANAGE COUPONS' : 'VIEW COUPONS (READ-ONLY)'}
+        rightIcon={canManageCampaigns ? 'add' : undefined}
+        onRightPress={
+          canManageCampaigns
+            ? () => props.navigation.navigate('AddEditCampaignScreen', { campaign: null })
+            : undefined
         }
       />
 
@@ -56,24 +68,31 @@ const CampaignListScreen = props => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[colors.gold]}
-              tintColor={colors.gold}
+              colors={[t.gold]}
+              tintColor={t.gold}
             />
           }
           ListEmptyComponent={
             <EmptyState
               icon="pricetag-outline"
               title="No Campaigns Yet"
-              subtitle="Create your first coupon campaign to attract nearby customers."
-              actionTitle="Create Campaign"
-              onAction={() =>
-                props.navigation.navigate('AddEditCampaignScreen', { campaign: null })
+              subtitle={
+                canManageCampaigns
+                  ? 'Create your first coupon campaign to attract nearby customers.'
+                  : 'No active campaigns yet. Only owners or managers can create campaigns.'
+              }
+              actionTitle={canManageCampaigns ? 'Create Campaign' : undefined}
+              onAction={
+                canManageCampaigns
+                  ? () => props.navigation.navigate('AddEditCampaignScreen', { campaign: null })
+                  : undefined
               }
             />
           }
           renderItem={({ item }) => (
             <CampaignCard
               item={item}
+              canManage={canManageCampaigns}
               onEdit={c =>
                 props.navigation.navigate('AddEditCampaignScreen', { campaign: c })
               }

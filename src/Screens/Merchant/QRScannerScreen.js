@@ -16,6 +16,7 @@ import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
+import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import colors from '../../Utils/colors';
 import { requestCameraPermission } from '../../Utils/permissions';
 import { formatCurrency } from '../../Utils/validation';
@@ -140,7 +141,7 @@ const QRScannerScreen = props => {
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader title="QR Scanner" subtitle="VALIDATE & REDEEM" />
 
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareContainer contentContainerStyle={styles.scroll}>
         {scannerOpen && hasCameraPerm ? (
           <View style={styles.cameraWrap}>
             <Camera
@@ -148,8 +149,8 @@ const QRScannerScreen = props => {
               scanBarcode
               onReadCode={handleBarCodeRead}
               showFrame
-              laserColor={colors.gold}
-              frameColor={colors.gold}
+              laserColor={t.gold}
+              frameColor={t.gold}
             />
             <CustomButton
               title="Close Camera"
@@ -159,14 +160,14 @@ const QRScannerScreen = props => {
             />
           </View>
         ) : (
-          <View style={styles.card}>
+          <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
             <Ionicons
               name="qr-code-outline"
               size={48}
-              color={colors.gold}
+              color={t.gold}
               style={styles.centerIcon}
             />
-            <Text style={styles.heading}>Step 1: Scan Customer QR</Text>
+            <Text style={[styles.heading, { color: t.textWhite }]}>Step 1: Scan Customer QR</Text>
             <CustomButton
               title="Open Camera Scanner"
               icon="camera-outline"
@@ -174,7 +175,9 @@ const QRScannerScreen = props => {
               style={styles.scanBtn}
             />
 
-            <Text style={styles.orText}>OR ENTER QR TOKEN / COUPON CODE</Text>
+            <Text style={[styles.orText, { color: t.textMuted }]}>
+              OR ENTER QR TOKEN / COUPON CODE
+            </Text>
 
             <CustomInput
               label="QR Token or Coupon Code"
@@ -192,24 +195,28 @@ const QRScannerScreen = props => {
         )}
 
         {qr_validation_error ? (
-          <View style={styles.errorCard}>
-            <Ionicons name="alert-circle-outline" size={24} color={colors.danger} />
-            <Text style={styles.errorText}>{qr_validation_error}</Text>
+          <View style={[styles.errorCard, { borderColor: t.danger }]}>
+            <Ionicons name="alert-circle-outline" size={24} color={t.danger} />
+            <Text style={[styles.errorText, { color: t.danger }]}>{qr_validation_error}</Text>
           </View>
         ) : null}
 
         {qr_validation_result ? (
-          <View style={styles.resultCard}>
+          <View style={[styles.resultCard, { backgroundColor: t.surface, borderColor: t.success }]}>
             <View style={styles.validBadge}>
-              <Ionicons name="checkmark-circle" size={18} color={colors.success} />
-              <Text style={styles.validText}>VALID COUPON — READY TO REDEEM</Text>
+              <Ionicons name="checkmark-circle" size={18} color={t.success} />
+              <Text style={[styles.validText, { color: t.success }]}>
+                VALID COUPON — READY TO REDEEM
+              </Text>
             </View>
 
-            <Text style={styles.campTitle}>{qr_validation_result.campaign_title}</Text>
-            <Text style={styles.custInfo}>
+            <Text style={[styles.campTitle, { color: t.textWhite }]}>
+              {qr_validation_result.campaign_title}
+            </Text>
+            <Text style={[styles.custInfo, { color: t.gold }]}>
               Customer: {qr_validation_result.customer_name} ({qr_validation_result.coupon_code})
             </Text>
-            <Text style={styles.ruleText}>
+            <Text style={[styles.ruleText, { color: t.textSecondary }]}>
               Discount:{' '}
               {qr_validation_result.discount_type === 'percentage'
                 ? `${qr_validation_result.discount_value}%`
@@ -258,7 +265,7 @@ const QRScannerScreen = props => {
             </View>
           </View>
         ) : null}
-      </ScrollView>
+      </KeyboardAwareContainer>
     </LinearGradient>
   );
 };

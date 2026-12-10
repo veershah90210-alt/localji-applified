@@ -3,10 +3,7 @@ import {
   View,
   Text,
   Image,
-  ScrollView,
   TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
   StatusBar,
   StyleSheet,
 } from 'react-native';
@@ -21,14 +18,16 @@ import { useLoginContext } from '../../context/login_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
+import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import colors from '../../Utils/colors';
 import { requestCameraPermission, requestStoragePermission } from '../../Utils/permissions';
 import { isNonEmpty, isValidEmail, isValidMobile } from '../../Utils/validation';
 
 const MerchantRegisterScreen = props => {
-  const { categories_array, FetchCategories } = useBasicContext();
+  const { categories_array, FetchCategories, theme } = useBasicContext();
   const { RegisterMerchant, register_merchant_loading } = useMerchantContext();
   const { RefreshProfile } = useLoginContext();
+  const t = theme || colors;
 
   const [businessName, setBusinessName] = useState('');
   const [categoryId, setCategoryId] = useState(1);
@@ -161,34 +160,31 @@ const MerchantRegisterScreen = props => {
   }));
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Merchant Onboarding"
         subtitle="PARTNER WITH LOCALJI"
         onBack={() => props.navigation.goBack()}
       />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}>
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled">
-          <View style={styles.card}>
+      <KeyboardAwareContainer
+        contentContainerStyle={styles.scroll}
+        keyboardVerticalOffset={72}>
+          <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
             <CustomInput
               label="Business Name"
               value={businessName}
               onChangeText={setBusinessName}
             />
 
-            <Text style={styles.label}>BUSINESS CATEGORY</Text>
+            <Text style={[styles.label, { color: t.gold }]}>BUSINESS CATEGORY</Text>
             <Dropdown
-              style={styles.dropdown}
-              placeholderStyle={styles.dropdownPlaceholder}
-              selectedTextStyle={styles.dropdownText}
-              containerStyle={styles.dropdownContainer}
-              itemTextStyle={styles.dropdownItemText}
-              activeColor={colors.goldFaint}
+              style={[styles.dropdown, { backgroundColor: t.background, borderColor: t.border }]}
+              placeholderStyle={[styles.dropdownPlaceholder, { color: t.textMuted }]}
+              selectedTextStyle={[styles.dropdownText, { color: t.textWhite }]}
+              containerStyle={[styles.dropdownContainer, { backgroundColor: t.surface, borderColor: t.border }]}
+              itemTextStyle={[styles.dropdownItemText, { color: t.textWhite }]}
+              activeColor={t.goldFaint}
               data={categoryOptions}
               labelField="label"
               valueField="value"
@@ -235,24 +231,28 @@ const MerchantRegisterScreen = props => {
             />
 
             <View style={styles.photoHeader}>
-              <Text style={styles.label}>BUSINESS PHOTOS (MIN 2 REQUIRED)</Text>
+              <Text style={[styles.label, { color: t.gold }]}>BUSINESS PHOTOS (MIN 2 REQUIRED)</Text>
               <Text
                 style={[
                   styles.photoCount,
-                  { color: selectedImages.length >= 2 ? colors.success : colors.warning },
+                  { color: selectedImages.length >= 2 ? t.success : t.warning },
                 ]}>
                 {selectedImages.length} / 2 min
               </Text>
             </View>
 
             <View style={styles.photoBtnRow}>
-              <TouchableOpacity style={styles.uploadBtn} onPress={handlePickFromGallery}>
-                <Ionicons name="images-outline" size={18} color={colors.gold} />
-                <Text style={styles.uploadText}>Gallery</Text>
+              <TouchableOpacity
+                style={[styles.uploadBtn, { borderColor: t.gold, backgroundColor: t.goldFaint }]}
+                onPress={handlePickFromGallery}>
+                <Ionicons name="images-outline" size={18} color={t.gold} />
+                <Text style={[styles.uploadText, { color: t.gold }]}>Gallery</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.uploadBtn} onPress={handleTakePhoto}>
-                <Ionicons name="camera-outline" size={18} color={colors.gold} />
-                <Text style={styles.uploadText}>Camera</Text>
+              <TouchableOpacity
+                style={[styles.uploadBtn, { borderColor: t.gold, backgroundColor: t.goldFaint }]}
+                onPress={handleTakePhoto}>
+                <Ionicons name="camera-outline" size={18} color={t.gold} />
+                <Text style={[styles.uploadText, { color: t.gold }]}>Camera</Text>
               </TouchableOpacity>
             </View>
 
@@ -280,8 +280,7 @@ const MerchantRegisterScreen = props => {
               loading={register_merchant_loading}
             />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareContainer>
     </LinearGradient>
   );
 };

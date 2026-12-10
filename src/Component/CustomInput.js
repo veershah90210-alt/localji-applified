@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
+import { useKeyboardAware } from './KeyboardAwareContainer';
 import colors from '../Utils/colors';
 
 const CustomInput = ({
@@ -21,11 +22,13 @@ const CustomInput = ({
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [hidePassword, setHidePassword] = useState(secureTextEntry);
+  const wrapperRef = useRef(null);
+  const keyboardAware = useKeyboardAware();
   const { theme } = useBasicContext();
   const t = theme || colors;
 
   return (
-    <View style={[styles.wrapper, style]}>
+    <View ref={wrapperRef} collapsable={false} style={[styles.wrapper, style]}>
       {label ? <Text style={[styles.label, { color: t.gold }]}>{label}</Text> : null}
       <View
         style={[
@@ -55,7 +58,10 @@ const CustomInput = ({
           editable={editable}
           maxLength={maxLength}
           autoCapitalize={autoCapitalize}
-          onFocus={() => setIsFocused(true)}
+          onFocus={() => {
+            setIsFocused(true);
+            keyboardAware?.registerFocusedInput?.(wrapperRef.current);
+          }}
           onBlur={() => setIsFocused(false)}
           style={[styles.input, { color: t.textWhite }, multiline && styles.multilineInput]}
         />
@@ -64,7 +70,7 @@ const CustomInput = ({
             <Ionicons
               name={hidePassword ? 'eye-off-outline' : 'eye-outline'}
               size={20}
-              color={colors.textMuted}
+              color={t.textMuted}
             />
           </TouchableOpacity>
         ) : null}

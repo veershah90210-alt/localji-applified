@@ -8,6 +8,9 @@ import {
   UPDATE_PROFILE_BEGIN,
   UPDATE_PROFILE_SUCCESS,
   UPDATE_PROFILE_ERROR,
+  CHANGE_PASSWORD_BEGIN,
+  CHANGE_PASSWORD_SUCCESS,
+  CHANGE_PASSWORD_ERROR,
   UPDATE_INTERESTS_BEGIN,
   UPDATE_INTERESTS_SUCCESS,
   UPDATE_INTERESTS_ERROR,
@@ -52,6 +55,12 @@ const login_reducer = (state, action) => {
       };
     case UPDATE_PROFILE_ERROR:
       return { ...state, profile_loading: false };
+
+    case CHANGE_PASSWORD_BEGIN:
+      return { ...state, password_loading: true };
+    case CHANGE_PASSWORD_SUCCESS:
+    case CHANGE_PASSWORD_ERROR:
+      return { ...state, password_loading: false };
 
     case UPDATE_INTERESTS_BEGIN:
       return { ...state, interests_loading: true };

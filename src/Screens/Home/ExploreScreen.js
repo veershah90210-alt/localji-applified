@@ -41,6 +41,7 @@ const ExploreScreen = props => {
   } = useOfferContext();
 
   const [query, setQuery] = useState('');
+  const [merchantQuery, setMerchantQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [sortBy, setSortBy] = useState(initialSort);
   const [minDiscount, setMinDiscount] = useState(null);
@@ -79,21 +80,25 @@ const ExploreScreen = props => {
     );
   }, [query, selectedCategory, activeCity, sortBy, minDiscount, selected_location]);
 
+  const runMerchantSearch = useCallback(async () => {
+    await FetchMerchantsList({
+      q: merchantQuery.trim(),
+      city: activeCity,
+      lat: selected_location?.latitude,
+      lng: selected_location?.longitude,
+    });
+  }, [merchantQuery, activeCity, selected_location]);
+
   useFocusEffect(
     useCallback(() => {
       if (tabMode === 'local') {
         runSearch();
       } else if (tabMode === 'merchants') {
-        FetchMerchantsList({
-          q: query.trim(),
-          city: activeCity,
-          lat: selected_location?.latitude,
-          lng: selected_location?.longitude,
-        });
+        runMerchantSearch();
       } else {
         FetchBrandOffers();
       }
-    }, [tabMode, runSearch]),
+    }, [tabMode, runSearch, runMerchantSearch]),
   );
 
   const onRefresh = async () => {
@@ -101,12 +106,7 @@ const ExploreScreen = props => {
     if (tabMode === 'local') {
       await runSearch();
     } else if (tabMode === 'merchants') {
-      await FetchMerchantsList({
-        q: query.trim(),
-        city: activeCity,
-        lat: selected_location?.latitude,
-        lng: selected_location?.longitude,
-      });
+      await runMerchantSearch();
     } else {
       await FetchBrandOffers();
     }
@@ -123,21 +123,33 @@ const ExploreScreen = props => {
         <TouchableOpacity
           style={[styles.tabPill, tabMode === 'local' && { backgroundColor: t.gold }]}
           onPress={() => setTabMode('local')}>
-          <Text style={[styles.tabText, { color: tabMode === 'local' ? t.white : t.textMuted }]}>
+          <Text
+            style={[
+              styles.tabText,
+              { color: tabMode === 'local' ? (t.onGold || '#101114') : t.textMuted },
+            ]}>
             Offers
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.tabPill, tabMode === 'merchants' && { backgroundColor: t.gold }]}
           onPress={() => setTabMode('merchants')}>
-          <Text style={[styles.tabText, { color: tabMode === 'merchants' ? t.white : t.textMuted }]}>
+          <Text
+            style={[
+              styles.tabText,
+              { color: tabMode === 'merchants' ? (t.onGold || '#101114') : t.textMuted },
+            ]}>
             Merchants
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.tabPill, tabMode === 'brands' && { backgroundColor: t.gold }]}
           onPress={() => setTabMode('brands')}>
-          <Text style={[styles.tabText, { color: tabMode === 'brands' ? t.white : t.textMuted }]}>
+          <Text
+            style={[
+              styles.tabText,
+              { color: tabMode === 'brands' ? (t.onGold || '#101114') : t.textMuted },
+            ]}>
             Brands
           </Text>
         </TouchableOpacity>
@@ -145,20 +157,20 @@ const ExploreScreen = props => {
 
       {tabMode === 'local' ? (
         <>
-          <View style={styles.searchBox}>
-            <Ionicons name="search" size={18} color={colors.gold} />
+          <View style={[styles.searchBox, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <Ionicons name="search" size={18} color={t.gold} />
             <TextInput
               value={query}
               onChangeText={setQuery}
               onSubmitEditing={runSearch}
               placeholder="Search offers, merchants, categories..."
-              placeholderTextColor={colors.textMuted}
-              style={styles.searchInput}
+              placeholderTextColor={t.textMuted}
+              style={[styles.searchInput, { color: t.textWhite }]}
               returnKeyType="search"
             />
             {query ? (
               <TouchableOpacity onPress={() => setQuery('')}>
-                <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+                <Ionicons name="close-circle" size={18} color={t.textMuted} />
               </TouchableOpacity>
             ) : null}
           </View>
@@ -170,12 +182,17 @@ const ExploreScreen = props => {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.filterRow}>
               <TouchableOpacity
-                style={[styles.filterPill, !selectedCategory && styles.filterActive]}
+                style={[
+                  styles.filterPill,
+                  { backgroundColor: t.surface, borderColor: t.border },
+                  !selectedCategory && { backgroundColor: t.gold, borderColor: t.gold },
+                ]}
                 onPress={() => setSelectedCategory(null)}>
                 <Text
                   style={[
                     styles.filterText,
-                    !selectedCategory && styles.filterTextActive,
+                    { color: t.textSecondary },
+                    !selectedCategory && { color: t.onGold || '#101114', fontWeight: '800' },
                   ]}>
                   All Categories
                 </Text>
@@ -185,7 +202,8 @@ const ExploreScreen = props => {
                   key={cat.id}
                   style={[
                     styles.filterPill,
-                    selectedCategory === cat.id && styles.filterActive,
+                    { backgroundColor: t.surface, borderColor: t.border },
+                    selectedCategory === cat.id && { backgroundColor: t.gold, borderColor: t.gold },
                   ]}
                   onPress={() =>
                     setSelectedCategory(selectedCategory === cat.id ? null : cat.id)
@@ -193,7 +211,11 @@ const ExploreScreen = props => {
                   <Text
                     style={[
                       styles.filterText,
-                      selectedCategory === cat.id && styles.filterTextActive,
+                      { color: t.textSecondary },
+                      selectedCategory === cat.id && {
+                        color: t.onGold || '#101114',
+                        fontWeight: '800',
+                      },
                     ]}>
                     {cat.name}
                   </Text>
@@ -213,24 +235,34 @@ const ExploreScreen = props => {
               ].map(s => (
                 <TouchableOpacity
                   key={s.key}
-                  style={[styles.filterPill, sortBy === s.key && styles.filterActive]}
+                  style={[
+                    styles.filterPill,
+                    { backgroundColor: t.surface, borderColor: t.border },
+                    sortBy === s.key && { backgroundColor: t.gold, borderColor: t.gold },
+                  ]}
                   onPress={() => setSortBy(s.key)}>
                   <Text
                     style={[
                       styles.filterText,
-                      sortBy === s.key && styles.filterTextActive,
+                      { color: t.textSecondary },
+                      sortBy === s.key && { color: t.onGold || '#101114', fontWeight: '800' },
                     ]}>
                     Sort: {s.label}
                   </Text>
                 </TouchableOpacity>
               ))}
               <TouchableOpacity
-                style={[styles.filterPill, minDiscount === 20 && styles.filterActive]}
+                style={[
+                  styles.filterPill,
+                  { backgroundColor: t.surface, borderColor: t.border },
+                  minDiscount === 20 && { backgroundColor: t.gold, borderColor: t.gold },
+                ]}
                 onPress={() => setMinDiscount(minDiscount === 20 ? null : 20)}>
                 <Text
                   style={[
                     styles.filterText,
-                    minDiscount === 20 && styles.filterTextActive,
+                    { color: t.textSecondary },
+                    minDiscount === 20 && { color: t.onGold || '#101114', fontWeight: '800' },
                   ]}>
                   20%+ Off
                 </Text>
@@ -240,40 +272,7 @@ const ExploreScreen = props => {
 
           {search_loading && !refreshing ? (
             <Loader />
-          ) : tabMode === 'merchants' ? (
-        merchants_list_loading && !refreshing ? (
-          <Loader />
-        ) : (
-          <FlatList
-            data={merchants_list_array}
-            keyExtractor={item => `m-${item.id}`}
-            contentContainerStyle={styles.listContent}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                colors={[t.gold]}
-                tintColor={t.gold}
-              />
-            }
-            ListEmptyComponent={
-              <EmptyState
-                icon="storefront-outline"
-                title="No Merchants Found"
-                subtitle="Approved local merchants will appear here."
-              />
-            }
-            renderItem={({ item }) => (
-              <MerchantCard
-                item={item}
-                onPress={m =>
-                  props.navigation.navigate('MerchantProfileScreen', { merchantId: m.id })
-                }
-              />
-            )}
-          />
-        )
-      ) : (
+          ) : (
             <FlatList
               data={search_results}
               keyExtractor={item => String(item.id)}
@@ -308,38 +307,61 @@ const ExploreScreen = props => {
           )}
         </>
       ) : tabMode === 'merchants' ? (
-        merchants_list_loading && !refreshing ? (
-          <Loader />
-        ) : (
-          <FlatList
-            data={merchants_list_array}
-            keyExtractor={item => `m-${item.id}`}
-            contentContainerStyle={styles.listContent}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                colors={[t.gold]}
-                tintColor={t.gold}
-              />
-            }
-            ListEmptyComponent={
-              <EmptyState
-                icon="storefront-outline"
-                title="No Merchants Found"
-                subtitle="Approved local merchants will appear here."
-              />
-            }
-            renderItem={({ item }) => (
-              <MerchantCard
-                item={item}
-                onPress={m =>
-                  props.navigation.navigate('MerchantProfileScreen', { merchantId: m.id })
-                }
-              />
-            )}
-          />
-        )
+        <>
+          <View style={[styles.searchBox, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <Ionicons name="search" size={18} color={t.gold} />
+            <TextInput
+              value={merchantQuery}
+              onChangeText={setMerchantQuery}
+              onSubmitEditing={runMerchantSearch}
+              placeholder="Search merchants by name, category, area..."
+              placeholderTextColor={t.textMuted}
+              style={[styles.searchInput, { color: t.textWhite }]}
+              returnKeyType="search"
+            />
+            {merchantQuery ? (
+              <TouchableOpacity onPress={() => setMerchantQuery('')}>
+                <Ionicons name="close-circle" size={18} color={t.textMuted} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          {merchants_list_loading && !refreshing ? (
+            <Loader />
+          ) : (
+            <FlatList
+              data={merchants_list_array}
+              keyExtractor={item => `m-${item.id}`}
+              contentContainerStyle={styles.listContent}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  colors={[t.gold]}
+                  tintColor={t.gold}
+                />
+              }
+              ListEmptyComponent={
+                <EmptyState
+                  icon="storefront-outline"
+                  title="No Merchants Found"
+                  subtitle={
+                    merchantQuery.trim()
+                      ? 'No merchants matched your search.'
+                      : 'Approved local merchants will appear here.'
+                  }
+                />
+              }
+              renderItem={({ item }) => (
+                <MerchantCard
+                  item={item}
+                  onPress={m =>
+                    props.navigation.navigate('MerchantProfileScreen', { merchantId: m.id })
+                  }
+                />
+              )}
+            />
+          )}
+        </>
       ) : (
         <FlatList
           data={brand_offers_array}
@@ -349,8 +371,8 @@ const ExploreScreen = props => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[colors.gold]}
-              tintColor={colors.gold}
+              colors={[t.gold]}
+              tintColor={t.gold}
             />
           }
           ListEmptyComponent={

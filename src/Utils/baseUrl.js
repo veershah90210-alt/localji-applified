@@ -1,9 +1,4 @@
-import { Platform } from 'react-native';
-
-export const BASE_URL =
-  Platform.OS === 'android'
-    ? 'http://10.0.2.2:4000/api/v1/'
-    : 'http://localhost:4000/api/v1/';
+export const BASE_URL = 'http://192.168.1.35:4000/api/v1/';
 
 export const ACCEPT_HEADER = 'application/x.localji.v1+json';
 
@@ -16,6 +11,7 @@ export const register_url = BASE_URL + 'auth/register';
 export const refresh_token_url = BASE_URL + 'auth/refresh';
 export const logout_url = BASE_URL + 'auth/logout';
 export const profile_url = BASE_URL + 'auth/profile';
+export const change_password_url = BASE_URL + 'auth/change-password';
 export const update_interests_url = BASE_URL + 'auth/interests';
 export const delete_user_url = BASE_URL + 'auth/delete-account';
 
@@ -52,6 +48,7 @@ export const merchant_campaign_toggle_url = BASE_URL + 'merchant/campaigns/toggl
 export const merchant_validate_qr_url = BASE_URL + 'merchant/redemptions/validate';
 export const merchant_confirm_redemption_url = BASE_URL + 'merchant/redemptions/confirm';
 export const merchant_staff_url = BASE_URL + 'merchant/staff';
+export const merchant_staff_invitations_url = BASE_URL + 'merchant/staff-invitations';
 
 // Admin Endpoints
 export const admin_analytics_url = BASE_URL + 'admin/analytics';

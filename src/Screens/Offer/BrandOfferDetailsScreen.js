@@ -3,6 +3,7 @@ import { View, Text, ScrollView, Linking, StatusBar, StyleSheet } from 'react-na
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
 import colors from '../../Utils/colors';
@@ -10,6 +11,8 @@ import { formatDate } from '../../Utils/validation';
 
 const BrandOfferDetailsScreen = props => {
   const brandOffer = props?.route?.params?.brandOffer || {};
+  const { theme } = useBasicContext();
+  const t = theme || colors;
 
   const handleOpenOfficial = () => {
     if (!brandOffer?.redemption_url) {
@@ -30,8 +33,8 @@ const BrandOfferDetailsScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title={brandOffer.brand_name || 'Brand Offer'}
         subtitle="EXTERNAL BRAND PROMOTION"
@@ -39,40 +42,42 @@ const BrandOfferDetailsScreen = props => {
       />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.noticeBox}>
-          <Ionicons name="information-circle-outline" size={20} color={colors.info} />
-          <Text style={styles.noticeText}>
+          <Ionicons name="information-circle-outline" size={20} color={t.info} />
+          <Text style={[styles.noticeText, { color: t.textSecondary }]}>
             This is a publicly available official brand offer. Redemption takes place directly on {brandOffer.brand_name}'s official channel (no Localji QR code required).
           </Text>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.brand}>{brandOffer.brand_name}</Text>
-          <Text style={styles.title}>{brandOffer.title}</Text>
-          <Text style={styles.desc}>{brandOffer.description}</Text>
+        <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
+          <Text style={[styles.brand, { color: t.info }]}>{brandOffer.brand_name}</Text>
+          <Text style={[styles.title, { color: t.textWhite }]}>{brandOffer.title}</Text>
+          <Text style={[styles.desc, { color: t.textSecondary }]}>{brandOffer.description}</Text>
 
           {brandOffer.coupon_code ? (
-            <View style={styles.codeBox}>
-              <Text style={styles.codeLabel}>PROMO CODE</Text>
-              <Text style={styles.codeValue}>{brandOffer.coupon_code}</Text>
+            <View style={[styles.codeBox, { backgroundColor: t.background, borderColor: t.gold }]}>
+              <Text style={[styles.codeLabel, { color: t.textMuted }]}>PROMO CODE</Text>
+              <Text style={[styles.codeValue, { color: t.gold }]}>{brandOffer.coupon_code}</Text>
             </View>
           ) : null}
 
           <View style={styles.metaRow}>
-            <Text style={styles.metaLabel}>Valid Period</Text>
-            <Text style={styles.metaValue}>
+            <Text style={[styles.metaLabel, { color: t.textMuted }]}>Valid Period</Text>
+            <Text style={[styles.metaValue, { color: t.textWhite }]}>
               {formatDate(brandOffer.valid_from)} - {formatDate(brandOffer.valid_until)}
             </Text>
           </View>
           <View style={styles.metaRow}>
-            <Text style={styles.metaLabel}>Last Verified</Text>
-            <Text style={styles.metaValue}>{formatDate(brandOffer.last_verified_at)}</Text>
+            <Text style={[styles.metaLabel, { color: t.textMuted }]}>Last Verified</Text>
+            <Text style={[styles.metaValue, { color: t.textWhite }]}>
+              {formatDate(brandOffer.last_verified_at)}
+            </Text>
           </View>
         </View>
 
         {brandOffer.terms ? (
-          <View style={styles.card}>
-            <Text style={styles.termsHeading}>TERMS & CONDITIONS</Text>
-            <Text style={styles.termsText}>{brandOffer.terms}</Text>
+          <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <Text style={[styles.termsHeading, { color: t.gold }]}>TERMS & CONDITIONS</Text>
+            <Text style={[styles.termsText, { color: t.textSecondary }]}>{brandOffer.terms}</Text>
           </View>
         ) : null}
 

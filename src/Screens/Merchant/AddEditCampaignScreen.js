@@ -4,9 +4,6 @@ import {
   Text,
   Image,
   TouchableOpacity,
-  KeyboardAvoidingView,
-  ScrollView,
-  Platform,
   StatusBar,
   StyleSheet,
 } from 'react-native';
@@ -15,9 +12,11 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useMerchantContext } from '../../context/merchant_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
+import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import colors from '../../Utils/colors';
 import { requestStoragePermission } from '../../Utils/permissions';
 import { isNonEmpty } from '../../Utils/validation';
@@ -35,6 +34,8 @@ const addDaysYmd = days => new Date(Date.now() + days * 86400000).toISOString().
 const AddEditCampaignScreen = props => {
   const existing = props?.route?.params?.campaign || null;
   const { SaveCampaign, save_campaign_loading } = useMerchantContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
 
   const defaultStart = new Date().toISOString().slice(0, 10);
   const defaultEnd = addDaysYmd(30);
@@ -256,27 +257,28 @@ const AddEditCampaignScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title={existing ? 'Edit Campaign' : 'New Campaign'}
         subtitle="COUPON CONFIGURATION"
         onBack={() => props.navigation.goBack()}
       />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}>
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled">
-          <View style={styles.card}>
-            <TouchableOpacity style={styles.coverPicker} onPress={handlePickCover}>
+      <KeyboardAwareContainer
+        contentContainerStyle={styles.scroll}
+        keyboardVerticalOffset={72}>
+          <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <TouchableOpacity
+              style={[styles.coverPicker, { borderColor: t.border, backgroundColor: t.background }]}
+              onPress={handlePickCover}>
               {imageUrl ? (
                 <Image source={{ uri: imageUrl }} style={styles.coverPreview} />
               ) : (
                 <View style={styles.coverPlaceholder}>
-                  <Ionicons name="image-outline" size={28} color={colors.gold} />
-                  <Text style={styles.coverText}>Tap to add Offer Cover Image</Text>
+                  <Ionicons name="image-outline" size={28} color={t.gold} />
+                  <Text style={[styles.coverText, { color: t.gold }]}>
+                    Tap to add Offer Cover Image
+                  </Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -294,22 +296,27 @@ const AddEditCampaignScreen = props => {
               numberOfLines={2}
             />
 
-            <Text style={styles.label}>DISCOUNT TYPE</Text>
+            <Text style={[styles.label, { color: t.gold }]}>DISCOUNT TYPE</Text>
             <View style={styles.typeRow}>
               {[
                 { key: 'percentage', label: 'Percentage (%)' },
                 { key: 'fixed', label: 'Fixed Amount (₹)' },
-              ].map(t => (
+              ].map(opt => (
                 <TouchableOpacity
-                  key={t.key}
-                  style={[styles.typeBtn, discountType === t.key && styles.typeBtnActive]}
-                  onPress={() => setDiscountType(t.key)}>
+                  key={opt.key}
+                  style={[
+                    styles.typeBtn,
+                    { borderColor: t.border, backgroundColor: t.background },
+                    discountType === opt.key && { backgroundColor: t.gold, borderColor: t.gold },
+                  ]}
+                  onPress={() => setDiscountType(opt.key)}>
                   <Text
                     style={[
                       styles.typeText,
-                      discountType === t.key && styles.typeTextActive,
+                      { color: t.textSecondary },
+                      discountType === opt.key && { color: t.white, fontWeight: '800' },
                     ]}>
-                    {t.label}
+                    {opt.label}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -346,17 +353,17 @@ const AddEditCampaignScreen = props => {
               keyboardType="numeric"
             />
 
-            <Text style={styles.label}>QUICK VALIDITY PRESETS</Text>
+            <Text style={[styles.label, { color: t.gold }]}>QUICK VALIDITY PRESETS</Text>
             <View style={styles.presetRow}>
               {[7, 30, 90].map(days => (
                 <TouchableOpacity
                   key={days}
-                  style={styles.presetChip}
+                  style={[styles.presetChip, { borderColor: t.gold, backgroundColor: t.goldFaint }]}
                   onPress={() => {
                     setValidFrom(defaultStart);
                     setValidUntil(addDaysYmd(days));
                   }}>
-                  <Text style={styles.presetText}>{days} Days</Text>
+                  <Text style={[styles.presetText, { color: t.gold }]}>{days} Days</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -385,8 +392,7 @@ const AddEditCampaignScreen = props => {
               loading={save_campaign_loading}
             />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareContainer>
     </LinearGradient>
   );
 };

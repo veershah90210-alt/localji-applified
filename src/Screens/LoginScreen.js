@@ -3,9 +3,6 @@ import {
   View,
   Text,
   TouchableOpacity,
-  KeyboardAvoidingView,
-  ScrollView,
-  Platform,
   StatusBar,
   StyleSheet,
 } from 'react-native';
@@ -16,6 +13,7 @@ import { useLoginContext } from '../context/login_context';
 import { useBasicContext } from '../context/basic_context';
 import CustomInput from '../Component/CustomInput';
 import CustomButton from '../Component/CustomButton';
+import KeyboardAwareContainer from '../Component/KeyboardAwareContainer';
 import colors from '../Utils/colors';
 import { isValidEmail, isNonEmpty } from '../Utils/validation';
 
@@ -51,13 +49,7 @@ const LoginScreen = props => {
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}>
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
+      <KeyboardAwareContainer contentContainerStyle={styles.scroll}>
           <View style={styles.header}>
             <View
               style={[
@@ -129,8 +121,7 @@ const LoginScreen = props => {
               <Text style={[styles.linkText, { color: t.gold }]}> Create an Account</Text>
             </TouchableOpacity>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareContainer>
     </LinearGradient>
   );
 };

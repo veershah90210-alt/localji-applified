@@ -1,19 +1,22 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 import { formatDate } from '../Utils/validation';
 
 const AuditLogCard = ({ item }) => {
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
       <View style={styles.topRow}>
-        <Text style={styles.action}>{item?.action}</Text>
-        <Text style={styles.date}>{formatDate(item?.created_at)}</Text>
+        <Text style={[styles.action, { color: t.gold }]}>{item?.action}</Text>
+        <Text style={[styles.date, { color: t.textMuted }]}>{formatDate(item?.created_at)}</Text>
       </View>
-      <Text style={styles.actor}>
+      <Text style={[styles.actor, { color: t.textWhite }]}>
         Actor: {item?.actor_name || 'System'} ({item?.actor_role || 'system'})
       </Text>
-      <Text style={styles.entity}>
+      <Text style={[styles.entity, { color: t.textSecondary }]}>
         Target: {item?.entity_type} #{item?.entity_id || '-'}
       </Text>
     </View>

@@ -1,21 +1,26 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 import { formatDate } from '../Utils/validation';
 
 const ReviewCard = ({ item }) => {
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
       <View style={styles.header}>
-        <Text style={styles.author}>{item?.user_name || 'Customer'}</Text>
+        <Text style={[styles.author, { color: t.textWhite }]}>{item?.user_name || 'Customer'}</Text>
         <View style={styles.stars}>
-          <Ionicons name="star" size={14} color={colors.gold} />
-          <Text style={styles.rating}>{item?.rating}/5</Text>
+          <Ionicons name="star" size={14} color={t.gold} />
+          <Text style={[styles.rating, { color: t.gold }]}>{item?.rating}/5</Text>
         </View>
       </View>
-      {item?.comment ? <Text style={styles.comment}>{item.comment}</Text> : null}
-      <Text style={styles.date}>{formatDate(item?.created_at)}</Text>
+      {item?.comment ? (
+        <Text style={[styles.comment, { color: t.textSecondary }]}>{item.comment}</Text>
+      ) : null}
+      <Text style={[styles.date, { color: t.textMuted }]}>{formatDate(item?.created_at)}</Text>
     </View>
   );
 };

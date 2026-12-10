@@ -35,7 +35,9 @@ const OfferCard = ({ item, onPress, compact = false, hero = false }) => {
           resizeMode="cover"
         />
         <View style={[styles.discountBadge, { backgroundColor: t.gold }]}>
-          <Text style={styles.discountText}>{discountLabel}</Text>
+          <Text style={[styles.discountText, { color: t.onGold || '#101114' }]}>
+            {discountLabel}
+          </Text>
         </View>
         {item?.distance_km !== null && item?.distance_km !== undefined ? (
           <View style={styles.distanceBadge}>
@@ -75,7 +77,7 @@ const styles = StyleSheet.create({
   card: {
     marginHorizontal: spacing.md,
     marginTop: spacing.sm + 4,
-    borderRadius: 10,
+    borderRadius: 14,
     overflow: 'hidden',
     borderWidth: 1,
   },

@@ -52,7 +52,7 @@ const CustomHeader = ({
           <View style={styles.placeholderBtn} />
         )}
       </View>
-      <View style={styles.divider} />
+      <View style={[styles.divider, { backgroundColor: t.border }]} />
     </View>
   );
 };
@@ -61,9 +61,9 @@ export default CustomHeader;
 
 const styles = StyleSheet.create({
   header: {
-    paddingTop: 18,
+    paddingTop: 16,
     paddingHorizontal: 16,
-    paddingBottom: 6,
+    paddingBottom: 4,
   },
   row: {
     flexDirection: 'row',
@@ -73,10 +73,8 @@ const styles = StyleSheet.create({
   iconBtn: {
     width: 40,
     height: 40,
-    borderRadius: 10,
-    backgroundColor: colors.surface,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -90,14 +88,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   subtitle: {
-    color: colors.gold,
-    fontSize: 11,
-    letterSpacing: 2,
+    fontSize: 10,
+    letterSpacing: 1.6,
     textTransform: 'uppercase',
     fontWeight: '700',
+    marginBottom: 2,
   },
   title: {
-    color: colors.white,
+    fontSize: 19,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
     fontSize: 20,
     fontWeight: '800',
     marginTop: 2,

@@ -29,7 +29,7 @@ function issueTokens(db, user) {
 function getUserPayload(db, userId) {
   const user = db
     .prepare(
-      'SELECT id, name, email, phone, role, city, latitude, longitude, created_at FROM users WHERE id = ?',
+      'SELECT id, name, email, phone, role, city, address, bio, avatar_url, latitude, longitude, created_at FROM users WHERE id = ?',
     )
     .get(userId);
   if (!user) return null;
@@ -40,13 +40,70 @@ function getUserPayload(db, userId) {
        WHERE ui.user_id = ?`,
     )
     .all(userId);
+  const couponClaimed = db
+    .prepare('SELECT COUNT(*) AS cnt FROM user_coupons WHERE user_id = ?')
+    .get(userId);
+  const redemptionStats = db
+    .prepare(
+      'SELECT COUNT(*) AS cnt, COALESCE(SUM(actual_discount), 0) AS total_saved FROM redemptions WHERE user_id = ?',
+    )
+    .get(userId);
+  const followedCount = db
+    .prepare('SELECT COUNT(*) AS cnt FROM followed_merchants WHERE user_id = ?')
+    .get(userId);
+  const favCount = db
+    .prepare('SELECT COUNT(*) AS cnt FROM favorite_offers WHERE user_id = ?')
+    .get(userId);
+  const reviewsCount = db
+    .prepare('SELECT COUNT(*) AS cnt FROM reviews WHERE user_id = ?')
+    .get(userId);
   let merchant = null;
   if (user.role === 'merchant') {
-    merchant = db
+    const owned = db
       .prepare('SELECT id, business_name, status FROM merchants WHERE owner_user_id = ?')
       .get(userId);
+    if (owned) {
+      merchant = {
+        ...owned,
+        is_owner: 1,
+        role_tier: 'owner',
+        role_title: 'Owner',
+        can_scan_qr: 1,
+        can_manage_campaigns: 1,
+      };
+    } else {
+      const staffRow = db
+        .prepare(
+          `SELECT m.id, m.business_name, m.status, 0 AS is_owner,
+                  ms.role_tier, ms.role_title, ms.can_scan_qr,
+                  CASE WHEN ms.role_tier = 'manager' AND ms.can_manage_campaigns = 1 THEN 1 ELSE 0 END AS can_manage_campaigns
+           FROM merchant_staff ms
+           JOIN merchants m ON m.id = ms.merchant_id
+           WHERE ms.user_id = ? AND ms.is_active = 1 AND ms.status = 'accepted'`,
+        )
+        .get(userId);
+      if (staffRow) {
+        merchant = staffRow;
+      }
+    }
   }
-  return { ...user, interests, merchant };
+  const pendingInvites = db
+    .prepare("SELECT COUNT(*) AS cnt FROM merchant_staff WHERE user_id = ? AND status = 'pending'")
+    .get(userId);
+  return {
+    ...user,
+    interests,
+    merchant,
+    pending_invitations_count: Number(pendingInvites?.cnt || 0),
+    stats: {
+      coupons_claimed: Number(couponClaimed?.cnt || 0),
+      coupons_redeemed: Number(redemptionStats?.cnt || 0),
+      total_saved: Number(redemptionStats?.total_saved || 0),
+      followed_merchants: Number(followedCount?.cnt || 0),
+      favorite_offers: Number(favCount?.cnt || 0),
+      reviews_written: Number(reviewsCount?.cnt || 0),
+    },
+  };
 }
 
 function permanentlyDeleteUser(tx, userId) {
@@ -64,7 +121,16 @@ function permanentlyDeleteUser(tx, userId) {
 }
 
 router.post('/register', (req, res) => {
-  const { name, email, phone, password, role = 'customer', city = 'Bengaluru' } = req.body || {};
+  const {
+    name,
+    email,
+    phone,
+    password,
+    role = 'customer',
+    city = 'Bengaluru',
+    latitude = 12.9716,
+    longitude = 77.5946,
+  } = req.body || {};
   if (!name || !email || !phone || !password) {
     return res.status(400).json({
       success: 0,
@@ -94,7 +160,7 @@ router.post('/register', (req, res) => {
     }
     const info = tx
       .prepare(
-        'INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT INTO users (name, email, phone, password_hash, role, city, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       )
       .run(
         String(name).trim(),
@@ -102,7 +168,9 @@ router.post('/register', (req, res) => {
         String(phone).trim(),
         passwordHash,
         normalizedRole,
-        city,
+        String(city || 'Bengaluru').trim(),
+        Number.isFinite(Number(latitude)) ? Number(latitude) : 12.9716,
+        Number.isFinite(Number(longitude)) ? Number(longitude) : 77.5946,
       );
     return Number(info.lastInsertRowid);
   }, db);
@@ -220,15 +288,30 @@ router.get('/profile', authenticate, (req, res) => {
 });
 
 router.put('/profile', authenticate, (req, res) => {
-  const { name, phone, city } = req.body || {};
+  const { name, phone, city, address, bio, avatar_url } = req.body || {};
   const db = getDb();
+  const current = db.prepare('SELECT name, phone, city, address, bio, avatar_url FROM users WHERE id = ?').get(req.user.id);
+  if (!current) {
+    return res.status(404).json({ success: 0, status: 'error', message: 'User not found' });
+  }
   db.prepare(
     `UPDATE users SET
-      name = COALESCE(?, name),
-      phone = COALESCE(?, phone),
-      city = COALESCE(?, city)
+      name = ?,
+      phone = ?,
+      city = ?,
+      address = ?,
+      bio = ?,
+      avatar_url = ?
      WHERE id = ?`,
-  ).run(name || null, phone || null, city || null, req.user.id);
+  ).run(
+    name !== undefined && String(name).trim() ? String(name).trim() : current.name,
+    phone !== undefined && String(phone).trim() ? String(phone).trim() : current.phone,
+    city !== undefined && String(city).trim() ? String(city).trim() : current.city,
+    address !== undefined ? String(address).trim() : current.address,
+    bio !== undefined ? String(bio).trim() : current.bio,
+    avatar_url !== undefined ? String(avatar_url).trim() : current.avatar_url,
+    req.user.id,
+  );
 
   const user = getUserPayload(db, req.user.id);
   return res.json({
@@ -236,6 +319,58 @@ router.put('/profile', authenticate, (req, res) => {
     status: 'success',
     message: 'Profile updated',
     data: user,
+  });
+});
+
+router.post('/change-password', authenticate, (req, res) => {
+  const { current_password, new_password } = req.body || {};
+  if (!current_password || !new_password) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'Current password and new password are required',
+    });
+  }
+  if (String(new_password).length < 6) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'New password must be at least 6 characters',
+    });
+  }
+  if (String(new_password) === String(current_password)) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'New password must be different from your current password',
+    });
+  }
+  const db = getDb();
+  const userRow = db
+    .prepare('SELECT id, password_hash, is_active FROM users WHERE id = ?')
+    .get(req.user.id);
+  if (!userRow || !userRow.is_active) {
+    return res.status(404).json({
+      success: 0,
+      status: 'error',
+      message: 'Account not found',
+    });
+  }
+  if (!bcrypt.compareSync(String(current_password), userRow.password_hash)) {
+    return res.status(401).json({
+      success: 0,
+      status: 'error',
+      message: 'Current password is incorrect',
+    });
+  }
+  const newHash = bcrypt.hashSync(String(new_password), 10);
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(newHash, req.user.id);
+  recordAuditLog(db, req.user.id, 'USER_PASSWORD_CHANGED', 'user', req.user.id);
+
+  return res.json({
+    success: 1,
+    status: 'success',
+    message: 'Password updated successfully',
   });
 });
 

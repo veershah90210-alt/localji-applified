@@ -14,6 +14,7 @@ import {
   merchant_validate_qr_url,
   merchant_confirm_redemption_url,
   merchant_staff_url,
+  merchant_staff_invitations_url,
 } from '../Utils/baseUrl';
 import {
   MERCHANT_REGISTER_BEGIN,
@@ -44,6 +45,18 @@ import {
   ADD_MERCHANT_STAFF_BEGIN,
   ADD_MERCHANT_STAFF_SUCCESS,
   ADD_MERCHANT_STAFF_ERROR,
+  UPDATE_MERCHANT_STAFF_BEGIN,
+  UPDATE_MERCHANT_STAFF_SUCCESS,
+  UPDATE_MERCHANT_STAFF_ERROR,
+  REMOVE_MERCHANT_STAFF_BEGIN,
+  REMOVE_MERCHANT_STAFF_SUCCESS,
+  REMOVE_MERCHANT_STAFF_ERROR,
+  GET_STAFF_INVITATIONS_BEGIN,
+  GET_STAFF_INVITATIONS_SUCCESS,
+  GET_STAFF_INVITATIONS_ERROR,
+  RESPOND_STAFF_INVITATION_BEGIN,
+  RESPOND_STAFF_INVITATION_SUCCESS,
+  RESPOND_STAFF_INVITATION_ERROR,
   UPDATE_MERCHANT_PROFILE_BEGIN,
   UPDATE_MERCHANT_PROFILE_SUCCESS,
   UPDATE_MERCHANT_PROFILE_ERROR,
@@ -70,12 +83,17 @@ const initialState = {
   staff_loading: false,
   staff_array: [],
   add_staff_loading: false,
+  update_staff_loading: false,
+  remove_staff_loading: false,
+  staff_invitations_loading: false,
+  staff_invitations: [],
+  respond_invitation_loading: false,
   update_profile_loading: false,
 };
 
 export const Merchantprovider = ({ children }) => {
   const [state, dispatch] = useReducer(merchant_reducer, initialState);
-  const { setLogout, user_info } = useLoginContext();
+  const { setLogout, user_info, RefreshProfile } = useLoginContext();
 
   useEffect(() => {
     dispatch({ type: RESET_USER_SCOPED_STATE });
@@ -356,8 +374,8 @@ export const Merchantprovider = ({ children }) => {
         dispatch({ type: ADD_MERCHANT_STAFF_SUCCESS });
         Toast.show({
           type: ALERT_TYPE.SUCCESS,
-          title: 'Staff Added',
-          textBody: 'Staff member added successfully',
+          title: 'Invitation Sent',
+          textBody: res.data?.message || 'Staff invitation sent. Waiting for user consent.',
         });
         FetchMerchantStaff(props);
       } else {
@@ -376,6 +394,145 @@ export const Merchantprovider = ({ children }) => {
         title: 'Error',
         textBody: err.response?.data?.message || 'Could not add staff',
       });
+    }
+  };
+
+  const UpdateMerchantStaff = async (staffId, payload, props) => {
+    dispatch({ type: UPDATE_MERCHANT_STAFF_BEGIN });
+    try {
+      const headers = await authHeaders();
+      const res = await axios.put(`${merchant_staff_url}/${staffId}`, payload, { headers });
+      if (res.data?.status === 'Token is Expired') {
+        setLogout(props);
+        return false;
+      }
+      if (res.data?.success === 1 || res.data?.status === 'success') {
+        dispatch({ type: UPDATE_MERCHANT_STAFF_SUCCESS });
+        Toast.show({
+          type: ALERT_TYPE.SUCCESS,
+          title: 'Staff Updated',
+          textBody: res.data?.message || 'Staff role updated',
+        });
+        FetchMerchantStaff(props);
+        return true;
+      }
+      dispatch({ type: UPDATE_MERCHANT_STAFF_ERROR });
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Error',
+        textBody: res.data?.message || 'Could not update staff',
+      });
+      return false;
+    } catch (err) {
+      console.log('update_staff error:', err);
+      dispatch({ type: UPDATE_MERCHANT_STAFF_ERROR });
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Error',
+        textBody: err.response?.data?.message || 'Could not update staff',
+      });
+      return false;
+    }
+  };
+
+  const RemoveMerchantStaff = async (staffId, props) => {
+    dispatch({ type: REMOVE_MERCHANT_STAFF_BEGIN });
+    try {
+      const headers = await authHeaders();
+      const res = await axios.delete(`${merchant_staff_url}/${staffId}`, { headers });
+      if (res.data?.status === 'Token is Expired') {
+        setLogout(props);
+        return false;
+      }
+      if (res.data?.success === 1 || res.data?.status === 'success') {
+        dispatch({ type: REMOVE_MERCHANT_STAFF_SUCCESS });
+        Toast.show({
+          type: ALERT_TYPE.SUCCESS,
+          title: 'Removed',
+          textBody: res.data?.message || 'Staff member removed',
+        });
+        FetchMerchantStaff(props);
+        return true;
+      }
+      dispatch({ type: REMOVE_MERCHANT_STAFF_ERROR });
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Error',
+        textBody: res.data?.message || 'Could not remove staff',
+      });
+      return false;
+    } catch (err) {
+      console.log('remove_staff error:', err);
+      dispatch({ type: REMOVE_MERCHANT_STAFF_ERROR });
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Error',
+        textBody: err.response?.data?.message || 'Could not remove staff',
+      });
+      return false;
+    }
+  };
+
+  const FetchStaffInvitations = async props => {
+    dispatch({ type: GET_STAFF_INVITATIONS_BEGIN });
+    try {
+      const headers = await authHeaders();
+      const res = await axios.get(merchant_staff_invitations_url, { headers });
+      if (res.data?.status === 'Token is Expired') {
+        setLogout(props);
+        return;
+      }
+      if (res.data?.success === 1 || res.data?.status === 'success') {
+        dispatch({ type: GET_STAFF_INVITATIONS_SUCCESS, payload: res.data.data });
+      } else {
+        dispatch({ type: GET_STAFF_INVITATIONS_ERROR });
+      }
+    } catch (err) {
+      console.log('staff_invitations error:', err);
+      dispatch({ type: GET_STAFF_INVITATIONS_ERROR });
+    }
+  };
+
+  const RespondStaffInvitation = async (invitationId, action, props) => {
+    dispatch({ type: RESPOND_STAFF_INVITATION_BEGIN });
+    try {
+      const headers = await authHeaders();
+      const res = await axios.post(
+        `${merchant_staff_invitations_url}/${invitationId}/respond`,
+        { action },
+        { headers },
+      );
+      if (res.data?.status === 'Token is Expired') {
+        setLogout(props);
+        return false;
+      }
+      if (res.data?.success === 1 || res.data?.status === 'success') {
+        dispatch({ type: RESPOND_STAFF_INVITATION_SUCCESS });
+        Toast.show({
+          type: ALERT_TYPE.SUCCESS,
+          title: action === 'accept' ? 'Invitation Accepted' : 'Invitation Declined',
+          textBody: res.data?.message || 'Response recorded',
+        });
+        await FetchStaffInvitations(props);
+        await RefreshProfile();
+        return true;
+      }
+      dispatch({ type: RESPOND_STAFF_INVITATION_ERROR });
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Error',
+        textBody: res.data?.message || 'Could not respond to invitation',
+      });
+      return false;
+    } catch (err) {
+      console.log('respond_staff_invitation error:', err);
+      dispatch({ type: RESPOND_STAFF_INVITATION_ERROR });
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Error',
+        textBody: err.response?.data?.message || 'Could not respond to invitation',
+      });
+      return false;
     }
   };
 
@@ -423,6 +580,10 @@ export const Merchantprovider = ({ children }) => {
         ClearQRValidation,
         FetchMerchantStaff,
         AddMerchantStaff,
+        UpdateMerchantStaff,
+        RemoveMerchantStaff,
+        FetchStaffInvitations,
+        RespondStaffInvitation,
         UpdateMerchantProfile,
       }}>
       {children}

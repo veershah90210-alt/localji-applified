@@ -178,8 +178,8 @@ const HomeScreen = props => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[colors.gold]}
-              tintColor={colors.gold}
+              colors={[t.gold]}
+              tintColor={t.gold}
             />
           }>
           {/* Image-Driven Category Shortcuts */}
@@ -428,10 +428,8 @@ const styles = StyleSheet.create({
   notifBtn: {
     width: 42,
     height: 42,
-    borderRadius: 10,
-    backgroundColor: colors.surface,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -439,14 +437,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.surface,
     marginHorizontal: 16,
-    marginBottom: 10,
+    marginBottom: 12,
     paddingHorizontal: 14,
-    height: 46,
-    borderRadius: 10,
+    height: 48,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   searchPlaceholder: {
     color: colors.textMuted,

@@ -10,16 +10,17 @@ import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
 import colors from '../../Utils/colors';
 
-const CategoryRow = ({ item }) => (
-  <View style={styles.catRow}>
-    <Ionicons name={item.icon || 'pricetag-outline'} size={20} color={colors.gold} />
-    <Text style={styles.catName}>{item.name}</Text>
+const CategoryRow = ({ item, t }) => (
+  <View style={[styles.catRow, { backgroundColor: t.surface, borderColor: t.border }]}>
+    <Ionicons name={item.icon || 'pricetag-outline'} size={20} color={t.gold} />
+    <Text style={[styles.catName, { color: t.textWhite }]}>{item.name}</Text>
   </View>
 );
 
 const AdminCategoriesScreen = props => {
-  const { FetchCategories, categories_array } = useBasicContext();
+  const { FetchCategories, categories_array, theme } = useBasicContext();
   const { SaveCategory, category_save_loading } = useAdminContext();
+  const t = theme || colors;
   const [name, setName] = useState('');
 
   useFocusEffect(
@@ -38,8 +39,8 @@ const AdminCategoriesScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Categories"
         subtitle="MASTER TAXONOMY"
@@ -63,7 +64,7 @@ const AdminCategoriesScreen = props => {
         data={categories_array}
         keyExtractor={item => String(item.id)}
         contentContainerStyle={styles.list}
-        renderItem={({ item }) => <CategoryRow item={item} />}
+        renderItem={({ item }) => <CategoryRow item={item} t={t} />}
       />
     </LinearGradient>
   );

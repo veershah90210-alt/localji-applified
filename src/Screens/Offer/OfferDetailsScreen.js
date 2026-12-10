@@ -17,6 +17,7 @@ import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
 import CustomInput from '../../Component/CustomInput';
+import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import Loader from '../../Component/Loader';
 import colors from '../../Utils/colors';
 import { formatCurrency, formatDate } from '../../Utils/validation';
@@ -24,7 +25,8 @@ import { getOfferImageUri } from '../../Utils/media';
 
 const OfferDetailsScreen = props => {
   const offerId = props?.route?.params?.offerId || props?.route?.params?.offer?.id;
-  const { selected_location } = useBasicContext();
+  const { selected_location, theme } = useBasicContext();
+  const t = theme || colors;
   const {
     FetchOfferDetail,
     selected_offer,
@@ -87,8 +89,8 @@ const OfferDetailsScreen = props => {
   const soldOut = (offer?.remaining_coupons || 0) <= 0;
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Offer Details"
         subtitle="LOCALJI COUPON"
@@ -101,16 +103,16 @@ const OfferDetailsScreen = props => {
         <Loader />
       ) : (
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.heroCard}>
-            <View style={styles.heroImageWrap}>
+          <View style={[styles.heroCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <View style={[styles.heroImageWrap, { backgroundColor: t.surfaceLight }]}>
               <Image
                 source={{ uri: getOfferImageUri(offer) }}
                 style={styles.heroImage}
                 resizeMode="cover"
               />
               <View style={styles.badgeRow}>
-                <View style={styles.discountBadge}>
-                  <Text style={styles.discountText}>{discountLabel}</Text>
+                <View style={[styles.discountBadge, { backgroundColor: t.gold }]}>
+                  <Text style={[styles.discountText, { color: t.white }]}>{discountLabel}</Text>
                 </View>
                 <View style={styles.typeBadge}>
                   <Text style={styles.typeText}>LOCALJI IN-STORE</Text>
@@ -119,68 +121,70 @@ const OfferDetailsScreen = props => {
             </View>
 
             <View style={styles.heroBody}>
-              <Text style={styles.title}>{offer.title}</Text>
+              <Text style={[styles.title, { color: t.textWhite }]}>{offer.title}</Text>
               <TouchableOpacity
                 onPress={() =>
                   props.navigation.navigate('MerchantProfileScreen', {
                     merchantId: offer.merchant_id,
                   })
                 }>
-                <Text style={styles.merchantLink}>
+                <Text style={[styles.merchantLink, { color: t.gold }]}>
                   {offer.business_name} <Ionicons name="chevron-forward" size={14} />
                 </Text>
               </TouchableOpacity>
-              <Text style={styles.desc}>{offer.description}</Text>
+              <Text style={[styles.desc, { color: t.textSecondary }]}>{offer.description}</Text>
             </View>
           </View>
 
-          <View style={styles.infoCard}>
-            <Text style={styles.sectionHeading}>COUPON RULES & VALIDITY</Text>
+          <View style={[styles.infoCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <Text style={[styles.sectionHeading, { color: t.gold }]}>COUPON RULES & VALIDITY</Text>
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Minimum Purchase</Text>
-              <Text style={styles.infoValue}>
+              <Text style={[styles.infoLabel, { color: t.textMuted }]}>Minimum Purchase</Text>
+              <Text style={[styles.infoValue, { color: t.textWhite }]}>
                 {formatCurrency(offer.min_purchase || 0)}
               </Text>
             </View>
             {offer.max_discount ? (
               <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Maximum Discount</Text>
-                <Text style={styles.infoValue}>{formatCurrency(offer.max_discount)}</Text>
+                <Text style={[styles.infoLabel, { color: t.textMuted }]}>Maximum Discount</Text>
+                <Text style={[styles.infoValue, { color: t.textWhite }]}>
+                  {formatCurrency(offer.max_discount)}
+                </Text>
               </View>
             ) : null}
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Valid Period</Text>
-              <Text style={styles.infoValue}>
+              <Text style={[styles.infoLabel, { color: t.textMuted }]}>Valid Period</Text>
+              <Text style={[styles.infoValue, { color: t.textWhite }]}>
                 {formatDate(offer.valid_from)} - {formatDate(offer.valid_until)}
               </Text>
             </View>
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Availability</Text>
-              <Text style={[styles.infoValue, { color: soldOut ? colors.danger : colors.success }]}>
+              <Text style={[styles.infoLabel, { color: t.textMuted }]}>Availability</Text>
+              <Text style={[styles.infoValue, { color: soldOut ? t.danger : t.success }]}>
                 {soldOut ? 'Sold Out' : `${offer.remaining_coupons} coupons left`}
               </Text>
             </View>
           </View>
 
-          <View style={styles.infoCard}>
-            <Text style={styles.sectionHeading}>MERCHANT LOCATION & CONTACT</Text>
+          <View style={[styles.infoCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <Text style={[styles.sectionHeading, { color: t.gold }]}>MERCHANT LOCATION & CONTACT</Text>
             <View style={styles.locRow}>
-              <Ionicons name="location-outline" size={18} color={colors.gold} />
-              <Text style={styles.locText}>
+              <Ionicons name="location-outline" size={18} color={t.gold} />
+              <Text style={[styles.locText, { color: t.textSecondary }]}>
                 {offer.address}, {offer.city}
                 {offer.distance_km !== null ? ` (${offer.distance_km} km away)` : ''}
               </Text>
             </View>
             <View style={styles.locRow}>
-              <Ionicons name="call-outline" size={18} color={colors.gold} />
-              <Text style={styles.locText}>{offer.contact_number}</Text>
+              <Ionicons name="call-outline" size={18} color={t.gold} />
+              <Text style={[styles.locText, { color: t.textSecondary }]}>{offer.contact_number}</Text>
             </View>
           </View>
 
           {offer.terms ? (
-            <View style={styles.infoCard}>
-              <Text style={styles.sectionHeading}>TERMS & CONDITIONS</Text>
-              <Text style={styles.termsText}>{offer.terms}</Text>
+            <View style={[styles.infoCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+              <Text style={[styles.sectionHeading, { color: t.gold }]}>TERMS & CONDITIONS</Text>
+              <Text style={[styles.termsText, { color: t.textSecondary }]}>{offer.terms}</Text>
             </View>
           ) : null}
 
@@ -206,16 +210,19 @@ const OfferDetailsScreen = props => {
           <TouchableOpacity
             style={styles.reportBtn}
             onPress={() => setReportModal(true)}>
-            <Ionicons name="flag-outline" size={16} color={colors.danger} />
-            <Text style={styles.reportText}>Report this offer</Text>
+            <Ionicons name="flag-outline" size={16} color={t.danger} />
+            <Text style={[styles.reportText, { color: t.danger }]}>Report this offer</Text>
           </TouchableOpacity>
         </ScrollView>
       )}
 
       <Modal visible={reportModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Report Offer</Text>
+        <View style={[styles.modalOverlay, { backgroundColor: t.overlay }]}>
+          <KeyboardAwareContainer
+            inModal
+            contentContainerStyle={styles.modalScrollCenter}>
+            <View style={[styles.modalCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <Text style={[styles.modalTitle, { color: t.textWhite }]}>Report Offer</Text>
             <CustomInput
               label="Reason"
               value={reportReason}
@@ -245,7 +252,8 @@ const OfferDetailsScreen = props => {
                 style={styles.modalBtn}
               />
             </View>
-          </View>
+            </View>
+          </KeyboardAwareContainer>
         </View>
       </Modal>
     </LinearGradient>
@@ -389,6 +397,9 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: colors.overlay,
+  },
+  modalScrollCenter: {
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 20,
   },

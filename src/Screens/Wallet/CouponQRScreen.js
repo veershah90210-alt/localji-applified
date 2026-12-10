@@ -4,6 +4,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import QRCode from 'react-native-qrcode-svg';
 import { useCouponContext } from '../../context/coupon_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import Loader from '../../Component/Loader';
 import colors from '../../Utils/colors';
@@ -13,6 +14,8 @@ const CouponQRScreen = props => {
   const couponId = props?.route?.params?.couponId || props?.route?.params?.coupon?.id;
   const fallbackCoupon = props?.route?.params?.coupon;
   const { FetchCouponDetail, selected_coupon, coupon_detail_loading } = useCouponContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
 
   useFocusEffect(
     useCallback(() => {
@@ -31,8 +34,8 @@ const CouponQRScreen = props => {
       : `${formatCurrency(coupon?.discount_value)} OFF`;
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Coupon Pass"
         subtitle="IN-STORE QR REDEMPTION"
@@ -43,12 +46,12 @@ const CouponQRScreen = props => {
         <Loader />
       ) : (
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.card}>
-            <View style={styles.discountBadge}>
-              <Text style={styles.discountText}>{discountLabel}</Text>
+          <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <View style={[styles.discountBadge, { backgroundColor: t.gold }]}>
+              <Text style={[styles.discountText, { color: t.white }]}>{discountLabel}</Text>
             </View>
-            <Text style={styles.title}>{coupon?.offer_title}</Text>
-            <Text style={styles.merchant}>{coupon?.business_name}</Text>
+            <Text style={[styles.title, { color: t.textWhite }]}>{coupon?.offer_title}</Text>
+            <Text style={[styles.merchant, { color: t.gold }]}>{coupon?.business_name}</Text>
 
             <View style={styles.qrContainer}>
               {isActive && coupon?.qr_payload ? (
@@ -61,68 +64,78 @@ const CouponQRScreen = props => {
                   />
                 </View>
               ) : (
-                <View style={styles.inactiveQrBox}>
-                  <Text style={styles.inactiveText}>
+                <View style={[styles.inactiveQrBox, { backgroundColor: t.surfaceLight, borderColor: t.border }]}>
+                  <Text style={[styles.inactiveText, { color: t.danger }]}>
                     {coupon?.status === 'redeemed' ? 'REDEEMED' : 'EXPIRED'}
                   </Text>
                 </View>
               )}
-              <Text selectable style={styles.couponId}>Coupon ID: {coupon?.coupon_code}</Text>
-              <Text style={styles.securityNote}>
+              <Text selectable style={[styles.couponId, { color: t.textWhite }]}>
+                Coupon ID: {coupon?.coupon_code}
+              </Text>
+              <Text style={[styles.securityNote, { color: t.textMuted }]}>
                 Show this QR code to the merchant at checkout. Token is verified securely on the server.
               </Text>
             </View>
 
-            <View style={styles.divider} />
+            <View style={[styles.divider, { backgroundColor: t.border }]} />
 
             <View style={styles.row}>
-              <Text style={styles.label}>Status</Text>
+              <Text style={[styles.label, { color: t.textMuted }]}>Status</Text>
               <Text
                 style={[
                   styles.value,
                   {
                     color:
                       coupon?.status === 'active'
-                        ? colors.success
+                        ? t.success
                         : coupon?.status === 'redeemed'
-                        ? colors.info
-                        : colors.danger,
+                        ? t.info
+                        : t.danger,
                   },
                 ]}>
                 {(coupon?.status || '').toUpperCase()}
               </Text>
             </View>
             <View style={styles.row}>
-              <Text style={styles.label}>Min. Purchase</Text>
-              <Text style={styles.value}>{formatCurrency(coupon?.min_purchase || 0)}</Text>
+              <Text style={[styles.label, { color: t.textMuted }]}>Min. Purchase</Text>
+              <Text style={[styles.value, { color: t.textWhite }]}>
+                {formatCurrency(coupon?.min_purchase || 0)}
+              </Text>
             </View>
             {coupon?.max_discount ? (
               <View style={styles.row}>
-                <Text style={styles.label}>Max. Discount</Text>
-                <Text style={styles.value}>{formatCurrency(coupon.max_discount)}</Text>
+                <Text style={[styles.label, { color: t.textMuted }]}>Max. Discount</Text>
+                <Text style={[styles.value, { color: t.textWhite }]}>
+                  {formatCurrency(coupon.max_discount)}
+                </Text>
               </View>
             ) : null}
             <View style={styles.row}>
-              <Text style={styles.label}>Claimed On</Text>
-              <Text style={styles.value}>{formatDate(coupon?.issued_at)}</Text>
+              <Text style={[styles.label, { color: t.textMuted }]}>Claimed On</Text>
+              <Text style={[styles.value, { color: t.textWhite }]}>
+                {formatDate(coupon?.issued_at)}
+              </Text>
             </View>
             <View style={styles.row}>
-              <Text style={styles.label}>Expires On</Text>
-              <Text style={styles.value}>{formatDate(coupon?.expires_at)}</Text>
+              <Text style={[styles.label, { color: t.textMuted }]}>Expires On</Text>
+              <Text style={[styles.value, { color: t.textWhite }]}>
+                {formatDate(coupon?.expires_at)}
+              </Text>
             </View>
 
             {coupon?.status === 'redeemed' ? (
               <>
-                <View style={styles.divider} />
+                <View style={[styles.divider, { backgroundColor: t.border }]} />
                 <View style={styles.row}>
-                  <Text style={styles.label}>Purchase Amount</Text>
-                  <Text style={styles.value}>
+                  <Text style={[styles.label, { color: t.textMuted }]}>Purchase Amount</Text>
+                  <Text style={[styles.value, { color: t.textWhite }]}>
                     {formatCurrency(coupon.purchase_amount)}
                   </Text>
                 </View>
                 <View style={styles.row}>
-                  <Text style={styles.label}>Actual Savings</Text>
-                  <Text style={[styles.value, { color: colors.success }]}>
+                  <Text style={[styles.label, { color: t.textMuted }]}>Actual Savings</Text>
+                  <Text style={[styles.value, { color: t.success }]}>
                     {formatCurrency(coupon.actual_discount)}
                   </Text>
                 </View>

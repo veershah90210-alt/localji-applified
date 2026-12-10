@@ -8,16 +8,25 @@ const router = express.Router();
 
 function resolveMerchantForActor(db, userId) {
   const owned = db
-    .prepare('SELECT *, 1 AS is_owner, 1 AS can_scan_qr, 1 AS can_manage_campaigns FROM merchants WHERE owner_user_id = ?')
+    .prepare(
+      `SELECT *, 1 AS is_owner, 'owner' AS role_tier, 'Owner' AS role_title,
+              1 AS can_scan_qr, 1 AS can_manage_campaigns,
+              1 AS can_edit_business, 1 AS can_manage_staff
+       FROM merchants WHERE owner_user_id = ?`,
+    )
     .get(userId);
   if (owned) return owned;
 
   const staffRow = db
     .prepare(
-      `SELECT m.*, 0 AS is_owner, ms.can_scan_qr, ms.can_manage_campaigns
+      `SELECT m.*, 0 AS is_owner, ms.role_tier, ms.role_title,
+              ms.can_scan_qr,
+              CASE WHEN ms.role_tier = 'manager' AND ms.can_manage_campaigns = 1 THEN 1 ELSE 0 END AS can_manage_campaigns,
+              0 AS can_edit_business,
+              0 AS can_manage_staff
        FROM merchant_staff ms
        JOIN merchants m ON m.id = ms.merchant_id
-       WHERE ms.user_id = ? AND ms.is_active = 1`,
+       WHERE ms.user_id = ? AND ms.is_active = 1 AND ms.status = 'accepted'`,
     )
     .get(userId);
   return staffRow || null;
@@ -186,22 +195,63 @@ router.put('/profile', authenticate, requireRole('merchant'), (req, res) => {
       message: 'Only merchant owners can update business profile',
     });
   }
-  const { business_name, description, address, contact_number, city } = req.body || {};
+  const {
+    business_name,
+    description,
+    address,
+    contact_number,
+    city,
+    opening_hours,
+    website,
+    highlights,
+    price_range,
+    images,
+  } = req.body || {};
+
+  let nextImagesJson = merchant.images_json || '[]';
+  if (images !== undefined) {
+    if (!Array.isArray(images)) {
+      return res.status(400).json({
+        success: 0,
+        status: 'error',
+        message: 'Images must be an array',
+      });
+    }
+    const validImages = images
+      .filter(img => typeof img === 'string' && img.trim().length > 0)
+      .slice(0, 10);
+    nextImagesJson = JSON.stringify(validImages);
+  }
+
   db.prepare(
     `UPDATE merchants SET
-      business_name = COALESCE(?, business_name),
-      description = COALESCE(?, description),
-      address = COALESCE(?, address),
-      contact_number = COALESCE(?, contact_number),
-      city = COALESCE(?, city),
+      business_name = ?,
+      description = ?,
+      address = ?,
+      contact_number = ?,
+      city = ?,
+      opening_hours = ?,
+      website = ?,
+      highlights = ?,
+      price_range = ?,
+      images_json = ?,
       updated_at = datetime('now')
      WHERE id = ?`,
   ).run(
-    business_name || null,
-    description || null,
-    address || null,
-    contact_number || null,
-    city || null,
+    business_name !== undefined && String(business_name).trim()
+      ? String(business_name).trim()
+      : merchant.business_name,
+    description !== undefined ? String(description).trim() : merchant.description,
+    address !== undefined && String(address).trim() ? String(address).trim() : merchant.address,
+    contact_number !== undefined && String(contact_number).trim()
+      ? String(contact_number).trim()
+      : merchant.contact_number,
+    city !== undefined && String(city).trim() ? String(city).trim() : merchant.city,
+    opening_hours !== undefined ? String(opening_hours).trim() : (merchant.opening_hours || ''),
+    website !== undefined ? String(website).trim() : (merchant.website || ''),
+    highlights !== undefined ? String(highlights).trim() : (merchant.highlights || ''),
+    price_range !== undefined ? String(price_range).trim() : (merchant.price_range || ''),
+    nextImagesJson,
     merchant.id,
   );
   const updated = db.prepare('SELECT * FROM merchants WHERE id = ?').get(merchant.id);
@@ -356,6 +406,13 @@ router.put('/campaigns/:id', authenticate, requireRole('merchant'), (req, res) =
       message: 'Approved merchant required',
     });
   }
+  if (!merchant.can_manage_campaigns) {
+    return res.status(403).json({
+      success: 0,
+      status: 'error',
+      message: 'Only merchant owners or managers can edit campaigns',
+    });
+  }
   const existing = db
     .prepare('SELECT * FROM coupon_campaigns WHERE id = ? AND merchant_id = ?')
     .get(req.params.id, merchant.id);
@@ -443,6 +500,13 @@ router.post('/campaigns/toggle-status', authenticate, requireRole('merchant'), (
   const merchant = resolveMerchantForActor(db, req.user.id);
   if (!merchant || merchant.status !== 'approved') {
     return res.status(403).json({ success: 0, status: 'error', message: 'Approved merchant required' });
+  }
+  if (!merchant.can_manage_campaigns) {
+    return res.status(403).json({
+      success: 0,
+      status: 'error',
+      message: 'Only merchant owners or managers can change campaign status',
+    });
   }
   const camp = db
     .prepare('SELECT * FROM coupon_campaigns WHERE id = ? AND merchant_id = ?')
@@ -664,11 +728,14 @@ router.get('/staff', authenticate, requireRole('merchant'), (req, res) => {
   }
   const staff = db
     .prepare(
-      `SELECT ms.*, u.email, u.phone
+      `SELECT ms.*, u.email, u.phone, u.name AS user_name
        FROM merchant_staff ms
        JOIN users u ON u.id = ms.user_id
        WHERE ms.merchant_id = ?
-       ORDER BY ms.created_at DESC`,
+       ORDER BY
+         CASE ms.status WHEN 'accepted' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END,
+         CASE ms.role_tier WHEN 'manager' THEN 0 ELSE 1 END,
+         ms.created_at DESC`,
     )
     .all(merchant.id);
   return res.json({ success: 1, status: 'success', data: staff });
@@ -681,11 +748,18 @@ router.post('/staff', authenticate, requireRole('merchant'), (req, res) => {
     return res.status(403).json({
       success: 0,
       status: 'error',
-      message: 'Only merchant owners can add staff',
+      message: 'Only merchant owners can invite staff',
     });
   }
-  const { email, staff_name, role_title = 'Cashier', can_scan_qr = 1, can_manage_campaigns = 0 } =
-    req.body || {};
+  const {
+    email,
+    staff_name,
+    role_title,
+    role_tier = 'staff',
+    can_scan_qr = 1,
+    can_manage_campaigns = 0,
+  } = req.body || {};
+
   if (!email || !staff_name) {
     return res.status(400).json({
       success: 0,
@@ -693,32 +767,405 @@ router.post('/staff', authenticate, requireRole('merchant'), (req, res) => {
       message: 'Staff email and name are required',
     });
   }
+
+  const normalizedEmail = String(email).trim().toLowerCase();
   const staffUser = db
-    .prepare('SELECT id, role FROM users WHERE email = ?')
-    .get(String(email).trim().toLowerCase());
-  if (!staffUser) {
+    .prepare('SELECT id, name, role, is_active FROM users WHERE email = ?')
+    .get(normalizedEmail);
+
+  if (!staffUser || !staffUser.is_active) {
     return res.status(404).json({
       success: 0,
       status: 'error',
       message: 'No registered user found with that email',
     });
   }
-  db.prepare("UPDATE users SET role = 'merchant' WHERE id = ? AND role = 'customer'").run(
-    staffUser.id,
-  );
+
+  if (staffUser.id === req.user.id) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'You are already the business owner',
+    });
+  }
+
+  if (staffUser.role === 'admin') {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'Admin accounts cannot be added as merchant staff',
+    });
+  }
+
+  const ownsOther = db
+    .prepare('SELECT id FROM merchants WHERE owner_user_id = ?')
+    .get(staffUser.id);
+  if (ownsOther) {
+    return res.status(409).json({
+      success: 0,
+      status: 'error',
+      message: 'This user already owns a registered business',
+    });
+  }
+
+  const activeElsewhere = db
+    .prepare(
+      "SELECT id FROM merchant_staff WHERE user_id = ? AND merchant_id != ? AND status = 'accepted' AND is_active = 1",
+    )
+    .get(staffUser.id, merchant.id);
+  if (activeElsewhere) {
+    return res.status(409).json({
+      success: 0,
+      status: 'error',
+      message: 'This user is already an active staff member at another business',
+    });
+  }
+
+  const existingHere = db
+    .prepare('SELECT id, status FROM merchant_staff WHERE merchant_id = ? AND user_id = ?')
+    .get(merchant.id, staffUser.id);
+  if (existingHere && existingHere.status === 'accepted') {
+    return res.status(409).json({
+      success: 0,
+      status: 'error',
+      message: 'This user is already an active staff member of your business',
+    });
+  }
+
+  const normalizedTier = role_tier === 'manager' ? 'manager' : 'staff';
+  const normalizedTitle =
+    String(role_title || '').trim() || (normalizedTier === 'manager' ? 'Manager' : 'Cashier');
+  const effectiveCanManageCampaigns = normalizedTier === 'manager' && (can_manage_campaigns === undefined ? true : Boolean(can_manage_campaigns)) ? 1 : 0;
+  const effectiveCanScanQr = can_scan_qr ? 1 : 0;
+
+  let staffId;
+  if (existingHere) {
+    db.prepare(
+      `UPDATE merchant_staff SET
+        staff_name = ?, role_title = ?, role_tier = ?,
+        can_scan_qr = ?, can_manage_campaigns = ?,
+        status = 'pending', invited_by_user_id = ?, responded_at = NULL, is_active = 0
+       WHERE id = ?`,
+    ).run(
+      String(staff_name).trim(),
+      normalizedTitle,
+      normalizedTier,
+      effectiveCanScanQr,
+      effectiveCanManageCampaigns,
+      req.user.id,
+      existingHere.id,
+    );
+    staffId = existingHere.id;
+  } else {
+    const info = db
+      .prepare(
+        `INSERT INTO merchant_staff (
+          merchant_id, user_id, staff_name, role_title, role_tier,
+          can_scan_qr, can_manage_campaigns, status, invited_by_user_id, is_active
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, 0)`,
+      )
+      .run(
+        merchant.id,
+        staffUser.id,
+        String(staff_name).trim(),
+        normalizedTitle,
+        normalizedTier,
+        effectiveCanScanQr,
+        effectiveCanManageCampaigns,
+        req.user.id,
+      );
+    staffId = Number(info.lastInsertRowid);
+  }
+
   db.prepare(
-    `INSERT OR REPLACE INTO merchant_staff (
-      merchant_id, user_id, staff_name, role_title, can_scan_qr, can_manage_campaigns, is_active
-    ) VALUES (?, ?, ?, ?, ?, ?, 1)`,
+    'INSERT INTO notifications (user_id, title, body, type) VALUES (?, ?, ?, ?)',
   ).run(
-    merchant.id,
     staffUser.id,
-    String(staff_name).trim(),
-    role_title,
-    can_scan_qr ? 1 : 0,
-    can_manage_campaigns ? 1 : 0,
+    'Staff Invitation',
+    `${merchant.business_name} invited you to join as ${normalizedTitle}. Open your Profile or Notifications to accept or decline.`,
+    'staff_invite',
   );
-  return res.status(201).json({ success: 1, status: 'success', message: 'Staff added' });
+
+  recordAuditLog(db, req.user.id, 'STAFF_INVITED', 'merchant_staff', staffId, {
+    merchant_id: merchant.id,
+    target_user_id: staffUser.id,
+    role_tier: normalizedTier,
+  });
+
+  const created = db
+    .prepare(
+      `SELECT ms.*, u.email, u.phone, u.name AS user_name
+       FROM merchant_staff ms
+       JOIN users u ON u.id = ms.user_id
+       WHERE ms.id = ?`,
+    )
+    .get(staffId);
+
+  return res.status(201).json({
+    success: 1,
+    status: 'success',
+    message: 'Staff invitation sent. Waiting for user consent.',
+    data: created,
+  });
+});
+
+router.put('/staff/:id', authenticate, requireRole('merchant'), (req, res) => {
+  const db = getDb();
+  const merchant = resolveMerchantForActor(db, req.user.id);
+  if (!merchant || !merchant.is_owner) {
+    return res.status(403).json({
+      success: 0,
+      status: 'error',
+      message: 'Only merchant owners can update staff roles',
+    });
+  }
+
+  const staffRow = db
+    .prepare('SELECT * FROM merchant_staff WHERE id = ? AND merchant_id = ?')
+    .get(req.params.id, merchant.id);
+  if (!staffRow) {
+    return res.status(404).json({ success: 0, status: 'error', message: 'Staff member not found' });
+  }
+
+  const { role_tier, role_title, can_scan_qr, can_manage_campaigns } = req.body || {};
+  const nextTier =
+    role_tier !== undefined
+      ? role_tier === 'manager'
+        ? 'manager'
+        : 'staff'
+      : staffRow.role_tier;
+  const nextTitle =
+    role_title !== undefined && String(role_title).trim()
+      ? String(role_title).trim()
+      : nextTier === 'manager' && staffRow.role_title === 'Cashier'
+        ? 'Manager'
+        : nextTier === 'staff' && staffRow.role_title === 'Manager'
+          ? 'Cashier'
+          : staffRow.role_title;
+  const nextCanScan = can_scan_qr !== undefined ? (can_scan_qr ? 1 : 0) : staffRow.can_scan_qr;
+  const nextCanManage =
+    nextTier === 'manager'
+      ? can_manage_campaigns !== undefined
+        ? can_manage_campaigns
+          ? 1
+          : 0
+        : 1
+      : 0;
+
+  db.prepare(
+    `UPDATE merchant_staff SET
+      role_tier = ?, role_title = ?, can_scan_qr = ?, can_manage_campaigns = ?
+     WHERE id = ?`,
+  ).run(nextTier, nextTitle, nextCanScan, nextCanManage, staffRow.id);
+
+  recordAuditLog(db, req.user.id, 'STAFF_UPDATED', 'merchant_staff', staffRow.id, {
+    role_tier: nextTier,
+    can_scan_qr: nextCanScan,
+    can_manage_campaigns: nextCanManage,
+  });
+
+  const updated = db
+    .prepare(
+      `SELECT ms.*, u.email, u.phone, u.name AS user_name
+       FROM merchant_staff ms
+       JOIN users u ON u.id = ms.user_id
+       WHERE ms.id = ?`,
+    )
+    .get(staffRow.id);
+
+  return res.json({
+    success: 1,
+    status: 'success',
+    message: 'Staff role updated',
+    data: updated,
+  });
+});
+
+router.delete('/staff/:id', authenticate, requireRole('merchant'), (req, res) => {
+  const db = getDb();
+  const merchant = resolveMerchantForActor(db, req.user.id);
+  if (!merchant || !merchant.is_owner) {
+    return res.status(403).json({
+      success: 0,
+      status: 'error',
+      message: 'Only merchant owners can remove staff',
+    });
+  }
+
+  const staffRow = db
+    .prepare('SELECT * FROM merchant_staff WHERE id = ? AND merchant_id = ?')
+    .get(req.params.id, merchant.id);
+  if (!staffRow) {
+    return res.status(404).json({ success: 0, status: 'error', message: 'Staff member not found' });
+  }
+
+  withTransaction(tx => {
+    tx.prepare('DELETE FROM merchant_staff WHERE id = ?').run(staffRow.id);
+
+    const ownsMerchant = tx
+      .prepare('SELECT id FROM merchants WHERE owner_user_id = ?')
+      .get(staffRow.user_id);
+    const otherActiveStaff = tx
+      .prepare(
+        "SELECT id FROM merchant_staff WHERE user_id = ? AND status = 'accepted' AND is_active = 1",
+      )
+      .get(staffRow.user_id);
+
+    if (!ownsMerchant && !otherActiveStaff) {
+      tx.prepare("UPDATE users SET role = 'customer' WHERE id = ? AND role = 'merchant'").run(
+        staffRow.user_id,
+      );
+    }
+
+    if (staffRow.status === 'accepted') {
+      tx.prepare(
+        'INSERT INTO notifications (user_id, title, body, type) VALUES (?, ?, ?, ?)',
+      ).run(
+        staffRow.user_id,
+        'Staff Access Removed',
+        `Your staff access at ${merchant.business_name} has been removed by the business owner.`,
+        'staff_removed',
+      );
+    }
+
+    recordAuditLog(tx, req.user.id, 'STAFF_REMOVED', 'merchant_staff', staffRow.id, {
+      merchant_id: merchant.id,
+      removed_user_id: staffRow.user_id,
+    });
+  }, db);
+
+  return res.json({
+    success: 1,
+    status: 'success',
+    message:
+      staffRow.status === 'pending'
+        ? 'Staff invitation cancelled'
+        : 'Staff member removed',
+  });
+});
+
+// Any authenticated user (including customers) can view & respond to their staff invitations
+router.get('/staff-invitations', authenticate, (req, res) => {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT ms.id, ms.merchant_id, ms.staff_name, ms.role_title, ms.role_tier,
+              ms.can_scan_qr, ms.can_manage_campaigns, ms.status, ms.created_at,
+              m.business_name, m.city, m.address, m.email AS business_email,
+              u.name AS invited_by_name
+       FROM merchant_staff ms
+       JOIN merchants m ON m.id = ms.merchant_id
+       LEFT JOIN users u ON u.id = ms.invited_by_user_id
+       WHERE ms.user_id = ? AND ms.status = 'pending'
+       ORDER BY ms.created_at DESC`,
+    )
+    .all(req.user.id);
+  return res.json({ success: 1, status: 'success', data: rows });
+});
+
+router.post('/staff-invitations/:id/respond', authenticate, (req, res) => {
+  const { action } = req.body || {};
+  if (!['accept', 'decline'].includes(action)) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: "Action must be 'accept' or 'decline'",
+    });
+  }
+
+  const db = getDb();
+  const invite = db
+    .prepare(
+      `SELECT ms.*, m.business_name, m.owner_user_id
+       FROM merchant_staff ms
+       JOIN merchants m ON m.id = ms.merchant_id
+       WHERE ms.id = ? AND ms.user_id = ? AND ms.status = 'pending'`,
+    )
+    .get(req.params.id, req.user.id);
+
+  if (!invite) {
+    return res.status(404).json({
+      success: 0,
+      status: 'error',
+      message: 'Pending staff invitation not found',
+    });
+  }
+
+  if (action === 'decline') {
+    withTransaction(tx => {
+      tx.prepare(
+        "UPDATE merchant_staff SET status = 'declined', is_active = 0, responded_at = datetime('now') WHERE id = ?",
+      ).run(invite.id);
+      tx.prepare(
+        'INSERT INTO notifications (user_id, title, body, type) VALUES (?, ?, ?, ?)',
+      ).run(
+        invite.owner_user_id,
+        'Staff Invitation Declined',
+        `${req.user.name} declined your invitation to join ${invite.business_name}.`,
+        'staff_invite_response',
+      );
+      recordAuditLog(tx, req.user.id, 'STAFF_INVITE_DECLINED', 'merchant_staff', invite.id, {
+        merchant_id: invite.merchant_id,
+      });
+    }, db);
+
+    return res.json({
+      success: 1,
+      status: 'success',
+      message: 'Staff invitation declined',
+    });
+  }
+
+  // Accept flow
+  const ownsMerchant = db
+    .prepare('SELECT id FROM merchants WHERE owner_user_id = ?')
+    .get(req.user.id);
+  if (ownsMerchant) {
+    return res.status(409).json({
+      success: 0,
+      status: 'error',
+      message: 'You already own a business and cannot join as staff',
+    });
+  }
+
+  const activeElsewhere = db
+    .prepare(
+      "SELECT id FROM merchant_staff WHERE user_id = ? AND id != ? AND status = 'accepted' AND is_active = 1",
+    )
+    .get(req.user.id, invite.id);
+  if (activeElsewhere) {
+    return res.status(409).json({
+      success: 0,
+      status: 'error',
+      message: 'You are already an active staff member at another business',
+    });
+  }
+
+  withTransaction(tx => {
+    tx.prepare(
+      "UPDATE merchant_staff SET status = 'accepted', is_active = 1, responded_at = datetime('now') WHERE id = ?",
+    ).run(invite.id);
+    tx.prepare("UPDATE users SET role = 'merchant' WHERE id = ? AND role = 'customer'").run(
+      req.user.id,
+    );
+    tx.prepare(
+      'INSERT INTO notifications (user_id, title, body, type) VALUES (?, ?, ?, ?)',
+    ).run(
+      invite.owner_user_id,
+      'Staff Invitation Accepted',
+      `${req.user.name} accepted your invitation and joined ${invite.business_name} as ${invite.role_title}.`,
+      'staff_invite_response',
+    );
+    recordAuditLog(tx, req.user.id, 'STAFF_INVITE_ACCEPTED', 'merchant_staff', invite.id, {
+      merchant_id: invite.merchant_id,
+    });
+  }, db);
+
+  return res.json({
+    success: 1,
+    status: 'success',
+    message: `You have joined ${invite.business_name} as ${invite.role_title}!`,
+  });
 });
 
 module.exports = router;

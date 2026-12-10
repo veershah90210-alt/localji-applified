@@ -22,8 +22,12 @@ const MerchantCard = ({ item, onPress, compact = false }) => {
           style={styles.coverImage}
           resizeMode="cover"
         />
-        <View style={styles.dealsBadge}>
-          <Text style={styles.dealsText}>
+        <View
+          style={[
+            styles.dealsBadge,
+            { backgroundColor: 'rgba(16, 17, 20, 0.82)', borderColor: t.gold },
+          ]}>
+          <Text style={[styles.dealsText, { color: t.gold }]}>
             {item?.active_campaigns_count || 0} deals
           </Text>
         </View>
@@ -34,6 +38,9 @@ const MerchantCard = ({ item, onPress, compact = false }) => {
         </Text>
         <Text style={[styles.category, { color: t.textMuted }]} numberOfLines={1}>
           {item?.category_name || 'Local Business'} • {item?.city}
+          {item?.distance_km !== null && item?.distance_km !== undefined
+            ? ` • ${item.distance_km} km`
+            : ''}
         </Text>
       </View>
     </TouchableOpacity>
@@ -44,24 +51,22 @@ export default MerchantCard;
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
     marginHorizontal: 16,
     marginTop: 12,
-    borderRadius: 10,
+    borderRadius: 14,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.border,
   },
   compactCard: {
-    width: 210,
+    width: 214,
     marginHorizontal: 0,
     marginRight: 12,
     marginTop: 0,
   },
   imageWrap: {
-    height: 95,
+    height: 108,
     width: '100%',
-    backgroundColor: colors.themecolor,
+    backgroundColor: '#16171D',
   },
   coverImage: {
     width: '100%',
@@ -71,29 +76,24 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     right: 8,
-    backgroundColor: 'rgba(26, 26, 26, 0.85)',
     borderWidth: 1,
-    borderColor: colors.gold,
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 10,
   },
   dealsText: {
-    color: colors.gold,
     fontSize: 10,
     fontWeight: '800',
   },
   info: {
-    padding: 10,
+    padding: 12,
   },
   name: {
-    color: colors.white,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
   },
   category: {
-    color: colors.textMuted,
-    fontSize: 11,
-    marginTop: 2,
+    fontSize: 12,
+    marginTop: 3,
   },
 });

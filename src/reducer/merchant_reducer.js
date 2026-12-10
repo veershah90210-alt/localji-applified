@@ -27,6 +27,18 @@ import {
   ADD_MERCHANT_STAFF_BEGIN,
   ADD_MERCHANT_STAFF_SUCCESS,
   ADD_MERCHANT_STAFF_ERROR,
+  UPDATE_MERCHANT_STAFF_BEGIN,
+  UPDATE_MERCHANT_STAFF_SUCCESS,
+  UPDATE_MERCHANT_STAFF_ERROR,
+  REMOVE_MERCHANT_STAFF_BEGIN,
+  REMOVE_MERCHANT_STAFF_SUCCESS,
+  REMOVE_MERCHANT_STAFF_ERROR,
+  GET_STAFF_INVITATIONS_BEGIN,
+  GET_STAFF_INVITATIONS_SUCCESS,
+  GET_STAFF_INVITATIONS_ERROR,
+  RESPOND_STAFF_INVITATION_BEGIN,
+  RESPOND_STAFF_INVITATION_SUCCESS,
+  RESPOND_STAFF_INVITATION_ERROR,
   UPDATE_MERCHANT_PROFILE_BEGIN,
   UPDATE_MERCHANT_PROFILE_SUCCESS,
   UPDATE_MERCHANT_PROFILE_ERROR,
@@ -128,6 +140,31 @@ const merchant_reducer = (state, action) => {
     case ADD_MERCHANT_STAFF_ERROR:
       return { ...state, add_staff_loading: false };
 
+    case UPDATE_MERCHANT_STAFF_BEGIN:
+      return { ...state, update_staff_loading: true };
+    case UPDATE_MERCHANT_STAFF_SUCCESS:
+    case UPDATE_MERCHANT_STAFF_ERROR:
+      return { ...state, update_staff_loading: false };
+
+    case REMOVE_MERCHANT_STAFF_BEGIN:
+      return { ...state, remove_staff_loading: true };
+    case REMOVE_MERCHANT_STAFF_SUCCESS:
+    case REMOVE_MERCHANT_STAFF_ERROR:
+      return { ...state, remove_staff_loading: false };
+
+    case GET_STAFF_INVITATIONS_BEGIN:
+      return { ...state, staff_invitations_loading: true };
+    case GET_STAFF_INVITATIONS_SUCCESS:
+      return { ...state, staff_invitations_loading: false, staff_invitations: action.payload || [] };
+    case GET_STAFF_INVITATIONS_ERROR:
+      return { ...state, staff_invitations_loading: false, staff_invitations: [] };
+
+    case RESPOND_STAFF_INVITATION_BEGIN:
+      return { ...state, respond_invitation_loading: true };
+    case RESPOND_STAFF_INVITATION_SUCCESS:
+    case RESPOND_STAFF_INVITATION_ERROR:
+      return { ...state, respond_invitation_loading: false };
+
     case UPDATE_MERCHANT_PROFILE_BEGIN:
       return { ...state, update_profile_loading: true };
     case UPDATE_MERCHANT_PROFILE_SUCCESS:
@@ -158,6 +195,11 @@ const merchant_reducer = (state, action) => {
         staff_loading: false,
         staff_array: [],
         add_staff_loading: false,
+        update_staff_loading: false,
+        remove_staff_loading: false,
+        staff_invitations_loading: false,
+        staff_invitations: [],
+        respond_invitation_loading: false,
         update_profile_loading: false,
       };
 

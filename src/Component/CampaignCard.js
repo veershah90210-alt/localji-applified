@@ -5,7 +5,7 @@ import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 import { formatCurrency, formatDate } from '../Utils/validation';
 
-const CampaignCard = ({ item, onEdit, onToggleStatus }) => {
+const CampaignCard = ({ item, onEdit, onToggleStatus, canManage = true }) => {
   const { theme } = useBasicContext();
   const t = theme || colors;
   const isActive = item?.status === 'active';
@@ -17,18 +17,20 @@ const CampaignCard = ({ item, onEdit, onToggleStatus }) => {
   return (
     <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
       <View style={styles.topRow}>
-        <View style={styles.discountBadge}>
-          <Text style={styles.discountText}>{discountLabel}</Text>
+        <View style={[styles.discountBadge, { backgroundColor: t.gold }]}>
+          <Text style={[styles.discountText, { color: t.onGold || '#101114' }]}>
+            {discountLabel}
+          </Text>
         </View>
         <View
           style={[
             styles.statusBadge,
-            { borderColor: isActive ? colors.success : colors.warning },
+            { borderColor: isActive ? t.success : t.warning },
           ]}>
           <Text
             style={[
               styles.statusText,
-              { color: isActive ? colors.success : colors.warning },
+              { color: isActive ? t.success : t.warning },
             ]}>
             {(item?.status || 'draft').toUpperCase()}
           </Text>
@@ -41,42 +43,46 @@ const CampaignCard = ({ item, onEdit, onToggleStatus }) => {
         {item?.max_discount ? ` • Max: ${formatCurrency(item.max_discount)}` : ''}
       </Text>
 
-      <View style={styles.statsRow}>
-        <Text style={styles.statText}>
+      <View style={[styles.statsRow, { borderTopColor: t.border }]}>
+        <Text style={[styles.statText, { color: t.gold }]}>
           Issued: {item?.issued_count || 0} / {item?.total_limit}
         </Text>
-        <Text style={styles.statText}>
+        <Text style={[styles.statText, { color: t.gold }]}>
           Redeemed: {item?.redeemed_count || 0}
         </Text>
       </View>
 
-      <Text style={styles.dates}>
+      <Text style={[styles.dates, { color: t.textMuted }]}>
         {formatDate(item?.valid_from)} — {formatDate(item?.valid_until)}
       </Text>
 
-      <View style={styles.actions}>
-        <TouchableOpacity
-          style={[styles.actionBtn, styles.editBtn]}
-          onPress={() => onEdit && onEdit(item)}>
-          <Ionicons name="create-outline" size={16} color={colors.white} />
-          <Text style={styles.actionText}>Edit</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.actionBtn,
-            isActive ? styles.pauseBtn : styles.activateBtn,
-          ]}
-          onPress={() =>
-            onToggleStatus && onToggleStatus(item, isActive ? 'paused' : 'active')
-          }>
-          <Ionicons
-            name={isActive ? 'pause-outline' : 'play-outline'}
-            size={16}
-            color={colors.white}
-          />
-          <Text style={styles.actionText}>{isActive ? 'Pause' : 'Activate'}</Text>
-        </TouchableOpacity>
-      </View>
+      {canManage ? (
+        <View style={styles.actions}>
+          <TouchableOpacity
+            style={[styles.actionBtn, styles.editBtn, { backgroundColor: t.info }]}
+            onPress={() => onEdit && onEdit(item)}>
+            <Ionicons name="create-outline" size={16} color={t.white} />
+            <Text style={[styles.actionText, { color: t.white }]}>Edit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.actionBtn,
+              { backgroundColor: isActive ? t.warning : t.success },
+            ]}
+            onPress={() =>
+              onToggleStatus && onToggleStatus(item, isActive ? 'paused' : 'active')
+            }>
+            <Ionicons
+              name={isActive ? 'pause-outline' : 'play-outline'}
+              size={16}
+              color={t.white}
+            />
+            <Text style={[styles.actionText, { color: t.white }]}>
+              {isActive ? 'Pause' : 'Activate'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
     </View>
   );
 };
@@ -85,13 +91,11 @@ export default CampaignCard;
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
     marginHorizontal: 16,
     marginTop: 12,
-    borderRadius: 10,
-    padding: 14,
+    borderRadius: 14,
+    padding: 16,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   topRow: {
     flexDirection: 'row',

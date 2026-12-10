@@ -18,11 +18,11 @@ import Loader from '../../Component/Loader';
 import colors from '../../Utils/colors';
 import { formatCurrency } from '../../Utils/validation';
 
-const MetricCard = ({ label, value, icon }) => (
-  <View style={styles.metricBox}>
-    <Ionicons name={icon} size={22} color={colors.gold} />
-    <Text style={styles.metricValue}>{value}</Text>
-    <Text style={styles.metricLabel}>{label}</Text>
+const MetricCard = ({ label, value, icon, t }) => (
+  <View style={[styles.metricBox, { backgroundColor: t.surface, borderColor: t.border }]}>
+    <Ionicons name={icon} size={22} color={t.gold} />
+    <Text style={[styles.metricValue, { color: t.textWhite }]}>{value}</Text>
+    <Text style={[styles.metricLabel, { color: t.textMuted }]}>{label}</Text>
   </View>
 );
 
@@ -58,8 +58,8 @@ const AdminDashboardScreen = props => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[colors.gold]}
-              tintColor={colors.gold}
+              colors={[t.gold]}
+              tintColor={t.gold}
             />
           }>
           <View style={styles.grid}>
@@ -67,40 +67,48 @@ const AdminDashboardScreen = props => {
               label="Total Users"
               value={analytics?.total_users || 0}
               icon="people-outline"
+              t={t}
             />
             <MetricCard
               label="Merchants"
               value={analytics?.total_merchants || 0}
               icon="storefront-outline"
+              t={t}
             />
             <MetricCard
               label="Pending Approvals"
               value={analytics?.pending_merchants || 0}
               icon="time-outline"
+              t={t}
             />
             <MetricCard
               label="Active Campaigns"
               value={analytics?.active_campaigns || 0}
               icon="pricetag-outline"
+              t={t}
             />
             <MetricCard
               label="Coupons Issued"
               value={analytics?.total_coupons_issued || 0}
               icon="ticket-outline"
+              t={t}
             />
             <MetricCard
               label="Redemptions"
               value={analytics?.total_redemptions || 0}
               icon="checkmark-done-outline"
+              t={t}
             />
           </View>
 
-          <View style={styles.savingsCard}>
-            <Text style={styles.savingsLabel}>TOTAL PLATFORM CUSTOMER SAVINGS</Text>
-            <Text style={styles.savingsVal}>
+          <View style={[styles.savingsCard, { backgroundColor: t.surface, borderColor: t.gold }]}>
+            <Text style={[styles.savingsLabel, { color: t.gold }]}>
+              TOTAL PLATFORM CUSTOMER SAVINGS
+            </Text>
+            <Text style={[styles.savingsVal, { color: t.textWhite }]}>
               {formatCurrency(analytics?.total_customer_savings || 0)}
             </Text>
-            <Text style={styles.reportsSub}>
+            <Text style={[styles.reportsSub, { color: t.textSecondary }]}>
               Open Reports: {analytics?.open_reports || 0}
             </Text>
           </View>

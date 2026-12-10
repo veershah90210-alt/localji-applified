@@ -43,6 +43,31 @@ export const getOfferImageUri = item => {
   return DEFAULT_OFFER_IMAGE;
 };
 
+export const parseMerchantImages = item => {
+  if (item?.images_json) {
+    try {
+      const parsed =
+        typeof item.images_json === 'string'
+          ? JSON.parse(item.images_json)
+          : item.images_json;
+      if (Array.isArray(parsed)) {
+        return parsed.filter(uri => typeof uri === 'string' && uri.trim().length > 0);
+      }
+    } catch (_e) {
+      // fallback below
+    }
+  }
+  return [];
+};
+
+export const getMerchantImages = item => {
+  const parsed = parseMerchantImages(item);
+  if (parsed.length > 0) {
+    return parsed;
+  }
+  return [getMerchantImageUri(item)];
+};
+
 export const getMerchantImageUri = item => {
   if (item?.image_url) {
     return item.image_url;

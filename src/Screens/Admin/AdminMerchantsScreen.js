@@ -12,49 +12,52 @@ import {
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAdminContext } from '../../context/admin_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import Loader from '../../Component/Loader';
 import EmptyState from '../../Component/EmptyState';
 import colors from '../../Utils/colors';
 
-const AdminMerchantCard = ({ item, onStatusChange }) => {
+const AdminMerchantCard = ({ item, onStatusChange, t }) => {
   const status = item?.status || 'pending';
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
       <View style={styles.topRow}>
-        <Text style={styles.name}>{item?.business_name}</Text>
-        <Text style={styles.status}>{status.toUpperCase()}</Text>
+        <Text style={[styles.name, { color: t.textWhite }]}>{item?.business_name}</Text>
+        <Text style={[styles.status, { color: t.gold }]}>{status.toUpperCase()}</Text>
       </View>
-      <Text style={styles.meta}>
+      <Text style={[styles.meta, { color: t.textSecondary }]}>
         {item?.category_name || 'Business'} • {item?.city}
       </Text>
-      <Text style={styles.meta}>
+      <Text style={[styles.meta, { color: t.textSecondary }]}>
         Owner: {item?.owner_name} ({item?.contact_number})
       </Text>
       {item?.verification_info ? (
-        <Text style={styles.verif}>Verification: {item.verification_info}</Text>
+        <Text style={[styles.verif, { color: t.textMuted }]}>
+          Verification: {item.verification_info}
+        </Text>
       ) : null}
 
       <View style={styles.btnRow}>
         {status !== 'approved' ? (
           <TouchableOpacity
-            style={[styles.btn, { backgroundColor: colors.success }]}
+            style={[styles.btn, { backgroundColor: t.success }]}
             onPress={() => onStatusChange(item.id, 'approved')}>
-            <Text style={styles.btnText}>Approve</Text>
+            <Text style={[styles.btnText, { color: t.white }]}>Approve</Text>
           </TouchableOpacity>
         ) : null}
         {status === 'pending' ? (
           <TouchableOpacity
-            style={[styles.btn, { backgroundColor: colors.dangerDark }]}
+            style={[styles.btn, { backgroundColor: t.dangerDark }]}
             onPress={() => onStatusChange(item.id, 'rejected')}>
-            <Text style={styles.btnText}>Reject</Text>
+            <Text style={[styles.btnText, { color: t.white }]}>Reject</Text>
           </TouchableOpacity>
         ) : null}
         {status === 'approved' ? (
           <TouchableOpacity
-            style={[styles.btn, { backgroundColor: colors.warning }]}
+            style={[styles.btn, { backgroundColor: t.warning }]}
             onPress={() => onStatusChange(item.id, 'suspended')}>
-            <Text style={styles.btnText}>Suspend</Text>
+            <Text style={[styles.btnText, { color: t.white }]}>Suspend</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -69,6 +72,8 @@ const AdminMerchantsScreen = props => {
     merchants_array,
     merchants_loading,
   } = useAdminContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const [filter, setFilter] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -85,8 +90,8 @@ const AdminMerchantsScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader title="Merchants" subtitle="APPROVAL & VERIFICATION" />
 
       <View style={styles.filterRow}>
@@ -98,9 +103,18 @@ const AdminMerchantsScreen = props => {
         ].map(f => (
           <TouchableOpacity
             key={f.key || 'all'}
-            style={[styles.pill, filter === f.key && styles.pillActive]}
+            style={[
+              styles.pill,
+              { backgroundColor: t.surface, borderColor: t.border },
+              filter === f.key && { backgroundColor: t.gold, borderColor: t.gold },
+            ]}
             onPress={() => setFilter(f.key)}>
-            <Text style={[styles.pillText, filter === f.key && styles.pillTextActive]}>
+            <Text
+              style={[
+                styles.pillText,
+                { color: t.textSecondary },
+                filter === f.key && { color: t.white, fontWeight: '800' },
+              ]}>
               {f.label}
             </Text>
           </TouchableOpacity>
@@ -118,8 +132,8 @@ const AdminMerchantsScreen = props => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[colors.gold]}
-              tintColor={colors.gold}
+              colors={[t.gold]}
+              tintColor={t.gold}
             />
           }
           ListEmptyComponent={
@@ -132,6 +146,7 @@ const AdminMerchantsScreen = props => {
           renderItem={({ item }) => (
             <AdminMerchantCard
               item={item}
+              t={t}
               onStatusChange={(id, status) => {
                 if (status === 'rejected' || status === 'suspended') {
                   Alert.alert(

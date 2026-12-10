@@ -69,10 +69,14 @@ export const Basicprovider = ({ children }) => {
           const parsed = JSON.parse(raw);
           if (parsed?.city) {
             dispatch({ type: SET_SELECTED_LOCATION, payload: parsed });
+            return;
           }
         }
+        DetectAndPinpointCity(false);
       })
-      .catch(() => {});
+      .catch(() => {
+        DetectAndPinpointCity(false);
+      });
   }, []);
 
   const ToggleThemeMode = async nextMode => {

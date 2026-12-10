@@ -15,7 +15,9 @@ const NotificationsScreen = props => {
     MarkNotificationRead,
     notifications_array,
     notifications_loading,
+    theme,
   } = useBasicContext();
+  const t = theme || colors;
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
@@ -31,8 +33,8 @@ const NotificationsScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Notifications"
         subtitle="UPDATES & ALERTS"
@@ -50,8 +52,8 @@ const NotificationsScreen = props => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[colors.gold]}
-              tintColor={colors.gold}
+              colors={[t.gold]}
+              tintColor={t.gold}
             />
           }
           ListEmptyComponent={

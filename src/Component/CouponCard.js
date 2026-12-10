@@ -11,10 +11,10 @@ const CouponCard = ({ item, onPress }) => {
   const status = item?.status || 'active';
   const statusColor =
     status === 'active'
-      ? colors.success
+      ? t.success
       : status === 'redeemed'
-      ? colors.info
-      : colors.danger;
+      ? t.info
+      : t.danger;
 
   const discountLabel =
     item?.discount_type === 'percentage'
@@ -27,10 +27,12 @@ const CouponCard = ({ item, onPress }) => {
       onPress={() => onPress && onPress(item)}
       activeOpacity={0.85}>
       <View style={styles.headerRow}>
-        <View style={styles.discountPill}>
-          <Text style={styles.discountText}>{discountLabel}</Text>
+        <View style={[styles.discountPill, { backgroundColor: t.gold }]}>
+          <Text style={[styles.discountText, { color: t.onGold || '#101114' }]}>
+            {discountLabel}
+          </Text>
         </View>
-        <View style={[styles.statusPill, { borderColor: statusColor }]}>
+        <View style={[styles.statusPill, { borderColor: statusColor, backgroundColor: t.background }]}>
           <Text style={[styles.statusText, { color: statusColor }]}>
             {status.toUpperCase()}
           </Text>
@@ -40,7 +42,7 @@ const CouponCard = ({ item, onPress }) => {
       <Text style={[styles.title, { color: t.textWhite }]}>{item?.offer_title}</Text>
       <Text style={[styles.merchant, { color: t.gold }]}>{item?.business_name}</Text>
 
-      <View style={styles.divider} />
+      <View style={[styles.divider, { backgroundColor: t.border }]} />
 
       <View style={styles.metaRow}>
         <Text style={[styles.code, { color: t.textSecondary }]}>ID: {item?.coupon_code}</Text>
@@ -52,15 +54,17 @@ const CouponCard = ({ item, onPress }) => {
       </View>
 
       {status === 'redeemed' && item?.actual_discount ? (
-        <Text style={styles.savedText}>
+        <Text style={[styles.savedText, { color: t.success }]}>
           Saved {formatCurrency(item.actual_discount)} on {formatCurrency(item.purchase_amount)}
         </Text>
       ) : null}
 
       {status === 'active' ? (
         <View style={styles.qrHintRow}>
-          <Ionicons name="qr-code-outline" size={16} color={colors.gold} />
-          <Text style={styles.qrHintText}>Tap to open QR code for in-store redemption</Text>
+          <Ionicons name="qr-code-outline" size={16} color={t.gold} />
+          <Text style={[styles.qrHintText, { color: t.textSecondary }]}>
+            Tap to open QR code for in-store redemption
+          </Text>
         </View>
       ) : null}
     </TouchableOpacity>
@@ -71,56 +75,50 @@ export default CouponCard;
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
     marginHorizontal: 16,
     marginTop: 12,
-    borderRadius: 10,
-    padding: 14,
+    borderRadius: 14,
+    padding: 16,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   discountPill: {
-    backgroundColor: colors.gold,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   discountText: {
-    color: colors.themecolor,
     fontWeight: '900',
     fontSize: 12,
   },
   statusPill: {
     borderWidth: 1,
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
     paddingVertical: 3,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   statusText: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '800',
+    letterSpacing: 0.5,
   },
   title: {
-    color: colors.white,
     fontSize: 16,
     fontWeight: '700',
   },
   merchant: {
-    color: colors.gold,
     fontSize: 13,
     fontWeight: '600',
-    marginTop: 2,
+    marginTop: 3,
   },
   divider: {
     height: 1,
-    backgroundColor: 'rgba(212, 165, 116, 0.2)',
-    marginVertical: 10,
+    marginVertical: 12,
   },
   metaRow: {
     flexDirection: 'row',

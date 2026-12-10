@@ -38,12 +38,12 @@ const MainTab = () => {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: t.themecolor,
+          backgroundColor: t.surface,
           borderTopColor: t.border,
           borderTopWidth: 1,
-          height: 62,
+          height: 64,
           paddingBottom: 8,
-          paddingTop: 6,
+          paddingTop: 8,
         },
         tabBarActiveTintColor: t.gold,
         tabBarInactiveTintColor: t.textMuted,

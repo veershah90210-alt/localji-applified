@@ -13,10 +13,12 @@ import { useFocusEffect } from '@react-navigation/native';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useOfferContext } from '../../context/offer_context';
 import { useAdminContext } from '../../context/admin_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import BrandOfferCard from '../../Component/BrandOfferCard';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
+import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import Loader from '../../Component/Loader';
 import EmptyState from '../../Component/EmptyState';
 import colors from '../../Utils/colors';
@@ -25,6 +27,8 @@ const AdminBrandOffersScreen = props => {
   const { FetchBrandOffers, brand_offers_array, brand_offers_loading } =
     useOfferContext();
   const { SaveBrandOffer, brand_offer_save_loading } = useAdminContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
 
   const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
@@ -80,8 +84,8 @@ const AdminBrandOffersScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Brand Offers"
         subtitle="EXTERNAL OFFICIAL DEALS"
@@ -100,8 +104,8 @@ const AdminBrandOffersScreen = props => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[colors.gold]}
-              tintColor={colors.gold}
+              colors={[t.gold]}
+              tintColor={t.gold}
             />
           }
           ListEmptyComponent={
@@ -123,9 +127,14 @@ const AdminBrandOffersScreen = props => {
       )}
 
       <Modal visible={modalVisible} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Add External Brand Offer</Text>
+        <View style={[styles.modalOverlay, { backgroundColor: t.overlay }]}>
+          <KeyboardAwareContainer
+            inModal
+            contentContainerStyle={styles.modalScrollCenter}>
+            <View style={[styles.modalCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <Text style={[styles.modalTitle, { color: t.textWhite }]}>
+              Add External Brand Offer
+            </Text>
             <CustomInput
               label="Brand Name"
               value={brandName}
@@ -169,7 +178,8 @@ const AdminBrandOffersScreen = props => {
                 style={styles.halfBtn}
               />
             </View>
-          </View>
+            </View>
+          </KeyboardAwareContainer>
         </View>
       </Modal>
     </LinearGradient>
@@ -184,6 +194,9 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: colors.overlay,
+  },
+  modalScrollCenter: {
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 16,
   },

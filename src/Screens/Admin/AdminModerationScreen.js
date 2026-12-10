@@ -12,34 +12,39 @@ import {
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAdminContext } from '../../context/admin_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import Loader from '../../Component/Loader';
 import EmptyState from '../../Component/EmptyState';
 import colors from '../../Utils/colors';
 
-const ReportCard = ({ item, onAction }) => (
-  <View style={styles.card}>
+const ReportCard = ({ item, onAction, t }) => (
+  <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
     <View style={styles.topRow}>
-      <Text style={styles.reason}>{item?.reason}</Text>
-      <Text style={styles.status}>{(item?.status || 'open').toUpperCase()}</Text>
+      <Text style={[styles.reason, { color: t.textWhite }]}>{item?.reason}</Text>
+      <Text style={[styles.status, { color: t.gold }]}>{(item?.status || 'open').toUpperCase()}</Text>
     </View>
-    <Text style={styles.meta}>
+    <Text style={[styles.meta, { color: t.textSecondary }]}>
       Offer: {item?.offer_title || '-'} • Business: {item?.business_name || '-'}
     </Text>
-    <Text style={styles.meta}>Reported by: {item?.reporter_name}</Text>
-    {item?.details ? <Text style={styles.details}>{item.details}</Text> : null}
+    <Text style={[styles.meta, { color: t.textSecondary }]}>
+      Reported by: {item?.reporter_name}
+    </Text>
+    {item?.details ? (
+      <Text style={[styles.details, { color: t.textMuted }]}>{item.details}</Text>
+    ) : null}
 
     {item?.status === 'open' ? (
       <View style={styles.btnRow}>
         <TouchableOpacity
-          style={[styles.btn, { backgroundColor: colors.dangerDark }]}
+          style={[styles.btn, { backgroundColor: t.dangerDark }]}
           onPress={() => onAction(item, 'remove_offer')}>
-          <Text style={styles.btnText}>Remove Offer</Text>
+          <Text style={[styles.btnText, { color: t.white }]}>Remove Offer</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.btn, { backgroundColor: colors.info }]}
+          style={[styles.btn, { backgroundColor: t.info }]}
           onPress={() => onAction(item, 'dismiss')}>
-          <Text style={styles.btnText}>Dismiss</Text>
+          <Text style={[styles.btnText, { color: t.white }]}>Dismiss</Text>
         </TouchableOpacity>
       </View>
     ) : null}
@@ -49,6 +54,8 @@ const ReportCard = ({ item, onAction }) => (
 const AdminModerationScreen = props => {
   const { FetchAdminReports, ModerateOffer, reports_array, reports_loading } =
     useAdminContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
@@ -64,8 +71,8 @@ const AdminModerationScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader title="Moderation" subtitle="REPORTS & COMPLAINTS" />
 
       {reports_loading && !refreshing ? (
@@ -79,8 +86,8 @@ const AdminModerationScreen = props => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[colors.gold]}
-              tintColor={colors.gold}
+              colors={[t.gold]}
+              tintColor={t.gold}
             />
           }
           ListEmptyComponent={
@@ -93,6 +100,7 @@ const AdminModerationScreen = props => {
           renderItem={({ item }) => (
             <ReportCard
               item={item}
+              t={t}
               onAction={(report, action) => {
                 if (action === 'remove_offer') {
                   Alert.alert(

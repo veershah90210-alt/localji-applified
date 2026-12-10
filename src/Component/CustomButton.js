@@ -21,37 +21,38 @@ const CustomButton = ({
   const isSuccess = variant === 'success';
 
   const bgStyle = isOutline
-    ? [styles.outlineBtn, { borderColor: t.gold }]
+    ? [styles.outlineBtn, { borderColor: t.gold, backgroundColor: t.goldFaint }]
     : isDanger
     ? { backgroundColor: t.dangerDark }
     : isSuccess
     ? { backgroundColor: t.success }
     : { backgroundColor: t.gold };
 
+  const labelColor = isOutline
+    ? t.gold
+    : isDanger || isSuccess
+    ? '#FFFFFF'
+    : t.onGold || (t.mode === 'light' ? '#FFFFFF' : '#101114');
+
   return (
     <TouchableOpacity
       style={[styles.button, bgStyle, (disabled || loading) && styles.disabledBtn, style]}
       onPress={onPress}
       disabled={disabled || loading}
-      activeOpacity={0.8}>
+      activeOpacity={0.82}>
       {loading ? (
-        <ActivityIndicator size="small" color={isOutline ? t.gold : '#FFFFFF'} />
+        <ActivityIndicator size="small" color={labelColor} />
       ) : (
         <View style={styles.content}>
           {icon ? (
             <Ionicons
               name={icon}
               size={18}
-              color={isOutline ? t.gold : '#FFFFFF'}
+              color={labelColor}
               style={styles.icon}
             />
           ) : null}
-          <Text
-            style={[
-              styles.text,
-              isOutline && { color: t.gold },
-              textStyle,
-            ]}>
+          <Text style={[styles.text, { color: labelColor }, textStyle]}>
             {title}
           </Text>
         </View>
@@ -64,28 +65,18 @@ export default CustomButton;
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: 10,
-    paddingVertical: 14,
-    paddingHorizontal: 22,
+    borderRadius: 12,
+    minHeight: 48,
+    paddingVertical: 13,
+    paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primaryBtn: {
-    backgroundColor: colors.gold,
-  },
   outlineBtn: {
-    backgroundColor: 'transparent',
-    borderWidth: 1.5,
-    borderColor: colors.gold,
-  },
-  dangerBtn: {
-    backgroundColor: colors.dangerDark,
-  },
-  successBtn: {
-    backgroundColor: colors.success,
+    borderWidth: 1.25,
   },
   disabledBtn: {
-    opacity: 0.55,
+    opacity: 0.52,
   },
   content: {
     flexDirection: 'row',
@@ -96,12 +87,8 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   text: {
-    color: colors.white,
     fontSize: 15,
     fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  outlineText: {
-    color: colors.gold,
+    letterSpacing: 0.3,
   },
 });

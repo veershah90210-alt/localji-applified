@@ -12,14 +12,16 @@ import {
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useOfferContext } from '../../context/offer_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
 import CustomInput from '../../Component/CustomInput';
+import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import OfferCard from '../../Component/OfferCard';
 import ReviewCard from '../../Component/ReviewCard';
 import Loader from '../../Component/Loader';
 import colors from '../../Utils/colors';
-import { getMerchantImageUri } from '../../Utils/media';
+import { getMerchantImages } from '../../Utils/media';
 
 const MerchantProfileScreen = props => {
   const merchantId = props?.route?.params?.merchantId;
@@ -31,10 +33,13 @@ const MerchantProfileScreen = props => {
     SubmitReview,
     review_loading,
   } = useOfferContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
 
   const [reviewModal, setReviewModal] = useState(false);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
+  const [previewUri, setPreviewUri] = useState(null);
 
   useEffect(() => {
     if (merchantId) {
@@ -43,6 +48,13 @@ const MerchantProfileScreen = props => {
   }, [merchantId]);
 
   const merchant = selected_merchant;
+  const galleryImages = merchant ? getMerchantImages(merchant) : [];
+  const highlightTags = merchant?.highlights
+    ? merchant.highlights
+        .split('•')
+        .map(s => s.trim())
+        .filter(Boolean)
+    : [];
 
   const handleReviewSubmit = async () => {
     await SubmitReview(
@@ -54,8 +66,8 @@ const MerchantProfileScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Merchant Store"
         subtitle="LOCAL PARTNER"
@@ -65,29 +77,78 @@ const MerchantProfileScreen = props => {
         <Loader />
       ) : (
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.card}>
-            <Image
-              source={{ uri: getMerchantImageUri(merchant) }}
-              style={styles.bannerImg}
-              resizeMode="cover"
-            />
-            <Text style={styles.name}>{merchant.business_name}</Text>
-            <Text style={styles.cat}>
+          <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <View style={styles.galleryWrap}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.galleryRow}>
+                {galleryImages.map((uri, idx) => (
+                  <TouchableOpacity
+                    key={`${uri}-${idx}`}
+                    activeOpacity={0.9}
+                    onPress={() => setPreviewUri(uri)}>
+                    <Image
+                      source={{ uri }}
+                      style={[
+                        styles.bannerImg,
+                        galleryImages.length === 1 && styles.bannerImgSingle,
+                      ]}
+                      resizeMode="cover"
+                    />
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+              {galleryImages.length > 1 ? (
+                <View style={[styles.photoCountBadge, { backgroundColor: t.overlay }]}>
+                  <Ionicons name="images-outline" size={12} color="#FFFFFF" />
+                  <Text style={styles.photoCountText}>{galleryImages.length} photos</Text>
+                </View>
+              ) : null}
+            </View>
+            <Text style={[styles.name, { color: t.textWhite }]}>{merchant.business_name}</Text>
+            <Text style={[styles.cat, { color: t.gold }]}>
               {merchant.category_name || 'Local Business'} • {merchant.city}
+              {merchant.price_range ? ` • ${merchant.price_range}` : ''}
             </Text>
-            <Text style={styles.desc}>{merchant.description}</Text>
+            <Text style={[styles.desc, { color: t.textSecondary }]}>{merchant.description}</Text>
+
+            {highlightTags.length > 0 ? (
+              <View style={styles.highlightsWrap}>
+                {highlightTags.map((tag, idx) => (
+                  <View
+                    key={`${tag}-${idx}`}
+                    style={[styles.highlightChip, { backgroundColor: t.goldFaint, borderColor: t.border }]}>
+                    <Ionicons name="sparkles-outline" size={12} color={t.gold} />
+                    <Text style={[styles.highlightText, { color: t.textWhite }]}>{tag}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
 
             <View style={styles.infoRow}>
-              <Ionicons name="location-outline" size={16} color={colors.gold} />
-              <Text style={styles.infoText}>{merchant.address}</Text>
+              <Ionicons name="location-outline" size={16} color={t.gold} />
+              <Text style={[styles.infoText, { color: t.textSecondary }]}>{merchant.address}</Text>
             </View>
             <View style={styles.infoRow}>
-              <Ionicons name="call-outline" size={16} color={colors.gold} />
-              <Text style={styles.infoText}>{merchant.contact_number}</Text>
+              <Ionicons name="call-outline" size={16} color={t.gold} />
+              <Text style={[styles.infoText, { color: t.textSecondary }]}>{merchant.contact_number}</Text>
             </View>
+            {merchant.opening_hours ? (
+              <View style={styles.infoRow}>
+                <Ionicons name="time-outline" size={16} color={t.gold} />
+                <Text style={[styles.infoText, { color: t.textSecondary }]}>{merchant.opening_hours}</Text>
+              </View>
+            ) : null}
+            {merchant.website ? (
+              <View style={styles.infoRow}>
+                <Ionicons name="globe-outline" size={16} color={t.gold} />
+                <Text style={[styles.infoText, { color: t.gold }]}>{merchant.website}</Text>
+              </View>
+            ) : null}
 
-            <View style={styles.followRow}>
-              <Text style={styles.followers}>
+            <View style={[styles.followRow, { borderTopColor: t.border }]}>
+              <Text style={[styles.followers, { color: t.gold }]}>
                 {merchant.followers_count || 0} Followers
               </Text>
               <CustomButton
@@ -99,9 +160,11 @@ const MerchantProfileScreen = props => {
             </View>
           </View>
 
-          <Text style={styles.sectionTitle}>Active Deals</Text>
+          <Text style={[styles.sectionTitle, { color: t.gold }]}>Active Deals</Text>
           {(merchant.offers || []).length === 0 ? (
-            <Text style={styles.noReviews}>No active campaigns running right now.</Text>
+            <Text style={[styles.noReviews, { color: t.textMuted }]}>
+              No active campaigns running right now.
+            </Text>
           ) : (
             merchant.offers.map(offer => (
               <OfferCard
@@ -118,14 +181,16 @@ const MerchantProfileScreen = props => {
           )}
 
           <View style={styles.reviewsHeader}>
-            <Text style={styles.sectionTitle}>Customer Reviews</Text>
+            <Text style={[styles.sectionTitle, { color: t.gold }]}>Customer Reviews</Text>
             <TouchableOpacity onPress={() => setReviewModal(true)}>
-              <Text style={styles.writeReview}>+ Write Review</Text>
+              <Text style={[styles.writeReview, { color: t.gold }]}>+ Write Review</Text>
             </TouchableOpacity>
           </View>
           <View style={styles.reviewsWrap}>
             {(merchant.reviews || []).length === 0 ? (
-              <Text style={styles.noReviews}>No reviews yet. Be the first!</Text>
+              <Text style={[styles.noReviews, { color: t.textMuted }]}>
+                No reviews yet. Be the first!
+              </Text>
             ) : (
               merchant.reviews.map(rev => <ReviewCard key={rev.id} item={rev} />)
             )}
@@ -133,17 +198,39 @@ const MerchantProfileScreen = props => {
         </ScrollView>
       )}
 
+      <Modal visible={Boolean(previewUri)} transparent animationType="fade">
+        <View style={[styles.previewOverlay, { backgroundColor: t.overlay }]}>
+          <TouchableOpacity
+            style={styles.previewClose}
+            onPress={() => setPreviewUri(null)}>
+            <Ionicons name="close-circle" size={34} color="#FFFFFF" />
+          </TouchableOpacity>
+          {previewUri ? (
+            <Image
+              source={{ uri: previewUri }}
+              style={styles.previewImg}
+              resizeMode="contain"
+            />
+          ) : null}
+        </View>
+      </Modal>
+
       <Modal visible={reviewModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Rate {merchant?.business_name}</Text>
+        <View style={[styles.modalOverlay, { backgroundColor: t.overlay }]}>
+          <KeyboardAwareContainer
+            inModal
+            contentContainerStyle={styles.modalScrollCenter}>
+            <View style={[styles.modalCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <Text style={[styles.modalTitle, { color: t.textWhite }]}>
+              Rate {merchant?.business_name}
+            </Text>
             <View style={styles.starsRow}>
               {[1, 2, 3, 4, 5].map(num => (
                 <TouchableOpacity key={num} onPress={() => setRating(num)}>
                   <Ionicons
                     name={num <= rating ? 'star' : 'star-outline'}
                     size={30}
-                    color={colors.gold}
+                    color={t.gold}
                   />
                 </TouchableOpacity>
               ))}
@@ -170,7 +257,8 @@ const MerchantProfileScreen = props => {
                 style={styles.modalBtn}
               />
             </View>
-          </View>
+            </View>
+          </KeyboardAwareContainer>
         </View>
       </Modal>
     </LinearGradient>
@@ -190,13 +278,53 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  galleryWrap: { position: 'relative', marginBottom: 12 },
+  galleryRow: { gap: 10 },
   bannerImg: {
-    width: '100%',
-    height: 150,
+    width: 260,
+    height: 165,
     borderRadius: 10,
-    marginBottom: 12,
     backgroundColor: colors.themecolor,
   },
+  bannerImgSingle: {
+    width: 320,
+  },
+  photoCountBadge: {
+    position: 'absolute',
+    bottom: 8,
+    right: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  photoCountText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  highlightsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 12,
+  },
+  highlightChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  highlightText: { fontSize: 11, fontWeight: '600' },
+  previewOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  previewClose: { position: 'absolute', top: 44, right: 20, zIndex: 10 },
+  previewImg: { width: '100%', height: '75%' },
   name: { color: colors.white, fontSize: 22, fontWeight: '800' },
   cat: { color: colors.gold, fontSize: 13, fontWeight: '700', marginTop: 4 },
   desc: { color: colors.textSecondary, fontSize: 14, marginTop: 10, lineHeight: 20 },
@@ -237,6 +365,9 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: colors.overlay,
+  },
+  modalScrollCenter: {
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 20,
   },

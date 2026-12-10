@@ -17,8 +17,9 @@ import Loader from '../../Component/Loader';
 import colors from '../../Utils/colors';
 
 const OnboardingInterestsScreen = props => {
-  const { FetchCategories, categories_array, categories_loading } = useBasicContext();
+  const { FetchCategories, categories_array, categories_loading, theme } = useBasicContext();
   const { user_info, UpdateInterests, interests_loading } = useLoginContext();
+  const t = theme || colors;
   const isFromProfile = props?.route?.params?.fromProfile;
 
   const [selectedIds, setSelectedIds] = useState(
@@ -40,8 +41,8 @@ const OnboardingInterestsScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Your Interests"
         subtitle="PERSONALIZE DEALS"
@@ -51,7 +52,7 @@ const OnboardingInterestsScreen = props => {
         <Loader />
       ) : (
         <ScrollView contentContainerStyle={styles.scroll}>
-          <Text style={styles.desc}>
+          <Text style={[styles.desc, { color: t.textSecondary }]}>
             Choose categories you love to get personalized local offers and coupon alerts.
           </Text>
           <View style={styles.grid}>
@@ -60,14 +61,23 @@ const OnboardingInterestsScreen = props => {
               return (
                 <TouchableOpacity
                   key={cat.id}
-                  style={[styles.chip, active && styles.chipActive]}
+                  style={[
+                    styles.chip,
+                    { backgroundColor: t.surface, borderColor: t.border },
+                    active && { backgroundColor: t.gold, borderColor: t.gold },
+                  ]}
                   onPress={() => toggleCategory(cat.id)}>
                   <Ionicons
                     name={cat.icon || 'pricetag-outline'}
                     size={20}
-                    color={active ? colors.themecolor : colors.gold}
+                    color={active ? t.white : t.gold}
                   />
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                  <Text
+                    style={[
+                      styles.chipText,
+                      { color: t.textWhite },
+                      active && { color: t.white, fontWeight: '800' },
+                    ]}>
                     {cat.name}
                   </Text>
                 </TouchableOpacity>
@@ -85,7 +95,7 @@ const OnboardingInterestsScreen = props => {
             <TouchableOpacity
               style={styles.skipBtn}
               onPress={() => props.navigation.replace('MainTab')}>
-              <Text style={styles.skipText}>Skip for now</Text>
+              <Text style={[styles.skipText, { color: t.textMuted }]}>Skip for now</Text>
             </TouchableOpacity>
           ) : null}
         </ScrollView>

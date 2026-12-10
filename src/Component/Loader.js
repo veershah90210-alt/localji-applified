@@ -1,10 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Animated, StyleSheet } from 'react-native';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 
 const LETTERS = ['L', 'O', 'C', 'A', 'L', 'J', 'I'];
 
 const Loader = ({ label = 'LOADING' }) => {
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const animations = useRef(LETTERS.map(() => new Animated.Value(0.3))).current;
 
   useEffect(() => {
@@ -39,6 +42,7 @@ const Loader = ({ label = 'LOADING' }) => {
             style={[
               styles.letter,
               {
+                color: t.gold,
                 opacity: animations[idx],
                 transform: [
                   {
@@ -54,7 +58,7 @@ const Loader = ({ label = 'LOADING' }) => {
           </Animated.Text>
         ))}
       </View>
-      <Animated.Text style={styles.subLabel}>{label}</Animated.Text>
+      <Animated.Text style={[styles.subLabel, { color: t.textMuted }]}>{label}</Animated.Text>
     </View>
   );
 };

@@ -18,16 +18,22 @@ import EmptyState from '../../Component/EmptyState';
 import colors from '../../Utils/colors';
 import { formatCurrency, formatDate } from '../../Utils/validation';
 
-const SavingsItem = ({ item }) => (
-  <View style={styles.historyCard}>
+const SavingsItem = ({ item, t }) => (
+  <View style={[styles.historyCard, { backgroundColor: t.surface, borderColor: t.border }]}>
     <View style={styles.historyLeft}>
-      <Text style={styles.historyTitle}>{item?.offer_title}</Text>
-      <Text style={styles.historyMerchant}>{item?.business_name}</Text>
-      <Text style={styles.historyDate}>{formatDate(item?.redeemed_at)}</Text>
+      <Text style={[styles.historyTitle, { color: t.textWhite }]}>{item?.offer_title}</Text>
+      <Text style={[styles.historyMerchant, { color: t.gold }]}>{item?.business_name}</Text>
+      <Text style={[styles.historyDate, { color: t.textMuted }]}>
+        {formatDate(item?.redeemed_at)}
+      </Text>
     </View>
     <View style={styles.historyRight}>
-      <Text style={styles.savedAmt}>+{formatCurrency(item?.actual_discount)}</Text>
-      <Text style={styles.billAmt}>Bill: {formatCurrency(item?.purchase_amount)}</Text>
+      <Text style={[styles.savedAmt, { color: t.success }]}>
+        +{formatCurrency(item?.actual_discount)}
+      </Text>
+      <Text style={[styles.billAmt, { color: t.textMuted }]}>
+        Bill: {formatCurrency(item?.purchase_amount)}
+      </Text>
     </View>
   </View>
 );
@@ -66,23 +72,23 @@ const SavingsScreen = props => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[colors.gold]}
-              tintColor={colors.gold}
+              colors={[t.gold]}
+              tintColor={t.gold}
             />
           }
           ListHeaderComponent={
             <View style={styles.summaryWrap}>
-              <View style={styles.summaryCard}>
-                <Ionicons name="cash-outline" size={32} color={colors.gold} />
-                <Text style={styles.totalLabel}>TOTAL MONEY SAVED</Text>
-                <Text style={styles.totalValue}>
+              <View style={[styles.summaryCard, { backgroundColor: t.surface, borderColor: t.gold }]}>
+                <Ionicons name="cash-outline" size={32} color={t.gold} />
+                <Text style={[styles.totalLabel, { color: t.gold }]}>TOTAL MONEY SAVED</Text>
+                <Text style={[styles.totalValue, { color: t.textWhite }]}>
                   {formatCurrency(savings_summary?.total_saved || 0)}
                 </Text>
-                <Text style={styles.subValue}>
+                <Text style={[styles.subValue, { color: t.textSecondary }]}>
                   Across {savings_summary?.redeemed_count || 0} confirmed coupon redemptions
                 </Text>
               </View>
-              <Text style={styles.historyHeading}>SAVINGS HISTORY</Text>
+              <Text style={[styles.historyHeading, { color: t.gold }]}>SAVINGS HISTORY</Text>
             </View>
           }
           ListEmptyComponent={
@@ -92,7 +98,7 @@ const SavingsScreen = props => {
               subtitle="Redeem an active coupon in-store to start tracking your real savings."
             />
           }
-          renderItem={({ item }) => <SavingsItem item={item} />}
+          renderItem={({ item }) => <SavingsItem item={item} t={t} />}
         />
       )}
     </LinearGradient>

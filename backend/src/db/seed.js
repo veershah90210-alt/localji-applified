@@ -41,13 +41,28 @@ function seedDatabase(db = getDb()) {
   }
 
   const customerExists = db
-    .prepare("SELECT id FROM users WHERE email = 'customer@localji.in'")
+    .prepare("SELECT id, bio FROM users WHERE email = 'customer@localji.in'")
     .get();
   if (!customerExists) {
     const hash = bcrypt.hashSync('Customer@123', 10);
     db.prepare(
-      "INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, 'customer', 'Bengaluru')",
-    ).run('Aarav Sharma', 'customer@localji.in', '9000000002', hash);
+      "INSERT INTO users (name, email, phone, password_hash, role, city, address, bio) VALUES (?, ?, ?, ?, 'customer', 'Bengaluru', ?, ?)",
+    ).run(
+      'Aarav Sharma',
+      'customer@localji.in',
+      '9000000002',
+      hash,
+      'Indiranagar, Bengaluru',
+      'Foodie & weekend explorer hunting the best neighborhood cafes and deals.',
+    );
+  } else if (!customerExists.bio) {
+    db.prepare(
+      'UPDATE users SET address = ?, bio = ? WHERE id = ?',
+    ).run(
+      'Indiranagar, Bengaluru',
+      'Foodie & weekend explorer hunting the best neighborhood cafes and deals.',
+      customerExists.id,
+    );
   }
 
   const merchantUserExists = db
@@ -64,8 +79,21 @@ function seedDatabase(db = getDb()) {
     merchantUserId = Number(info.lastInsertRowid);
   }
 
+  const romaImages = [
+    'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=80',
+    'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80',
+    'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=900&q=80',
+    'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=900&q=80',
+  ];
+  const romaRichDesc =
+    'Authentic wood-fired Neapolitan pizzeria in the heart of Indiranagar. Our dough is cold-fermented for 48 hours using Italian Tipo 00 flour, topped with San Marzano tomatoes, fresh buffalo mozzarella, and seasonal local produce. Pair your pie with handmade pastas, tiramisu, and house-crafted sodas.';
+  const romaHighlights = 'Wood-fired brick oven • Outdoor patio • Vegan & gluten-free crust options • Live acoustic nights';
+  const romaHours = 'Mon–Sun: 12:00 PM – 11:30 PM';
+  const romaWebsite = 'https://romapizzeria.localji.in';
+  const romaPriceRange = '₹₹ • ₹900 for two';
+
   const merchantExists = db
-    .prepare('SELECT id FROM merchants WHERE owner_user_id = ?')
+    .prepare('SELECT id, images_json FROM merchants WHERE owner_user_id = ?')
     .get(merchantUserId);
   if (!merchantExists) {
     const foodCat = db.prepare("SELECT id FROM categories WHERE name = 'Food & Dining'").get();
@@ -73,14 +101,15 @@ function seedDatabase(db = getDb()) {
       .prepare(
         `INSERT INTO merchants (
           owner_user_id, business_name, category_id, description, address, city,
-          latitude, longitude, contact_number, email, verification_info, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
+          latitude, longitude, contact_number, email, verification_info,
+          images_json, opening_hours, website, highlights, price_range, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
       )
       .run(
         merchantUserId,
         'Roma Artisan Pizzeria',
         foodCat?.id || 1,
-        'Wood-fired Neapolitan pizzas, fresh pasta, and artisanal desserts in Indiranagar.',
+        romaRichDesc,
         '100 Feet Road, Indiranagar, Bengaluru',
         'Bengaluru',
         12.9784,
@@ -88,6 +117,11 @@ function seedDatabase(db = getDb()) {
         '9876543210',
         'merchant@localji.in',
         'GSTIN: 29ABCDE1234F1Z5',
+        JSON.stringify(romaImages),
+        romaHours,
+        romaWebsite,
+        romaHighlights,
+        romaPriceRange,
       );
     const merchantId = Number(mInfo.lastInsertRowid);
 
@@ -122,6 +156,20 @@ function seedDatabase(db = getDb()) {
       validFrom,
       validUntil,
     );
+  } else if (!merchantExists.images_json || merchantExists.images_json === '[]') {
+    db.prepare(
+      `UPDATE merchants
+       SET description = ?, images_json = ?, opening_hours = ?, website = ?, highlights = ?, price_range = ?
+       WHERE id = ?`,
+    ).run(
+      romaRichDesc,
+      JSON.stringify(romaImages),
+      romaHours,
+      romaWebsite,
+      romaHighlights,
+      romaPriceRange,
+      merchantExists.id,
+    );
   }
 
   // Additional 5 Bengaluru customers
@@ -150,11 +198,21 @@ function seedDatabase(db = getDb()) {
       phone: '9000000021',
       businessName: 'Koramangala Roast & Brew',
       categoryName: 'Cafes & Bakery',
-      description: 'Specialty single-origin pour-overs, cold brews, and fresh croissants.',
+      description:
+        'Independent specialty coffee roastery and all-day neighborhood bakery in Koramangala 4th Block. We source single-estate Chikmagalur beans, roast in small batches every morning, and serve velvety pour-overs, nitro cold brews, sourdough tartines, and flaky French croissants.',
       address: '80 Feet Road, Koramangala 4th Block, Bengaluru',
       lat: 12.9352,
       lng: 77.6245,
       gstin: '29COFFEE1234F1Z2',
+      openingHours: 'Mon–Sun: 7:30 AM – 10:30 PM',
+      website: 'https://roastandbrew.localji.in',
+      highlights: 'Single-origin pour-overs • High-speed Wi-Fi • Pet-friendly courtyard • Fresh sourdough',
+      priceRange: '₹₹ • ₹650 for two',
+      images: [
+        'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=900&q=80',
+      ],
       offerTitle: '25% Off Artisanal Coffee & Pastries',
       offerDesc: 'Save 25% on all specialty beverages and bakery items.',
       terms: 'Valid all week on dine-in orders above ₹250. Max discount ₹120.',
@@ -170,11 +228,21 @@ function seedDatabase(db = getDb()) {
       phone: '9000000022',
       businessName: 'Aura Wellness Salon & Spa',
       categoryName: 'Salon & Spa',
-      description: 'Premium hair styling, organic facials, and relaxing spa therapies.',
+      description:
+        'Boutique luxury salon and holistic wellness sanctuary in Jayanagar 4th Block. Our certified stylists and therapists specialize in precision haircuts, botanical keratin treatments, organic Ayurvedic facials, and deep-tissue aromatherapy massages in a tranquil, sunlit setting.',
       address: '11th Main, Jayanagar 4th Block, Bengaluru',
       lat: 12.9299,
       lng: 77.5838,
       gstin: '29AURASPA234F1Z9',
+      openingHours: 'Tue–Sun: 10:00 AM – 8:30 PM',
+      website: 'https://aurawellness.localji.in',
+      highlights: 'Organic botanical products • Private spa suites • Certified stylists • Complimentary herbal tea',
+      priceRange: '₹₹₹ • ₹1,400 average',
+      images: [
+        'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=900&q=80',
+      ],
       offerTitle: 'Flat ₹200 Off Hair & Spa Treatments',
       offerDesc: 'Enjoy ₹200 instant savings on salon and spa packages.',
       terms: 'Valid on minimum bill of ₹800. Prior appointment recommended.',
@@ -202,7 +270,7 @@ function seedDatabase(db = getDb()) {
       ownerId = Number(uInfo.lastInsertRowid);
     }
     const existingMerch = db
-      .prepare('SELECT id FROM merchants WHERE owner_user_id = ?')
+      .prepare('SELECT id, images_json FROM merchants WHERE owner_user_id = ?')
       .get(ownerId);
     if (!existingMerch) {
       const cat = db.prepare('SELECT id FROM categories WHERE name = ?').get(biz.categoryName);
@@ -210,8 +278,9 @@ function seedDatabase(db = getDb()) {
         .prepare(
           `INSERT INTO merchants (
             owner_user_id, business_name, category_id, description, address, city,
-            latitude, longitude, contact_number, email, verification_info, status
-          ) VALUES (?, ?, ?, ?, ?, 'Bengaluru', ?, ?, ?, ?, ?, 'approved')`,
+            latitude, longitude, contact_number, email, verification_info,
+            images_json, opening_hours, website, highlights, price_range, status
+          ) VALUES (?, ?, ?, ?, ?, 'Bengaluru', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
         )
         .run(
           ownerId,
@@ -224,6 +293,11 @@ function seedDatabase(db = getDb()) {
           biz.phone,
           biz.ownerEmail,
           biz.gstin,
+          JSON.stringify(biz.images || []),
+          biz.openingHours || '',
+          biz.website || '',
+          biz.highlights || '',
+          biz.priceRange || '',
         );
       const merchantId = Number(mInfo.lastInsertRowid);
       const oInfo = db
@@ -251,6 +325,20 @@ function seedDatabase(db = getDb()) {
         biz.totalLimit,
         validFrom,
         validUntil,
+      );
+    } else if (!existingMerch.images_json || existingMerch.images_json === '[]') {
+      db.prepare(
+        `UPDATE merchants
+         SET description = ?, images_json = ?, opening_hours = ?, website = ?, highlights = ?, price_range = ?
+         WHERE id = ?`,
+      ).run(
+        biz.description,
+        JSON.stringify(biz.images || []),
+        biz.openingHours || '',
+        biz.website || '',
+        biz.highlights || '',
+        biz.priceRange || '',
+        existingMerch.id,
       );
     }
   }
