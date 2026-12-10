@@ -1,0 +1,220 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Modal,
+  StatusBar,
+  StyleSheet,
+} from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useLoginContext } from '../../context/login_context';
+import CustomHeader from '../../Component/CustomHeader';
+import CustomButton from '../../Component/CustomButton';
+import colors from '../../Utils/colors';
+
+const ProfileScreen = props => {
+  const { user_info, setLogout, DeleteAccount } = useLoginContext();
+  const [logoutModal, setLogoutModal] = useState(false);
+  const [deleteModal, setDeleteModal] = useState(false);
+
+  const menuItem = (icon, label, onPress, danger = false) => (
+    <TouchableOpacity style={styles.menuRow} onPress={onPress}>
+      <View style={styles.menuLeft}>
+        <Ionicons
+          name={icon}
+          size={20}
+          color={danger ? colors.danger : colors.gold}
+        />
+        <Text style={[styles.menuLabel, danger && { color: colors.danger }]}>
+          {label}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </TouchableOpacity>
+  );
+
+  return (
+    <LinearGradient colors={colors.gradient} style={styles.container}>
+      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+      <CustomHeader title="Profile" subtitle="ACCOUNT & SETTINGS" />
+
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.profileCard}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>
+              {(user_info?.name || 'U').charAt(0).toUpperCase()}
+            </Text>
+          </View>
+          <Text style={styles.name}>{user_info?.name || 'Localji User'}</Text>
+          <Text style={styles.email}>{user_info?.email}</Text>
+          <View style={styles.roleBadge}>
+            <Text style={styles.roleText}>
+              {(user_info?.role || 'customer').toUpperCase()}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.menuCard}>
+          {menuItem('person-outline', 'Edit Profile', () =>
+            props.navigation.navigate('EditProfileScreen'),
+          )}
+          {user_info?.role === 'customer'
+            ? menuItem('heart-outline', 'Deal Interests & Categories', () =>
+                props.navigation.navigate('OnboardingInterests', { fromProfile: true }),
+              )
+            : null}
+          {menuItem('notifications-outline', 'Notifications', () =>
+            props.navigation.navigate('NotificationsScreen'),
+          )}
+          {user_info?.role === 'customer'
+            ? menuItem('storefront-outline', 'Register Your Business (Merchant)', () =>
+                props.navigation.navigate('MerchantRegisterScreen'),
+              )
+            : null}
+          {user_info?.role === 'merchant'
+            ? menuItem('settings-outline', 'Business Profile & Staff', () =>
+                props.navigation.navigate('MerchantSettingsScreen'),
+              )
+            : null}
+          {menuItem('log-out-outline', 'Logout', () => setLogoutModal(true), true)}
+          {menuItem('trash-outline', 'Delete Account', () => setDeleteModal(true), true)}
+        </View>
+      </ScrollView>
+
+      {/* Logout Modal */}
+      <Modal visible={logoutModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Logout</Text>
+            <Text style={styles.modalSub}>Are you sure you want to sign out of Localji?</Text>
+            <View style={styles.modalActions}>
+              <CustomButton
+                title="Cancel"
+                variant="outline"
+                onPress={() => setLogoutModal(false)}
+                style={styles.modalBtn}
+              />
+              <CustomButton
+                title="Logout"
+                variant="danger"
+                onPress={() => {
+                  setLogoutModal(false);
+                  setLogout(props);
+                }}
+                style={styles.modalBtn}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Delete Account Modal */}
+      <Modal visible={deleteModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Delete Account</Text>
+            <Text style={styles.modalSub}>
+              This will deactivate your account and sign you out. Continue?
+            </Text>
+            <View style={styles.modalActions}>
+              <CustomButton
+                title="Cancel"
+                variant="outline"
+                onPress={() => setDeleteModal(false)}
+                style={styles.modalBtn}
+              />
+              <CustomButton
+                title="Delete"
+                variant="danger"
+                onPress={() => {
+                  setDeleteModal(false);
+                  DeleteAccount(props);
+                }}
+                style={styles.modalBtn}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </LinearGradient>
+  );
+};
+
+export default ProfileScreen;
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  scroll: { padding: 16, paddingBottom: 100 },
+  profileCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    padding: 20,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 16,
+  },
+  avatar: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.gold,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  avatarText: {
+    color: colors.themecolor,
+    fontSize: 30,
+    fontWeight: '900',
+  },
+  name: { color: colors.white, fontSize: 20, fontWeight: '800' },
+  email: { color: colors.textMuted, fontSize: 13, marginTop: 4 },
+  roleBadge: {
+    marginTop: 10,
+    backgroundColor: colors.goldFaint,
+    borderWidth: 1,
+    borderColor: colors.gold,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  roleText: { color: colors.gold, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  menuCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(212, 165, 116, 0.15)',
+  },
+  menuLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  menuLabel: { color: colors.white, fontSize: 15, fontWeight: '600' },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: colors.overlay,
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  modalTitle: { color: colors.white, fontSize: 18, fontWeight: '800', marginBottom: 8 },
+  modalSub: { color: colors.textSecondary, fontSize: 14, marginBottom: 18 },
+  modalActions: { flexDirection: 'row', gap: 10 },
+  modalBtn: { flex: 1 },
+});

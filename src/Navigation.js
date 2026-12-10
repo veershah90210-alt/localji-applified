@@ -1,0 +1,61 @@
+import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+
+import SplashScreen from './Screens/SplashScreen';
+import LoginScreen from './Screens/LoginScreen';
+import RegisterScreen from './Screens/Auth/RegisterScreen';
+import OnboardingInterestsScreen from './Screens/Auth/OnboardingInterestsScreen';
+import MainTab from './Screens/MainTab';
+
+import OfferDetailsScreen from './Screens/Offer/OfferDetailsScreen';
+import BrandOfferDetailsScreen from './Screens/Offer/BrandOfferDetailsScreen';
+import MerchantProfileScreen from './Screens/Offer/MerchantProfileScreen';
+
+import CouponQRScreen from './Screens/Wallet/CouponQRScreen';
+
+import EditProfileScreen from './Screens/Profile/EditProfileScreen';
+import NotificationsScreen from './Screens/Profile/NotificationsScreen';
+
+import MerchantRegisterScreen from './Screens/Merchant/MerchantRegisterScreen';
+import AddEditCampaignScreen from './Screens/Merchant/AddEditCampaignScreen';
+import MerchantSettingsScreen from './Screens/Merchant/MerchantSettingsScreen';
+
+import AdminCategoriesScreen from './Screens/Admin/AdminCategoriesScreen';
+import AdminAuditLogsScreen from './Screens/Admin/AdminAuditLogsScreen';
+
+const Stack = createNativeStackNavigator();
+
+const Navigation = () => {
+  return (
+    <NavigationContainer>
+      <Stack.Navigator
+        initialRouteName="SplashScreen"
+        screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="SplashScreen" component={SplashScreen} />
+        <Stack.Screen name="LoginScreen" component={LoginScreen} />
+        <Stack.Screen name="RegisterScreen" component={RegisterScreen} />
+        <Stack.Screen name="OnboardingInterests" component={OnboardingInterestsScreen} />
+        <Stack.Screen name="MainTab" component={MainTab} />
+
+        <Stack.Screen name="OfferDetailsScreen" component={OfferDetailsScreen} />
+        <Stack.Screen name="BrandOfferDetailsScreen" component={BrandOfferDetailsScreen} />
+        <Stack.Screen name="MerchantProfileScreen" component={MerchantProfileScreen} />
+
+        <Stack.Screen name="CouponQRScreen" component={CouponQRScreen} />
+
+        <Stack.Screen name="EditProfileScreen" component={EditProfileScreen} />
+        <Stack.Screen name="NotificationsScreen" component={NotificationsScreen} />
+
+        <Stack.Screen name="MerchantRegisterScreen" component={MerchantRegisterScreen} />
+        <Stack.Screen name="AddEditCampaignScreen" component={AddEditCampaignScreen} />
+        <Stack.Screen name="MerchantSettingsScreen" component={MerchantSettingsScreen} />
+
+        <Stack.Screen name="AdminCategoriesScreen" component={AdminCategoriesScreen} />
+        <Stack.Screen name="AdminAuditLogsScreen" component={AdminAuditLogsScreen} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+};
+
+export default Navigation;

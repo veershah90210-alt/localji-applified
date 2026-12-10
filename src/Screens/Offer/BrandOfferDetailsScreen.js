@@ -1,0 +1,179 @@
+import React from 'react';
+import { View, Text, ScrollView, Linking, StatusBar, StyleSheet } from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
+import CustomHeader from '../../Component/CustomHeader';
+import CustomButton from '../../Component/CustomButton';
+import colors from '../../Utils/colors';
+import { formatDate } from '../../Utils/validation';
+
+const BrandOfferDetailsScreen = props => {
+  const brandOffer = props?.route?.params?.brandOffer || {};
+
+  const handleOpenOfficial = () => {
+    if (!brandOffer?.redemption_url) {
+      Toast.show({
+        type: ALERT_TYPE.WARNING,
+        title: 'Unavailable',
+        textBody: 'Official link is unavailable.',
+      });
+      return;
+    }
+    Linking.openURL(brandOffer.redemption_url).catch(() => {
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Error',
+        textBody: 'Unable to open external link.',
+      });
+    });
+  };
+
+  return (
+    <LinearGradient colors={colors.gradient} style={styles.container}>
+      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+      <CustomHeader
+        title={brandOffer.brand_name || 'Brand Offer'}
+        subtitle="EXTERNAL BRAND PROMOTION"
+        onBack={() => props.navigation.goBack()}
+      />
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.noticeBox}>
+          <Ionicons name="information-circle-outline" size={20} color={colors.info} />
+          <Text style={styles.noticeText}>
+            This is a publicly available official brand offer. Redemption takes place directly on {brandOffer.brand_name}'s official channel (no Localji QR code required).
+          </Text>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.brand}>{brandOffer.brand_name}</Text>
+          <Text style={styles.title}>{brandOffer.title}</Text>
+          <Text style={styles.desc}>{brandOffer.description}</Text>
+
+          {brandOffer.coupon_code ? (
+            <View style={styles.codeBox}>
+              <Text style={styles.codeLabel}>PROMO CODE</Text>
+              <Text style={styles.codeValue}>{brandOffer.coupon_code}</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.metaRow}>
+            <Text style={styles.metaLabel}>Valid Period</Text>
+            <Text style={styles.metaValue}>
+              {formatDate(brandOffer.valid_from)} - {formatDate(brandOffer.valid_until)}
+            </Text>
+          </View>
+          <View style={styles.metaRow}>
+            <Text style={styles.metaLabel}>Last Verified</Text>
+            <Text style={styles.metaValue}>{formatDate(brandOffer.last_verified_at)}</Text>
+          </View>
+        </View>
+
+        {brandOffer.terms ? (
+          <View style={styles.card}>
+            <Text style={styles.termsHeading}>TERMS & CONDITIONS</Text>
+            <Text style={styles.termsText}>{brandOffer.terms}</Text>
+          </View>
+        ) : null}
+
+        <CustomButton
+          title={`Redeem on ${brandOffer.brand_name || 'Official Site'}`}
+          onPress={handleOpenOfficial}
+          icon="open-outline"
+        />
+      </ScrollView>
+    </LinearGradient>
+  );
+};
+
+export default BrandOfferDetailsScreen;
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  scroll: { padding: 16, paddingBottom: 40 },
+  noticeBox: {
+    flexDirection: 'row',
+    gap: 10,
+    backgroundColor: 'rgba(74, 144, 226, 0.14)',
+    borderColor: 'rgba(74, 144, 226, 0.45)',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
+  },
+  noticeText: {
+    flex: 1,
+    color: colors.textSecondary,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 14,
+  },
+  brand: {
+    color: colors.info,
+    fontSize: 13,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 1.5,
+  },
+  title: {
+    color: colors.white,
+    fontSize: 20,
+    fontWeight: '800',
+    marginTop: 6,
+  },
+  desc: {
+    color: colors.textSecondary,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 8,
+  },
+  codeBox: {
+    marginTop: 14,
+    marginBottom: 10,
+    backgroundColor: colors.themecolor,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.gold,
+    borderRadius: 12,
+    padding: 12,
+    alignItems: 'center',
+  },
+  codeLabel: {
+    color: colors.textMuted,
+    fontSize: 10,
+    letterSpacing: 1.5,
+  },
+  codeValue: {
+    color: colors.gold,
+    fontSize: 20,
+    fontWeight: '900',
+    letterSpacing: 2,
+    marginTop: 4,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 8,
+  },
+  metaLabel: { color: colors.textMuted, fontSize: 13 },
+  metaValue: { color: colors.white, fontSize: 13, fontWeight: '700' },
+  termsHeading: {
+    color: colors.gold,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+    marginBottom: 6,
+  },
+  termsText: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+});

@@ -1,0 +1,151 @@
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+} from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useBasicContext } from '../../context/basic_context';
+import { useLoginContext } from '../../context/login_context';
+import CustomHeader from '../../Component/CustomHeader';
+import CustomButton from '../../Component/CustomButton';
+import Loader from '../../Component/Loader';
+import colors from '../../Utils/colors';
+
+const OnboardingInterestsScreen = props => {
+  const { FetchCategories, categories_array, categories_loading } = useBasicContext();
+  const { user_info, UpdateInterests, interests_loading } = useLoginContext();
+  const isFromProfile = props?.route?.params?.fromProfile;
+
+  const [selectedIds, setSelectedIds] = useState(
+    (user_info?.interests || []).map(i => i.id || i),
+  );
+
+  useEffect(() => {
+    FetchCategories();
+  }, []);
+
+  const toggleCategory = id => {
+    setSelectedIds(prev =>
+      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id],
+    );
+  };
+
+  const handleSave = () => {
+    UpdateInterests(selectedIds, props, !isFromProfile);
+  };
+
+  return (
+    <LinearGradient colors={colors.gradient} style={styles.container}>
+      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+      <CustomHeader
+        title="Your Interests"
+        subtitle="PERSONALIZE DEALS"
+        onBack={isFromProfile ? () => props.navigation.goBack() : null}
+      />
+      {categories_loading ? (
+        <Loader />
+      ) : (
+        <ScrollView contentContainerStyle={styles.scroll}>
+          <Text style={styles.desc}>
+            Choose categories you love to get personalized local offers and coupon alerts.
+          </Text>
+          <View style={styles.grid}>
+            {(categories_array || []).map(cat => {
+              const active = selectedIds.includes(cat.id);
+              return (
+                <TouchableOpacity
+                  key={cat.id}
+                  style={[styles.chip, active && styles.chipActive]}
+                  onPress={() => toggleCategory(cat.id)}>
+                  <Ionicons
+                    name={cat.icon || 'pricetag-outline'}
+                    size={20}
+                    color={active ? colors.themecolor : colors.gold}
+                  />
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                    {cat.name}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <CustomButton
+            title={isFromProfile ? 'Save Preferences' : 'Continue to Localji'}
+            onPress={handleSave}
+            loading={interests_loading}
+            style={styles.btn}
+          />
+          {!isFromProfile ? (
+            <TouchableOpacity
+              style={styles.skipBtn}
+              onPress={() => props.navigation.replace('MainTab')}>
+              <Text style={styles.skipText}>Skip for now</Text>
+            </TouchableOpacity>
+          ) : null}
+        </ScrollView>
+      )}
+    </LinearGradient>
+  );
+};
+
+export default OnboardingInterestsScreen;
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  scroll: { padding: 20, paddingBottom: 40 },
+  desc: {
+    color: colors.textSecondary,
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    justifyContent: 'center',
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+  },
+  chipActive: {
+    backgroundColor: colors.gold,
+    borderColor: colors.gold,
+  },
+  chipText: {
+    color: colors.white,
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  chipTextActive: {
+    color: colors.themecolor,
+    fontWeight: '800',
+  },
+  btn: {
+    marginTop: 28,
+  },
+  skipBtn: {
+    alignItems: 'center',
+    marginTop: 14,
+  },
+  skipText: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+});

@@ -1,0 +1,394 @@
+const express = require('express');
+const { getDb } = require('../db/connection');
+const { authenticate, optionalAuth } = require('../middleware/auth');
+const { haversineDistanceKm } = require('../utils/geo');
+
+const router = express.Router();
+
+function enrichOffer(row, lat, lng) {
+  const distance_km =
+    lat && lng ? haversineDistanceKm(lat, lng, row.latitude, row.longitude) : null;
+  return {
+    ...row,
+    distance_km,
+    remaining_coupons: Math.max(0, (row.total_limit || 0) - (row.issued_count || 0)),
+  };
+}
+
+function baseOfferQuery() {
+  return `
+    SELECT
+      o.id, o.title, o.description, o.terms, o.image_url, o.views_count, o.is_featured, o.created_at,
+      m.id AS merchant_id, m.business_name, m.address, m.city, m.latitude, m.longitude, m.contact_number,
+      c.id AS category_id, c.name AS category_name,
+      cc.id AS campaign_id, cc.discount_type, cc.discount_value, cc.min_purchase, cc.max_discount,
+      cc.total_limit, cc.issued_count, cc.per_user_limit, cc.valid_from, cc.valid_until, cc.status AS campaign_status
+    FROM offers o
+    JOIN merchants m ON m.id = o.merchant_id
+    LEFT JOIN categories c ON c.id = o.category_id
+    LEFT JOIN coupon_campaigns cc ON cc.offer_id = o.id AND cc.status = 'active'
+    WHERE o.status = 'active' AND m.status = 'approved'
+  `;
+}
+
+router.get('/offers/home', optionalAuth, (req, res) => {
+  const { lat, lng, city } = req.query;
+  const db = getDb();
+
+  let allOffers = db.prepare(`${baseOfferQuery()} ORDER BY o.created_at DESC`).all();
+  if (city) {
+    const cityMatches = allOffers.filter(
+      o => String(o.city).toLowerCase() === String(city).toLowerCase(),
+    );
+    if (cityMatches.length > 0) {
+      allOffers = cityMatches;
+    }
+  }
+
+  const enriched = allOffers.map(row => enrichOffer(row, lat, lng));
+
+  const featured = enriched.filter(o => o.is_featured === 1).slice(0, 10);
+  const nearby = [...enriched]
+    .sort((a, b) => (a.distance_km ?? 9999) - (b.distance_km ?? 9999))
+    .slice(0, 10);
+  const trending = [...enriched]
+    .sort((a, b) => (b.issued_count || 0) + (b.views_count || 0) - ((a.issued_count || 0) + (a.views_count || 0)))
+    .slice(0, 10);
+  const recent = enriched.slice(0, 10);
+
+  let recommended = enriched;
+  if (req.user) {
+    const interests = db
+      .prepare('SELECT category_id FROM user_interests WHERE user_id = ?')
+      .all(req.user.id)
+      .map(r => r.category_id);
+    if (interests.length > 0) {
+      const matched = enriched.filter(o => interests.includes(o.category_id));
+      if (matched.length > 0) recommended = matched;
+    }
+  }
+
+  const popular_merchants = db
+    .prepare(
+      `SELECT m.id, m.business_name, m.address, m.city, m.latitude, m.longitude, m.followers_count, m.images_json,
+              c.name AS category_name,
+              (SELECT COUNT(*) FROM coupon_campaigns cc WHERE cc.merchant_id = m.id AND cc.status = 'active') AS active_campaigns_count
+       FROM merchants m
+       LEFT JOIN categories c ON c.id = m.category_id
+       WHERE m.status = 'approved'
+       ORDER BY m.followers_count DESC, m.id DESC
+       LIMIT 10`,
+    )
+    .all()
+    .map(m => ({
+      ...m,
+      distance_km: lat && lng ? haversineDistanceKm(lat, lng, m.latitude, m.longitude) : null,
+    }));
+
+  const brand_offers = db
+    .prepare("SELECT * FROM brand_offers WHERE status = 'active' ORDER BY id DESC LIMIT 10")
+    .all();
+
+  return res.json({
+    success: 1,
+    status: 'success',
+    data: {
+      featured,
+      nearby,
+      trending,
+      popular_merchants,
+      recommended: recommended.slice(0, 10),
+      recent,
+      brand_offers,
+    },
+  });
+});
+
+router.get('/offers/search', optionalAuth, (req, res) => {
+  const { q = '', category_id, city, max_distance_km, min_discount, sort = 'recent', lat, lng } = req.query;
+  const db = getDb();
+  let rows = db.prepare(baseOfferQuery()).all();
+
+  if (q) {
+    const query = String(q).toLowerCase();
+    rows = rows.filter(
+      r =>
+        r.title.toLowerCase().includes(query) ||
+        r.business_name.toLowerCase().includes(query) ||
+        (r.category_name || '').toLowerCase().includes(query) ||
+        r.description.toLowerCase().includes(query),
+    );
+  }
+  if (category_id) {
+    rows = rows.filter(r => String(r.category_id) === String(category_id));
+  }
+  if (city) {
+    rows = rows.filter(r => String(r.city).toLowerCase() === String(city).toLowerCase());
+  }
+  if (min_discount) {
+    rows = rows.filter(
+      r => r.discount_type === 'percentage' && Number(r.discount_value) >= Number(min_discount),
+    );
+  }
+
+  let enriched = rows.map(r => enrichOffer(r, lat, lng));
+
+  if (max_distance_km && lat && lng) {
+    enriched = enriched.filter(
+      r => r.distance_km === null || r.distance_km <= Number(max_distance_km),
+    );
+  }
+
+  if (sort === 'distance') {
+    enriched.sort((a, b) => (a.distance_km ?? 9999) - (b.distance_km ?? 9999));
+  } else if (sort === 'discount') {
+    enriched.sort((a, b) => (b.discount_value || 0) - (a.discount_value || 0));
+  } else if (sort === 'popular') {
+    enriched.sort((a, b) => (b.issued_count || 0) - (a.issued_count || 0));
+  } else {
+    enriched.sort((a, b) => b.id - a.id);
+  }
+
+  return res.json({
+    success: 1,
+    status: 'success',
+    data: enriched,
+  });
+});
+
+router.get('/offers/:id', optionalAuth, (req, res) => {
+  const db = getDb();
+  const { lat, lng } = req.query;
+  const row = db
+    .prepare(
+      `SELECT
+        o.*, m.business_name, m.address, m.city, m.latitude, m.longitude, m.contact_number, m.email AS merchant_email,
+        c.name AS category_name,
+        cc.id AS campaign_id, cc.discount_type, cc.discount_value, cc.min_purchase, cc.max_discount,
+        cc.total_limit, cc.issued_count, cc.per_user_limit, cc.valid_from, cc.valid_until, cc.status AS campaign_status
+       FROM offers o
+       JOIN merchants m ON m.id = o.merchant_id
+       LEFT JOIN categories c ON c.id = o.category_id
+       LEFT JOIN coupon_campaigns cc ON cc.offer_id = o.id AND cc.status = 'active'
+       WHERE o.id = ? AND m.status = 'approved'`,
+    )
+    .get(req.params.id);
+
+  if (!row) {
+    return res.status(404).json({
+      success: 0,
+      status: 'error',
+      message: 'Offer not found',
+    });
+  }
+
+  db.prepare('UPDATE offers SET views_count = views_count + 1 WHERE id = ?').run(row.id);
+
+  let is_favorite = false;
+  let user_claimed_count = 0;
+  if (req.user) {
+    is_favorite = Boolean(
+      db
+        .prepare('SELECT 1 FROM favorite_offers WHERE user_id = ? AND offer_id = ?')
+        .get(req.user.id, row.id),
+    );
+    if (row.campaign_id) {
+      const cnt = db
+        .prepare('SELECT COUNT(*) AS cnt FROM user_coupons WHERE campaign_id = ? AND user_id = ?')
+        .get(row.campaign_id, req.user.id);
+      user_claimed_count = cnt?.cnt || 0;
+    }
+  }
+
+  return res.json({
+    success: 1,
+    status: 'success',
+    data: {
+      ...enrichOffer(row, lat, lng),
+      is_favorite,
+      user_claimed_count,
+    },
+  });
+});
+
+router.get('/merchants/:id', optionalAuth, (req, res) => {
+  const db = getDb();
+  const merchant = db
+    .prepare(
+      `SELECT m.*, c.name AS category_name
+       FROM merchants m
+       LEFT JOIN categories c ON c.id = m.category_id
+       WHERE m.id = ? AND m.status = 'approved'`,
+    )
+    .get(req.params.id);
+
+  if (!merchant) {
+    return res.status(404).json({
+      success: 0,
+      status: 'error',
+      message: 'Merchant not found',
+    });
+  }
+
+  const offers = db
+    .prepare(
+      `SELECT o.*, cc.id AS campaign_id, cc.discount_type, cc.discount_value, cc.min_purchase, cc.max_discount,
+              cc.total_limit, cc.issued_count, cc.valid_until
+       FROM offers o
+       LEFT JOIN coupon_campaigns cc ON cc.offer_id = o.id AND cc.status = 'active'
+       WHERE o.merchant_id = ? AND o.status = 'active'`,
+    )
+    .all(merchant.id);
+
+  const reviews = db
+    .prepare(
+      `SELECT r.id, r.rating, r.comment, r.created_at, u.name AS user_name
+       FROM reviews r
+       JOIN users u ON u.id = r.user_id
+       WHERE r.merchant_id = ?
+       ORDER BY r.created_at DESC`,
+    )
+    .all(merchant.id);
+
+  let is_following = false;
+  if (req.user) {
+    is_following = Boolean(
+      db
+        .prepare('SELECT 1 FROM followed_merchants WHERE user_id = ? AND merchant_id = ?')
+        .get(req.user.id, merchant.id),
+    );
+  }
+
+  return res.json({
+    success: 1,
+    status: 'success',
+    data: {
+      ...merchant,
+      is_following,
+      offers,
+      reviews,
+    },
+  });
+});
+
+router.post('/offers/favorite', authenticate, (req, res) => {
+  const { offer_id } = req.body || {};
+  const db = getDb();
+  const exists = db
+    .prepare('SELECT 1 FROM favorite_offers WHERE user_id = ? AND offer_id = ?')
+    .get(req.user.id, offer_id);
+
+  if (exists) {
+    db.prepare('DELETE FROM favorite_offers WHERE user_id = ? AND offer_id = ?').run(
+      req.user.id,
+      offer_id,
+    );
+    return res.json({ success: 1, status: 'success', data: { is_favorite: false } });
+  }
+  db.prepare('INSERT INTO favorite_offers (user_id, offer_id) VALUES (?, ?)').run(
+    req.user.id,
+    offer_id,
+  );
+  return res.json({ success: 1, status: 'success', data: { is_favorite: true } });
+});
+
+router.post('/merchants/follow', authenticate, (req, res) => {
+  const { merchant_id } = req.body || {};
+  const db = getDb();
+  const exists = db
+    .prepare('SELECT 1 FROM followed_merchants WHERE user_id = ? AND merchant_id = ?')
+    .get(req.user.id, merchant_id);
+
+  if (exists) {
+    db.prepare('DELETE FROM followed_merchants WHERE user_id = ? AND merchant_id = ?').run(
+      req.user.id,
+      merchant_id,
+    );
+    db.prepare('UPDATE merchants SET followers_count = MAX(0, followers_count - 1) WHERE id = ?').run(
+      merchant_id,
+    );
+    const m = db.prepare('SELECT followers_count FROM merchants WHERE id = ?').get(merchant_id);
+    return res.json({
+      success: 1,
+      status: 'success',
+      data: { is_following: false, followers_count: m?.followers_count || 0 },
+    });
+  }
+
+  db.prepare('INSERT INTO followed_merchants (user_id, merchant_id) VALUES (?, ?)').run(
+    req.user.id,
+    merchant_id,
+  );
+  db.prepare('UPDATE merchants SET followers_count = followers_count + 1 WHERE id = ?').run(
+    merchant_id,
+  );
+  const m = db.prepare('SELECT followers_count FROM merchants WHERE id = ?').get(merchant_id);
+  return res.json({
+    success: 1,
+    status: 'success',
+    data: { is_following: true, followers_count: m?.followers_count || 0 },
+  });
+});
+
+router.post('/reviews', authenticate, (req, res) => {
+  const { merchant_id, rating, comment = '' } = req.body || {};
+  if (!merchant_id || !rating || Number(rating) < 1 || Number(rating) > 5) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'Merchant ID and rating (1-5) are required',
+    });
+  }
+  const db = getDb();
+  const info = db
+    .prepare('INSERT INTO reviews (merchant_id, user_id, rating, comment) VALUES (?, ?, ?, ?)')
+    .run(merchant_id, req.user.id, Number(rating), String(comment).trim());
+
+  const created = db
+    .prepare(
+      `SELECT r.id, r.rating, r.comment, r.created_at, u.name AS user_name
+       FROM reviews r JOIN users u ON u.id = r.user_id WHERE r.id = ?`,
+    )
+    .get(Number(info.lastInsertRowid));
+
+  return res.status(201).json({
+    success: 1,
+    status: 'success',
+    data: created,
+  });
+});
+
+router.post('/reports', authenticate, (req, res) => {
+  const { offer_id = null, merchant_id = null, reason, details = '' } = req.body || {};
+  if (!reason) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'Reason is required',
+    });
+  }
+  const db = getDb();
+  db.prepare(
+    'INSERT INTO reports (reporter_user_id, offer_id, merchant_id, reason, details) VALUES (?, ?, ?, ?, ?)',
+  ).run(req.user.id, offer_id, merchant_id, String(reason).trim(), String(details).trim());
+
+  return res.status(201).json({
+    success: 1,
+    status: 'success',
+    message: 'Report submitted',
+  });
+});
+
+router.get('/brand-offers', (_req, res) => {
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT * FROM brand_offers WHERE status = 'active' ORDER BY id DESC")
+    .all();
+  return res.json({
+    success: 1,
+    status: 'success',
+    data: rows,
+  });
+});
+
+module.exports = router;

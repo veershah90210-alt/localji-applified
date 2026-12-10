@@ -1,0 +1,131 @@
+import React, { useCallback, useState } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  RefreshControl,
+  StatusBar,
+  StyleSheet,
+} from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
+import { useFocusEffect } from '@react-navigation/native';
+import { useAdminContext } from '../../context/admin_context';
+import CustomHeader from '../../Component/CustomHeader';
+import Loader from '../../Component/Loader';
+import EmptyState from '../../Component/EmptyState';
+import colors from '../../Utils/colors';
+
+const ReportCard = ({ item, onAction }) => (
+  <View style={styles.card}>
+    <View style={styles.topRow}>
+      <Text style={styles.reason}>{item?.reason}</Text>
+      <Text style={styles.status}>{(item?.status || 'open').toUpperCase()}</Text>
+    </View>
+    <Text style={styles.meta}>
+      Offer: {item?.offer_title || '-'} • Business: {item?.business_name || '-'}
+    </Text>
+    <Text style={styles.meta}>Reported by: {item?.reporter_name}</Text>
+    {item?.details ? <Text style={styles.details}>{item.details}</Text> : null}
+
+    {item?.status === 'open' ? (
+      <View style={styles.btnRow}>
+        <TouchableOpacity
+          style={[styles.btn, { backgroundColor: colors.dangerDark }]}
+          onPress={() => onAction(item, 'remove_offer')}>
+          <Text style={styles.btnText}>Remove Offer</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.btn, { backgroundColor: colors.info }]}
+          onPress={() => onAction(item, 'dismiss')}>
+          <Text style={styles.btnText}>Dismiss</Text>
+        </TouchableOpacity>
+      </View>
+    ) : null}
+  </View>
+);
+
+const AdminModerationScreen = props => {
+  const { FetchAdminReports, ModerateOffer, reports_array, reports_loading } =
+    useAdminContext();
+  const [refreshing, setRefreshing] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      FetchAdminReports(props);
+    }, []),
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await FetchAdminReports(props);
+    setRefreshing(false);
+  };
+
+  return (
+    <LinearGradient colors={colors.gradient} style={styles.container}>
+      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+      <CustomHeader title="Moderation" subtitle="REPORTS & COMPLAINTS" />
+
+      {reports_loading && !refreshing ? (
+        <Loader />
+      ) : (
+        <FlatList
+          data={reports_array}
+          keyExtractor={item => String(item.id)}
+          contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[colors.gold]}
+              tintColor={colors.gold}
+            />
+          }
+          ListEmptyComponent={
+            <EmptyState
+              icon="shield-checkmark-outline"
+              title="No Reports"
+              subtitle="All reported offers and complaints have been reviewed."
+            />
+          }
+          renderItem={({ item }) => (
+            <ReportCard
+              item={item}
+              onAction={(report, action) =>
+                ModerateOffer(
+                  { report_id: report.id, offer_id: report.offer_id, action },
+                  props,
+                )
+              }
+            />
+          )}
+        />
+      )}
+    </LinearGradient>
+  );
+};
+
+export default AdminModerationScreen;
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  listContent: { paddingBottom: 100, flexGrow: 1 },
+  card: {
+    backgroundColor: colors.surface,
+    marginHorizontal: 16,
+    marginTop: 12,
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
+  reason: { color: colors.white, fontSize: 15, fontWeight: '800', flex: 1 },
+  status: { color: colors.gold, fontSize: 11, fontWeight: '800' },
+  meta: { color: colors.textSecondary, fontSize: 12, marginTop: 2 },
+  details: { color: colors.textMuted, fontSize: 12, marginTop: 6 },
+  btnRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  btn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
+  btnText: { color: colors.white, fontSize: 12, fontWeight: '700' },
+});

@@ -1,0 +1,26 @@
+const colors = {
+  themecolor: '#1a1a1a',
+  themecolor1: '#D4A574',
+  background: '#1a1a1a',
+  surface: '#2d2d2d',
+  surfaceLight: '#383838',
+  gold: '#D4A574',
+  goldLight: '#E8C59B',
+  goldMuted: 'rgba(212, 165, 116, 0.3)',
+  goldFaint: 'rgba(212, 165, 116, 0.12)',
+  success: '#27AE60',
+  danger: '#FF6B6B',
+  dangerDark: '#E74C3C',
+  warning: '#F39C12',
+  info: '#4A90E2',
+  white: '#FFFFFF',
+  textWhite: '#FFFFFF',
+  textMuted: '#999999',
+  textSecondary: '#CCCCCC',
+  black: '#000000',
+  border: 'rgba(212, 165, 116, 0.3)',
+  overlay: 'rgba(0, 0, 0, 0.65)',
+  gradient: ['#1a1a1a', '#2d2d2d', '#1a1a1a'],
+};
+
+export default colors;
