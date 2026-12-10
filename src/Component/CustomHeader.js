@@ -99,17 +99,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: -0.2,
   },
-    fontSize: 20,
-    fontWeight: '800',
-    marginTop: 2,
-  },
   divider: {
-    width: 56,
-    height: 3,
-    backgroundColor: colors.gold,
-    alignSelf: 'center',
+    height: 1,
     marginTop: 10,
-    borderRadius: 10,
   },
   badge: {
     position: 'absolute',
