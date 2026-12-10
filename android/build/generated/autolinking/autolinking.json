@@ -359,7 +359,7 @@
       "platforms": {
         "ios": {
           "podspecPath": "C:\\Users\\class\\OneDrive\\Desktop\\localji-applified\\node_modules\\react-native-svg\\RNSVG.podspec",
-          "version": "15.16.2",
+          "version": "15.11.2",
           "configurations": [],
           "scriptPhases": []
         },
