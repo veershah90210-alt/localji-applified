@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 40 },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 20,
+    borderRadius: 10,
     padding: 20,
     borderWidth: 1,
     borderColor: colors.border,
@@ -180,12 +180,12 @@ const styles = StyleSheet.create({
   qrBox: {
     padding: 16,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 10,
   },
   inactiveQrBox: {
     width: 190,
     height: 190,
-    borderRadius: 16,
+    borderRadius: 10,
     backgroundColor: colors.themecolor,
     borderWidth: 1.5,
     borderColor: colors.border,

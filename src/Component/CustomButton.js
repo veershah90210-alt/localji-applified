@@ -1,6 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, Text, ActivityIndicator, StyleSheet, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 
 const CustomButton = ({
@@ -13,17 +14,19 @@ const CustomButton = ({
   style,
   textStyle,
 }) => {
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const isOutline = variant === 'outline';
   const isDanger = variant === 'danger';
   const isSuccess = variant === 'success';
 
   const bgStyle = isOutline
-    ? styles.outlineBtn
+    ? [styles.outlineBtn, { borderColor: t.gold }]
     : isDanger
-    ? styles.dangerBtn
+    ? { backgroundColor: t.dangerDark }
     : isSuccess
-    ? styles.successBtn
-    : styles.primaryBtn;
+    ? { backgroundColor: t.success }
+    : { backgroundColor: t.gold };
 
   return (
     <TouchableOpacity
@@ -32,21 +35,21 @@ const CustomButton = ({
       disabled={disabled || loading}
       activeOpacity={0.8}>
       {loading ? (
-        <ActivityIndicator size="small" color={isOutline ? colors.gold : colors.white} />
+        <ActivityIndicator size="small" color={isOutline ? t.gold : '#FFFFFF'} />
       ) : (
         <View style={styles.content}>
           {icon ? (
             <Ionicons
               name={icon}
               size={18}
-              color={isOutline ? colors.gold : colors.white}
+              color={isOutline ? t.gold : '#FFFFFF'}
               style={styles.icon}
             />
           ) : null}
           <Text
             style={[
               styles.text,
-              isOutline && styles.outlineText,
+              isOutline && { color: t.gold },
               textStyle,
             ]}>
             {title}
@@ -61,7 +64,7 @@ export default CustomButton;
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: 25,
+    borderRadius: 10,
     paddingVertical: 14,
     paddingHorizontal: 22,
     alignItems: 'center',

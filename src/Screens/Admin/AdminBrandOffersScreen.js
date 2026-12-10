@@ -130,26 +130,22 @@ const AdminBrandOffersScreen = props => {
               label="Brand Name"
               value={brandName}
               onChangeText={setBrandName}
-              placeholder="e.g. Amazon, Flipkart, Zomato"
             />
             <CustomInput
               label="Offer Title"
               value={title}
               onChangeText={setTitle}
-              placeholder="e.g. Flat 10% Instant Discount"
             />
             <CustomInput
               label="Coupon Code (Optional)"
               value={couponCode}
               onChangeText={setCouponCode}
-              placeholder="e.g. AMZ10"
               autoCapitalize="characters"
             />
             <CustomInput
               label="Official Redemption URL"
               value={redemptionUrl}
               onChangeText={setRedemptionUrl}
-              placeholder="https://..."
               autoCapitalize="none"
             />
             <CustomInput
@@ -193,7 +189,7 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 18,
     borderWidth: 1,
     borderColor: colors.border,

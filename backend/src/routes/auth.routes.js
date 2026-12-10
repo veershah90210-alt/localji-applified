@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const env = require('../config/env');
-const { getDb } = require('../db/connection');
+const { getDb, withTransaction } = require('../db/connection');
 const { authenticate } = require('../middleware/auth');
 const { sha256 } = require('../utils/crypto');
 const { recordAuditLog } = require('../utils/audit');
@@ -238,13 +238,26 @@ router.post('/interests', authenticate, (req, res) => {
 
 router.post('/delete-account', authenticate, (req, res) => {
   const db = getDb();
-  db.prepare('UPDATE users SET is_active = 0 WHERE id = ?').run(req.user.id);
-  db.prepare('UPDATE refresh_tokens SET revoked = 1 WHERE user_id = ?').run(req.user.id);
-  recordAuditLog(db, req.user.id, 'USER_DEACTIVATED', 'user', req.user.id);
+  const userId = req.user.id;
+  withTransaction(tx => {
+    const ownedMerchant = tx
+      .prepare('SELECT id FROM merchants WHERE owner_user_id = ?')
+      .get(userId);
+    if (ownedMerchant) {
+      tx.prepare('DELETE FROM redemptions WHERE merchant_id = ?').run(ownedMerchant.id);
+    }
+    tx.prepare('DELETE FROM redemptions WHERE user_id = ? OR staff_user_id = ?').run(
+      userId,
+      userId,
+    );
+    tx.prepare('DELETE FROM users WHERE id = ?').run(userId);
+    recordAuditLog(tx, null, 'USER_DELETED', 'user', userId);
+  }, db);
+
   return res.json({
     success: 1,
     status: 'success',
-    message: 'Account deactivated',
+    message: 'Account permanently deleted',
   });
 });
 

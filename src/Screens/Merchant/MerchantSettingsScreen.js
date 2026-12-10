@@ -144,14 +144,12 @@ const MerchantSettingsScreen = props => {
             label="Staff Member Name"
             value={staffName}
             onChangeText={setStaffName}
-            placeholder="Cashier Name"
             style={styles.staffInput}
           />
           <CustomInput
             label="Registered User Email"
             value={staffEmail}
             onChangeText={setStaffEmail}
-            placeholder="staff@example.com"
             autoCapitalize="none"
           />
           <CustomButton
@@ -175,7 +173,7 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 40 },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 16,
     borderWidth: 1,
     borderColor: colors.border,

@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
+  Alert,
   FlatList,
   TouchableOpacity,
   RefreshControl,
@@ -131,9 +132,24 @@ const AdminMerchantsScreen = props => {
           renderItem={({ item }) => (
             <AdminMerchantCard
               item={item}
-              onStatusChange={(id, status) =>
-                UpdateMerchantStatus(id, status, '', props)
-              }
+              onStatusChange={(id, status) => {
+                if (status === 'rejected' || status === 'suspended') {
+                  Alert.alert(
+                    `${status === 'rejected' ? 'Reject' : 'Suspend'} Merchant`,
+                    `Are you sure you want to ${status === 'rejected' ? 'reject' : 'suspend'} ${item.business_name}?`,
+                    [
+                      { text: 'Cancel', style: 'cancel' },
+                      {
+                        text: 'Confirm',
+                        style: 'destructive',
+                        onPress: () => UpdateMerchantStatus(id, status, '', props),
+                      },
+                    ],
+                  );
+                } else {
+                  UpdateMerchantStatus(id, status, '', props);
+                }
+              }}
             />
           )}
         />
@@ -150,7 +166,7 @@ const styles = StyleSheet.create({
   pill: {
     flex: 1,
     paddingVertical: 8,
-    borderRadius: 18,
+    borderRadius: 10,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -164,7 +180,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     marginHorizontal: 16,
     marginTop: 12,
-    borderRadius: 14,
+    borderRadius: 10,
     padding: 14,
     borderWidth: 1,
     borderColor: colors.border,
@@ -175,6 +191,6 @@ const styles = StyleSheet.create({
   meta: { color: colors.textSecondary, fontSize: 12, marginTop: 2 },
   verif: { color: colors.gold, fontSize: 12, marginTop: 6 },
   btnRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  btn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
+  btn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
   btnText: { color: colors.white, fontSize: 12, fontWeight: '700' },
 });

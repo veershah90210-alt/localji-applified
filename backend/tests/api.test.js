@@ -367,4 +367,72 @@ describe('Admin Brand Offers & Moderation', () => {
     expect(listRes.status).toBe(200);
     expect(listRes.body.data.some(b => b.brand_name === 'Flipkart')).toBe(true);
   });
+
+  test('Customers can view approved merchants even with zero active campaigns', async () => {
+    const tempMerchReg = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        name: 'Zero Camp Owner',
+        email: 'zerocamp@localji.in',
+        phone: '9777777771',
+        password: 'Password@123',
+        role: 'merchant',
+      });
+    const mReg = await request(app)
+      .post('/api/v1/merchant/register')
+      .set('Authorization', `Bearer ${tempMerchReg.body.data.token}`)
+      .send({
+        business_name: 'Zero Campaign Store',
+        category_id: 1,
+        address: 'MG Road',
+        contact_number: '9777777771',
+        email: 'zerocamp@localji.in',
+        images: ['https://example.com/a.jpg', 'https://example.com/b.jpg'],
+      });
+    await request(app)
+      .post('/api/v1/admin/merchants/status')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ merchant_id: mReg.body.data.id, status: 'approved' });
+
+    const listRes = await request(app).get('/api/v1/merchants');
+    expect(listRes.status).toBe(200);
+    const found = listRes.body.data.find(m => m.business_name === 'Zero Campaign Store');
+    expect(found).toBeTruthy();
+    expect(found.active_campaigns_count).toBe(0);
+  });
+
+  test('Deleted account is physically removed from the database', async () => {
+    const reg = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        name: 'Delete Me',
+        email: 'deleteme@localji.in',
+        phone: '9666666661',
+        password: 'Password@123',
+      });
+    const userId = reg.body.data.user.id;
+    const delRes = await request(app)
+      .post('/api/v1/auth/delete-account')
+      .set('Authorization', `Bearer ${reg.body.data.token}`);
+    expect(delRes.status).toBe(200);
+
+    const row = db.prepare('SELECT id FROM users WHERE id = ?').get(userId);
+    expect(row).toBeUndefined();
+  });
+
+  test('Cities endpoint returns Indian cities and merchants/offers strictly filter by city', async () => {
+    const citiesRes = await request(app).get('/api/v1/cities');
+    expect(citiesRes.status).toBe(200);
+    expect(citiesRes.body.data.length).toBeGreaterThanOrEqual(70);
+    expect(citiesRes.body.data.some(c => c.name === 'Jaipur')).toBe(true);
+
+    const mumbaiMerchants = await request(app).get('/api/v1/merchants?city=Mumbai');
+    expect(mumbaiMerchants.status).toBe(200);
+    expect(mumbaiMerchants.body.data).toHaveLength(0);
+
+    const blrMerchants = await request(app).get('/api/v1/merchants?city=Bengaluru');
+    expect(blrMerchants.status).toBe(200);
+    expect(blrMerchants.body.data.length).toBeGreaterThan(0);
+    expect(blrMerchants.body.data.every(m => m.city === 'Bengaluru')).toBe(true);
+  });
 });

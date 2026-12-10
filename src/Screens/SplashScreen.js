@@ -1,25 +1,31 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, Animated, StatusBar, StyleSheet } from 'react-native';
+import { View, Text, Animated, Easing, StatusBar, StyleSheet } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useLoginContext } from '../context/login_context';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
+import { typography, spacing } from '../Utils/typography';
 
 const SplashScreen = props => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.85)).current;
+  const translateY = useRef(new Animated.Value(8)).current;
   const { restoreSession } = useLoginContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
 
   useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 700,
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        friction: 5,
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
     ]).start();
@@ -31,24 +37,26 @@ const SplashScreen = props => {
       } else {
         props.navigation.replace('LoginScreen');
       }
-    }, 1200);
+    }, 900);
 
     return () => clearTimeout(timer);
   }, []);
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <Animated.View
         style={[
           styles.logoWrap,
-          { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
+          { opacity: fadeAnim, transform: [{ translateY }] },
         ]}>
-        <View style={styles.iconCircle}>
-          <Ionicons name="pricetags" size={44} color={colors.themecolor} />
+        <View style={[styles.iconCircle, { backgroundColor: t.gold }]}>
+          <Ionicons name="pricetags" size={38} color={t.white} />
         </View>
-        <Text style={styles.brand}>LOCALJI</Text>
-        <Text style={styles.tagline}>HYPERLOCAL DEALS & DIGITAL COUPONS</Text>
+        <Text style={[styles.brand, { color: t.textWhite }]}>LOCALJI</Text>
+        <Text style={[styles.tagline, { color: t.gold }]}>
+          NEIGHBORHOOD DEALS &amp; DIGITAL COUPONS
+        </Text>
       </Animated.View>
     </LinearGradient>
   );
@@ -64,27 +72,23 @@ const styles = StyleSheet.create({
   },
   logoWrap: {
     alignItems: 'center',
+    paddingHorizontal: spacing.lg,
   },
   iconCircle: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
-    backgroundColor: colors.gold,
+    width: 80,
+    height: 80,
+    borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 18,
+    marginBottom: spacing.md,
   },
   brand: {
-    color: colors.white,
-    fontSize: 34,
-    fontWeight: '900',
-    letterSpacing: 6,
+    ...typography.display,
+    fontSize: 32,
+    letterSpacing: 5,
   },
   tagline: {
-    color: colors.gold,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 2,
-    marginTop: 8,
+    ...typography.label,
+    marginTop: spacing.sm,
   },
 });

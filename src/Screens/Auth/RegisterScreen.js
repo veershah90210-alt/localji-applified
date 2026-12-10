@@ -113,14 +113,12 @@ const RegisterScreen = props => {
               label="Full Name"
               value={name}
               onChangeText={setName}
-              placeholder="Enter your name"
               icon="person-outline"
             />
             <CustomInput
               label="Email Address"
               value={email}
               onChangeText={setEmail}
-              placeholder="you@example.com"
               icon="mail-outline"
               keyboardType="email-address"
               autoCapitalize="none"
@@ -129,7 +127,6 @@ const RegisterScreen = props => {
               label="Mobile Number"
               value={phone}
               onChangeText={setPhone}
-              placeholder="10-digit mobile number"
               icon="call-outline"
               keyboardType="phone-pad"
               maxLength={10}
@@ -138,7 +135,6 @@ const RegisterScreen = props => {
               label="Password"
               value={password}
               onChangeText={setPassword}
-              placeholder="Minimum 6 characters"
               icon="lock-closed-outline"
               secureTextEntry
               autoCapitalize="none"
@@ -180,7 +176,7 @@ const styles = StyleSheet.create({
   rolePill: {
     flex: 1,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: 10,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -200,7 +196,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 18,
+    borderRadius: 10,
     padding: 18,
     borderWidth: 1,
     borderColor: colors.border,

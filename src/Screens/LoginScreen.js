@@ -68,7 +68,6 @@ const LoginScreen = props => {
               label="Email Address"
               value={email}
               onChangeText={setEmail}
-              placeholder="you@example.com"
               icon="mail-outline"
               keyboardType="email-address"
               autoCapitalize="none"
@@ -78,7 +77,6 @@ const LoginScreen = props => {
               label="Password"
               value={password}
               onChangeText={setPassword}
-              placeholder="Enter your password"
               icon="lock-closed-outline"
               secureTextEntry
               autoCapitalize="none"
@@ -124,7 +122,7 @@ const styles = StyleSheet.create({
   badge: {
     width: 68,
     height: 68,
-    borderRadius: 34,
+    borderRadius: 10,
     backgroundColor: colors.gold,
     justifyContent: 'center',
     alignItems: 'center',
@@ -143,7 +141,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 18,
+    borderRadius: 10,
     padding: 20,
     borderWidth: 1,
     borderColor: colors.border,

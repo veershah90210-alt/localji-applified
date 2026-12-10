@@ -46,27 +46,27 @@ const AddEditCampaignScreen = props => {
   const [discountValue, setDiscountValue] = useState(
     existing?.discount_value !== undefined && existing?.discount_value !== null
       ? String(existing.discount_value)
-      : '20',
+      : '',
   );
   const [minPurchase, setMinPurchase] = useState(
     existing?.min_purchase !== undefined && existing?.min_purchase !== null
       ? String(existing.min_purchase)
-      : '300',
+      : '',
   );
   const [maxDiscount, setMaxDiscount] = useState(
     existing?.max_discount !== undefined && existing?.max_discount !== null
       ? String(existing.max_discount)
-      : '100',
+      : '',
   );
   const [totalLimit, setTotalLimit] = useState(
     existing?.total_limit !== undefined && existing?.total_limit !== null
       ? String(existing.total_limit)
-      : '100',
+      : '',
   );
   const [perUserLimit, setPerUserLimit] = useState(
     existing?.per_user_limit !== undefined && existing?.per_user_limit !== null
       ? String(existing.per_user_limit)
-      : '1',
+      : '',
   );
   const [validFrom, setValidFrom] = useState(
     existing?.valid_from ? String(existing.valid_from).slice(0, 10) : defaultStart,
@@ -285,13 +285,11 @@ const AddEditCampaignScreen = props => {
               label="Campaign Title"
               value={title}
               onChangeText={setTitle}
-              placeholder="e.g. 20% Off Wood-Fired Pizzas"
             />
             <CustomInput
               label="Description"
               value={description}
               onChangeText={setDescription}
-              placeholder="Describe the offer..."
               multiline
               numberOfLines={2}
             />
@@ -322,35 +320,30 @@ const AddEditCampaignScreen = props => {
               value={discountValue}
               onChangeText={setDiscountValue}
               keyboardType="numeric"
-              placeholder="20"
             />
             <CustomInput
               label="Minimum Purchase (₹)"
               value={minPurchase}
               onChangeText={setMinPurchase}
               keyboardType="numeric"
-              placeholder="300"
             />
             <CustomInput
               label="Maximum Discount Cap (₹, optional)"
               value={maxDiscount}
               onChangeText={setMaxDiscount}
               keyboardType="numeric"
-              placeholder="100"
             />
             <CustomInput
               label="Total Coupon Limit"
               value={totalLimit}
               onChangeText={setTotalLimit}
               keyboardType="numeric"
-              placeholder="100"
             />
             <CustomInput
               label="Per-User Claim Limit"
               value={perUserLimit}
               onChangeText={setPerUserLimit}
               keyboardType="numeric"
-              placeholder="1"
             />
 
             <Text style={styles.label}>QUICK VALIDITY PRESETS</Text>
@@ -382,7 +375,6 @@ const AddEditCampaignScreen = props => {
               label="Terms & Conditions"
               value={terms}
               onChangeText={setTerms}
-              placeholder="Valid on dine-in & takeaway..."
               multiline
               numberOfLines={2}
             />
@@ -407,14 +399,14 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 40 },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 16,
     borderWidth: 1,
     borderColor: colors.border,
   },
   coverPicker: {
     height: 140,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: colors.gold,
@@ -441,7 +433,7 @@ const styles = StyleSheet.create({
   typeBtn: {
     flex: 1,
     paddingVertical: 10,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
@@ -454,7 +446,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.goldFaint,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },

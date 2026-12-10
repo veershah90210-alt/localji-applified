@@ -109,9 +109,11 @@ const ProfileScreen = props => {
       {/* Logout Modal */}
       <Modal visible={logoutModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Logout</Text>
-            <Text style={styles.modalSub}>Are you sure you want to sign out of Localji?</Text>
+          <View style={[styles.modalCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <Text style={[styles.modalTitle, { color: t.textWhite }]}>Logout</Text>
+            <Text style={[styles.modalSub, { color: t.textSecondary }]}>
+              Are you sure you want to sign out of Localji?
+            </Text>
             <View style={styles.modalActions}>
               <CustomButton
                 title="Cancel"
@@ -136,10 +138,10 @@ const ProfileScreen = props => {
       {/* Delete Account Modal */}
       <Modal visible={deleteModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Delete Account</Text>
-            <Text style={styles.modalSub}>
-              This will deactivate your account and sign you out. Continue?
+          <View style={[styles.modalCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <Text style={[styles.modalTitle, { color: t.danger }]}>Permanently Delete Account?</Text>
+            <Text style={[styles.modalSub, { color: t.textSecondary }]}>
+              This will permanently remove your account, coupons, and history from the database. This action cannot be undone.
             </Text>
             <View style={styles.modalActions}>
               <CustomButton
@@ -149,7 +151,7 @@ const ProfileScreen = props => {
                 style={styles.modalBtn}
               />
               <CustomButton
-                title="Delete"
+                title="Delete Forever"
                 variant="danger"
                 onPress={() => {
                   setDeleteModal(false);
@@ -172,7 +174,7 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 100 },
   profileCard: {
     backgroundColor: colors.surface,
-    borderRadius: 18,
+    borderRadius: 10,
     padding: 20,
     alignItems: 'center',
     borderWidth: 1,
@@ -182,7 +184,7 @@ const styles = StyleSheet.create({
   avatar: {
     width: 72,
     height: 72,
-    borderRadius: 36,
+    borderRadius: 10,
     backgroundColor: colors.gold,
     justifyContent: 'center',
     alignItems: 'center',
@@ -202,12 +204,12 @@ const styles = StyleSheet.create({
     borderColor: colors.gold,
     paddingHorizontal: 12,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 10,
   },
   roleText: { color: colors.gold, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   menuCard: {
     backgroundColor: colors.surface,
-    borderRadius: 18,
+    borderRadius: 10,
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: colors.border,
@@ -230,7 +232,7 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 20,
     borderWidth: 1,
     borderColor: colors.border,

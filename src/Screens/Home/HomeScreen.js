@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Dropdown } from 'react-native-element-dropdown';
 import { useFocusEffect } from '@react-navigation/native';
 import Geolocation from '@react-native-community/geolocation';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
@@ -27,6 +28,7 @@ import EmptyState from '../../Component/EmptyState';
 import colors from '../../Utils/colors';
 import { requestLocationPermission } from '../../Utils/permissions';
 import { getCategoryImageUri } from '../../Utils/media';
+import { typography, spacing } from '../../Utils/typography';
 
 const HomeScreen = props => {
   const { user_info } = useLoginContext();
@@ -220,16 +222,25 @@ const HomeScreen = props => {
             </ScrollView>
           ) : null}
 
+          {/* Editorial Hero Spotlight Deal */}
+          {home_feed?.featured?.[0] ? (
+            <OfferCard
+              item={home_feed.featured[0]}
+              hero
+              onPress={openOffer}
+            />
+          ) : null}
+
           {/* Featured Offers */}
-          {home_feed?.featured?.length > 0 ? (
+          {home_feed?.featured?.length > 1 ? (
             <>
-              {renderSectionHeader('Featured Offers', () =>
+              {renderSectionHeader('More Featured Offers', () =>
                 props.navigation.navigate('ExploreTab'),
               )}
               <FlatList
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                data={home_feed.featured}
+                data={home_feed.featured.slice(1)}
                 keyExtractor={item => `feat-${item.id}`}
                 contentContainerStyle={styles.horizontalList}
                 renderItem={({ item }) => (
@@ -347,31 +358,48 @@ const HomeScreen = props => {
       {/* Location Selector Modal */}
       <Modal visible={locationModal} transparent animationType="slide">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
+          <View style={[styles.modalCard, { backgroundColor: t.surface, borderColor: t.border }]}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Location</Text>
+              <Text style={[styles.modalTitle, { color: t.textWhite }]}>Select Your City</Text>
               <TouchableOpacity onPress={() => setLocationModal(false)}>
-                <Ionicons name="close" size={24} color={colors.gold} />
+                <Ionicons name="close" size={24} color={t.gold} />
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity style={styles.gpsBtn} onPress={handleUseCurrentLocation}>
-              <Ionicons name="navigate" size={18} color={colors.themecolor} />
-              <Text style={styles.gpsBtnText}>Use Current GPS Location</Text>
+            <TouchableOpacity
+              style={[styles.gpsBtn, { backgroundColor: t.gold }]}
+              onPress={handleUseCurrentLocation}>
+              <Ionicons name="navigate" size={18} color="#FFFFFF" />
+              <Text style={[styles.gpsBtnText, { color: '#FFFFFF' }]}>
+                Use Current GPS Location
+              </Text>
             </TouchableOpacity>
 
-            <Text style={styles.cityHeading}>OR CHOOSE A CITY</Text>
-            {(cities_array || []).map(city => (
-              <TouchableOpacity
-                key={city.id}
-                style={styles.cityRow}
-                onPress={() => handleSelectCity(city)}>
-                <Ionicons name="business-outline" size={18} color={colors.gold} />
-                <Text style={styles.cityName}>
-                  {city.name}, {city.state}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            <Text style={[styles.cityHeading, { color: t.textMuted }]}>
+              OR CHOOSE FROM ALL INDIAN CITIES
+            </Text>
+
+            <Dropdown
+              style={[styles.cityDropdown, { backgroundColor: t.themecolor, borderColor: t.border }]}
+              placeholderStyle={{ color: t.textMuted, fontSize: 14 }}
+              selectedTextStyle={{ color: t.textWhite, fontSize: 14, fontWeight: '700' }}
+              inputSearchStyle={{ color: t.textWhite, backgroundColor: t.themecolor, borderColor: t.border }}
+              containerStyle={{ backgroundColor: t.surface, borderColor: t.border }}
+              itemTextStyle={{ color: t.textWhite, fontSize: 14 }}
+              activeColor={t.goldFaint}
+              search
+              searchPlaceholder="Search Indian city..."
+              data={(cities_array || []).map(c => ({
+                label: `${c.name}, ${c.state}`,
+                value: c.name,
+                cityObj: c,
+              }))}
+              labelField="label"
+              valueField="value"
+              value={selected_location?.city}
+              placeholder="Select Indian city..."
+              onChange={item => handleSelectCity(item.cityObj)}
+            />
           </View>
         </View>
       </Modal>
@@ -393,9 +421,8 @@ const styles = StyleSheet.create({
   },
   greetingWrap: { flex: 1 },
   greeting: {
-    color: colors.white,
-    fontSize: 20,
-    fontWeight: '800',
+    ...typography.display,
+    fontSize: 24,
   },
   locationPill: {
     flexDirection: 'row',
@@ -411,7 +438,7 @@ const styles = StyleSheet.create({
   notifBtn: {
     width: 42,
     height: 42,
-    borderRadius: 21,
+    borderRadius: 10,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -427,7 +454,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     paddingHorizontal: 14,
     height: 46,
-    borderRadius: 23,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -446,7 +473,7 @@ const styles = StyleSheet.create({
   categoryTile: {
     width: 96,
     height: 82,
-    borderRadius: 14,
+    borderRadius: 10,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.border,
@@ -471,14 +498,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    marginTop: 18,
-    marginBottom: 10,
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm + 2,
   },
   sectionTitle: {
-    color: colors.white,
-    fontSize: 18,
-    fontWeight: '800',
+    ...typography.title,
   },
   seeAll: {
     color: colors.gold,
@@ -518,7 +543,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     backgroundColor: colors.gold,
-    borderRadius: 25,
+    borderRadius: 10,
     paddingVertical: 12,
     marginBottom: 18,
   },
@@ -533,6 +558,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 1.5,
     marginBottom: 10,
+  },
+  cityDropdown: {
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    height: 48,
+    marginBottom: 12,
   },
   cityRow: {
     flexDirection: 'row',

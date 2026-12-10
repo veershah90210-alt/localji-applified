@@ -9,7 +9,7 @@ const metrics = {
   marginVertical: 15,
   paddingHorizontal: 16,
   paddingVertical: 12,
-  borderRadius: 15,
+  borderRadius: 10,
   cardRadius: 15,
   inputRadius: 12,
   buttonRadius: 25,

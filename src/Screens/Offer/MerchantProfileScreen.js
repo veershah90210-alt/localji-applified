@@ -100,18 +100,22 @@ const MerchantProfileScreen = props => {
           </View>
 
           <Text style={styles.sectionTitle}>Active Deals</Text>
-          {(merchant.offers || []).map(offer => (
-            <OfferCard
-              key={offer.id}
-              item={{ ...offer, business_name: merchant.business_name }}
-              onPress={() =>
-                props.navigation.navigate('OfferDetailsScreen', {
-                  offerId: offer.id,
-                  offer,
-                })
-              }
-            />
-          ))}
+          {(merchant.offers || []).length === 0 ? (
+            <Text style={styles.noReviews}>No active campaigns running right now.</Text>
+          ) : (
+            merchant.offers.map(offer => (
+              <OfferCard
+                key={offer.id}
+                item={{ ...offer, business_name: merchant.business_name }}
+                onPress={() =>
+                  props.navigation.navigate('OfferDetailsScreen', {
+                    offerId: offer.id,
+                    offer,
+                  })
+                }
+              />
+            ))
+          )}
 
           <View style={styles.reviewsHeader}>
             <Text style={styles.sectionTitle}>Customer Reviews</Text>
@@ -181,7 +185,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     margin: 16,
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 16,
     borderWidth: 1,
     borderColor: colors.border,
@@ -189,7 +193,7 @@ const styles = StyleSheet.create({
   bannerImg: {
     width: '100%',
     height: 150,
-    borderRadius: 12,
+    borderRadius: 10,
     marginBottom: 12,
     backgroundColor: colors.themecolor,
   },
@@ -238,7 +242,7 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 18,
     borderWidth: 1,
     borderColor: colors.border,

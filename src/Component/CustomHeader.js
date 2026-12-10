@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   iconBtn: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: 10,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.gold,
     alignSelf: 'center',
     marginTop: 10,
-    borderRadius: 2,
+    borderRadius: 10,
   },
   badge: {
     position: 'absolute',

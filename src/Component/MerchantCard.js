@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     marginHorizontal: 16,
     marginTop: 12,
-    borderRadius: 16,
+    borderRadius: 10,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.border,
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     borderColor: colors.gold,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
+    borderRadius: 10,
   },
   dealsText: {
     color: colors.gold,

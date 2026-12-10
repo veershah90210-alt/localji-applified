@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     marginHorizontal: 16,
     marginTop: 12,
-    borderRadius: 15,
+    borderRadius: 10,
     padding: 14,
     borderWidth: 1,
     borderColor: colors.border,
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.gold,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: 10,
   },
   discountText: {
     color: colors.themecolor,
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
+    borderRadius: 10,
   },
   statusText: {
     fontSize: 11,

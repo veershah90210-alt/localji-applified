@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const { getDb, runMigrations } = require('./connection');
+const indianCities = require('../data/indianCities');
 
 function seedDatabase(db = getDb()) {
   runMigrations(db);
@@ -22,22 +23,11 @@ function seedDatabase(db = getDb()) {
     }
   }
 
-  const existingCities = db.prepare('SELECT COUNT(*) AS cnt FROM cities').get();
-  if (existingCities.cnt === 0) {
-    const insertCity = db.prepare(
-      'INSERT INTO cities (name, state, latitude, longitude) VALUES (?, ?, ?, ?)',
-    );
-    const cities = [
-      ['Bengaluru', 'Karnataka', 12.9716, 77.5946],
-      ['Mumbai', 'Maharashtra', 19.076, 72.8777],
-      ['Delhi', 'Delhi', 28.6139, 77.209],
-      ['Hyderabad', 'Telangana', 17.385, 78.4867],
-      ['Pune', 'Maharashtra', 18.5204, 73.8567],
-      ['Chennai', 'Tamil Nadu', 13.0827, 80.2707],
-    ];
-    for (const city of cities) {
-      insertCity.run(...city);
-    }
+  const insertCity = db.prepare(
+    'INSERT OR IGNORE INTO cities (name, state, latitude, longitude) VALUES (?, ?, ?, ?)',
+  );
+  for (const city of indianCities) {
+    insertCity.run(...city);
   }
 
   const adminExists = db
@@ -132,6 +122,137 @@ function seedDatabase(db = getDb()) {
       validFrom,
       validUntil,
     );
+  }
+
+  // Additional 5 Bengaluru customers
+  const extraCustomers = [
+    ['Neha Verma', 'neha@localji.in', '9000000011'],
+    ['Rohan Kulkarni', 'rohan@localji.in', '9000000012'],
+    ['Ananya Rao', 'ananya@localji.in', '9000000013'],
+    ['Vikram Menon', 'vikram@localji.in', '9000000014'],
+    ['Kavya Shetty', 'kavya@localji.in', '9000000015'],
+  ];
+  const custHash = bcrypt.hashSync('Customer@123', 10);
+  for (const [cName, cEmail, cPhone] of extraCustomers) {
+    const exists = db.prepare('SELECT id FROM users WHERE email = ?').get(cEmail);
+    if (!exists) {
+      db.prepare(
+        "INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, 'customer', 'Bengaluru')",
+      ).run(cName, cEmail, cPhone, custHash);
+    }
+  }
+
+  // Additional 2 Bengaluru businesses with active campaigns
+  const extraBusinesses = [
+    {
+      ownerName: 'Koramangala Brew Owner',
+      ownerEmail: 'coffee@localji.in',
+      phone: '9000000021',
+      businessName: 'Koramangala Roast & Brew',
+      categoryName: 'Cafes & Bakery',
+      description: 'Specialty single-origin pour-overs, cold brews, and fresh croissants.',
+      address: '80 Feet Road, Koramangala 4th Block, Bengaluru',
+      lat: 12.9352,
+      lng: 77.6245,
+      gstin: '29COFFEE1234F1Z2',
+      offerTitle: '25% Off Artisanal Coffee & Pastries',
+      offerDesc: 'Save 25% on all specialty beverages and bakery items.',
+      terms: 'Valid all week on dine-in orders above ₹250. Max discount ₹120.',
+      discountType: 'percentage',
+      discountValue: 25,
+      minPurchase: 250,
+      maxDiscount: 120,
+      totalLimit: 150,
+    },
+    {
+      ownerName: 'Jayanagar Spa Owner',
+      ownerEmail: 'aura@localji.in',
+      phone: '9000000022',
+      businessName: 'Aura Wellness Salon & Spa',
+      categoryName: 'Salon & Spa',
+      description: 'Premium hair styling, organic facials, and relaxing spa therapies.',
+      address: '11th Main, Jayanagar 4th Block, Bengaluru',
+      lat: 12.9299,
+      lng: 77.5838,
+      gstin: '29AURASPA234F1Z9',
+      offerTitle: 'Flat ₹200 Off Hair & Spa Treatments',
+      offerDesc: 'Enjoy ₹200 instant savings on salon and spa packages.',
+      terms: 'Valid on minimum bill of ₹800. Prior appointment recommended.',
+      discountType: 'fixed',
+      discountValue: 200,
+      minPurchase: 800,
+      maxDiscount: 200,
+      totalLimit: 80,
+    },
+  ];
+
+  const merchHash = bcrypt.hashSync('Merchant@123', 10);
+  const validFrom = new Date(Date.now() - 86400000).toISOString();
+  const validUntil = new Date(Date.now() + 30 * 86400000).toISOString();
+
+  for (const biz of extraBusinesses) {
+    let ownerRow = db.prepare('SELECT id FROM users WHERE email = ?').get(biz.ownerEmail);
+    let ownerId = ownerRow?.id;
+    if (!ownerRow) {
+      const uInfo = db
+        .prepare(
+          "INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, 'merchant', 'Bengaluru')",
+        )
+        .run(biz.ownerName, biz.ownerEmail, biz.phone, merchHash);
+      ownerId = Number(uInfo.lastInsertRowid);
+    }
+    const existingMerch = db
+      .prepare('SELECT id FROM merchants WHERE owner_user_id = ?')
+      .get(ownerId);
+    if (!existingMerch) {
+      const cat = db.prepare('SELECT id FROM categories WHERE name = ?').get(biz.categoryName);
+      const mInfo = db
+        .prepare(
+          `INSERT INTO merchants (
+            owner_user_id, business_name, category_id, description, address, city,
+            latitude, longitude, contact_number, email, verification_info, status
+          ) VALUES (?, ?, ?, ?, ?, 'Bengaluru', ?, ?, ?, ?, ?, 'approved')`,
+        )
+        .run(
+          ownerId,
+          biz.businessName,
+          cat?.id || 1,
+          biz.description,
+          biz.address,
+          biz.lat,
+          biz.lng,
+          biz.phone,
+          biz.ownerEmail,
+          biz.gstin,
+        );
+      const merchantId = Number(mInfo.lastInsertRowid);
+      const oInfo = db
+        .prepare(
+          `INSERT INTO offers (merchant_id, category_id, title, description, terms, is_featured, status)
+           VALUES (?, ?, ?, ?, ?, 1, 'active')`,
+        )
+        .run(merchantId, cat?.id || 1, biz.offerTitle, biz.offerDesc, biz.terms);
+      const offerId = Number(oInfo.lastInsertRowid);
+      db.prepare(
+        `INSERT INTO coupon_campaigns (
+          merchant_id, offer_id, title, description, discount_type, discount_value,
+          min_purchase, max_discount, total_limit, issued_count, per_user_limit,
+          valid_from, valid_until, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?, 'active')`,
+      ).run(
+        merchantId,
+        offerId,
+        biz.offerTitle,
+        biz.offerDesc,
+        biz.discountType,
+        biz.discountValue,
+        biz.minPurchase,
+        biz.maxDiscount,
+        biz.totalLimit,
+        validFrom,
+        validUntil,
+      );
+    }
   }
 
   const brandCount = db.prepare('SELECT COUNT(*) AS cnt FROM brand_offers').get();

@@ -65,6 +65,8 @@ const initialState = {
   report_loading: false,
   brand_offers_loading: false,
   brand_offers_array: [],
+  merchants_list_loading: false,
+  merchants_list_array: [],
 };
 
 export const Offerprovider = ({ children }) => {
@@ -301,6 +303,25 @@ export const Offerprovider = ({ children }) => {
     }
   };
 
+  const FetchMerchantsList = async (params = {}) => {
+    dispatch({ type: 'GET_MERCHANTS_LIST_BEGIN' });
+    try {
+      const headers = await authHeaders();
+      const res = await axios.get(get_merchant_detail_url.replace(/\/$/, ''), {
+        headers,
+        params,
+      });
+      if (res.data?.success === 1 || res.data?.status === 'success') {
+        dispatch({ type: 'GET_MERCHANTS_LIST_SUCCESS', payload: res.data.data });
+      } else {
+        dispatch({ type: 'GET_MERCHANTS_LIST_ERROR' });
+      }
+    } catch (err) {
+      console.log('merchants_list error:', err);
+      dispatch({ type: 'GET_MERCHANTS_LIST_ERROR' });
+    }
+  };
+
   return (
     <OfferContext.Provider
       value={{
@@ -314,6 +335,7 @@ export const Offerprovider = ({ children }) => {
         SubmitReview,
         ReportOffer,
         FetchBrandOffers,
+        FetchMerchantsList,
       }}>
       {children}
     </OfferContext.Provider>

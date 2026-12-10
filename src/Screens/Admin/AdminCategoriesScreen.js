@@ -51,7 +51,6 @@ const AdminCategoriesScreen = props => {
           label="New Category Name"
           value={name}
           onChangeText={setName}
-          placeholder="e.g. Pet Care"
         />
         <CustomButton
           title="Add Category"
@@ -82,7 +81,7 @@ const styles = StyleSheet.create({
     gap: 12,
     backgroundColor: colors.surface,
     padding: 14,
-    borderRadius: 12,
+    borderRadius: 10,
     marginBottom: 8,
     borderWidth: 1,
     borderColor: colors.border,

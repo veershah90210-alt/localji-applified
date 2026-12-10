@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   metricBox: {
     width: '48%',
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: 10,
     padding: 14,
     alignItems: 'center',
     borderWidth: 1,
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   metricLabel: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   savingsCard: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 18,
     alignItems: 'center',
     borderWidth: 1,

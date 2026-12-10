@@ -33,7 +33,7 @@ const MerchantRegisterScreen = props => {
   const [businessName, setBusinessName] = useState('');
   const [categoryId, setCategoryId] = useState(1);
   const [address, setAddress] = useState('');
-  const [city, setCity] = useState('Bengaluru');
+  const [city, setCity] = useState('');
   const [contactNumber, setContactNumber] = useState('');
   const [email, setEmail] = useState('');
   const [description, setDescription] = useState('');
@@ -179,7 +179,6 @@ const MerchantRegisterScreen = props => {
               label="Business Name"
               value={businessName}
               onChangeText={setBusinessName}
-              placeholder="e.g. Roma Artisan Pizzeria"
             />
 
             <Text style={styles.label}>BUSINESS CATEGORY</Text>
@@ -202,19 +201,16 @@ const MerchantRegisterScreen = props => {
               label="Address"
               value={address}
               onChangeText={setAddress}
-              placeholder="Full street address"
             />
             <CustomInput
               label="City"
               value={city}
               onChangeText={setCity}
-              placeholder="Bengaluru"
             />
             <CustomInput
               label="Contact Number"
               value={contactNumber}
               onChangeText={setContactNumber}
-              placeholder="10-digit phone"
               keyboardType="phone-pad"
               maxLength={10}
             />
@@ -222,7 +218,6 @@ const MerchantRegisterScreen = props => {
               label="Business Email"
               value={email}
               onChangeText={setEmail}
-              placeholder="business@example.com"
               keyboardType="email-address"
               autoCapitalize="none"
             />
@@ -230,7 +225,6 @@ const MerchantRegisterScreen = props => {
               label="Description"
               value={description}
               onChangeText={setDescription}
-              placeholder="Tell customers about your shop..."
               multiline
               numberOfLines={3}
             />
@@ -238,7 +232,6 @@ const MerchantRegisterScreen = props => {
               label="Verification Info (GSTIN / Trade License)"
               value={verificationInfo}
               onChangeText={setVerificationInfo}
-              placeholder="GSTIN or Registration ID"
             />
 
             <View style={styles.photoHeader}>
@@ -301,7 +294,7 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 40 },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 16,
     borderWidth: 1,
     borderColor: colors.border,
@@ -317,7 +310,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 10,
     paddingHorizontal: 14,
     height: 48,
     marginBottom: 14,
@@ -340,7 +333,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: colors.gold,
-    borderRadius: 12,
+    borderRadius: 10,
     padding: 12,
     justifyContent: 'center',
     alignItems: 'center',
@@ -361,7 +354,7 @@ const styles = StyleSheet.create({
     right: -6,
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: 10,
     backgroundColor: colors.dangerDark,
     justifyContent: 'center',
     alignItems: 'center',

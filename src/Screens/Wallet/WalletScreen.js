@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 12,
     backgroundColor: colors.surface,
-    borderRadius: 24,
+    borderRadius: 10,
     padding: 4,
     borderWidth: 1,
     borderColor: colors.border,
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   tabBtn: {
     flex: 1,
     paddingVertical: 9,
-    borderRadius: 20,
+    borderRadius: 10,
     alignItems: 'center',
   },
   tabBtnActive: {

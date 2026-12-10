@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   scroll: { padding: 16 },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 18,
     borderWidth: 1,
     borderColor: colors.border,

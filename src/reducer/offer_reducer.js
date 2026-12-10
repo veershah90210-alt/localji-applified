@@ -126,6 +126,13 @@ const offer_reducer = (state, action) => {
     case GET_BRAND_OFFERS_ERROR:
       return { ...state, brand_offers_loading: false, brand_offers_array: [] };
 
+    case 'GET_MERCHANTS_LIST_BEGIN':
+      return { ...state, merchants_list_loading: true };
+    case 'GET_MERCHANTS_LIST_SUCCESS':
+      return { ...state, merchants_list_loading: false, merchants_list_array: action.payload || [] };
+    case 'GET_MERCHANTS_LIST_ERROR':
+      return { ...state, merchants_list_loading: false, merchants_list_array: [] };
+
     default:
       return { ...state };
   }

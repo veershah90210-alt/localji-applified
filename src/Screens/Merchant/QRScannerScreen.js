@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
+  Alert,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -91,15 +92,27 @@ const QRScannerScreen = props => {
       });
       return;
     }
-    const res = await ConfirmCouponRedemption(
-      qr_validation_result.qr_token,
-      amt,
-      props,
+    Alert.alert(
+      'Confirm Coupon Redemption',
+      `Redeem ${qr_validation_result.coupon_code} for bill ${formatCurrency(amt)} (Discount: ${formatCurrency(estimatedDiscount)})? This action cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Confirm Redeem',
+          onPress: async () => {
+            const res = await ConfirmCouponRedemption(
+              qr_validation_result.qr_token,
+              amt,
+              props,
+            );
+            if (res) {
+              setManualToken('');
+              setPurchaseAmount('');
+            }
+          },
+        },
+      ],
     );
-    if (res) {
-      setManualToken('');
-      setPurchaseAmount('');
-    }
   };
 
   const billAmt = Number(purchaseAmount);
@@ -164,10 +177,9 @@ const QRScannerScreen = props => {
             <Text style={styles.orText}>OR ENTER QR TOKEN / COUPON CODE</Text>
 
             <CustomInput
-              label="QR Token (lj_...) or Coupon Code (LJ-...)"
+              label="QR Token or Coupon Code"
               value={manualToken}
               onChangeText={setManualToken}
-              placeholder="e.g. LJ-1-A8F2C1 or lj_..."
               autoCapitalize="none"
             />
             <CustomButton
@@ -212,7 +224,6 @@ const QRScannerScreen = props => {
               label="Step 2: Customer Bill Amount (₹)"
               value={purchaseAmount}
               onChangeText={setPurchaseAmount}
-              placeholder="e.g. 500"
               keyboardType="numeric"
               style={styles.amtInput}
             />
@@ -258,7 +269,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   scroll: { padding: 16, paddingBottom: 100 },
   cameraWrap: {
-    borderRadius: 16,
+    borderRadius: 10,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.gold,
@@ -268,7 +279,7 @@ const styles = StyleSheet.create({
   closeCamBtn: { margin: 12 },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 18,
     borderWidth: 1,
     borderColor: colors.border,
@@ -297,14 +308,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(231, 76, 60, 0.16)',
     borderColor: colors.danger,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 10,
     padding: 14,
     marginTop: 14,
   },
   errorText: { flex: 1, color: colors.danger, fontWeight: '700', fontSize: 13 },
   resultCard: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 16,
     marginTop: 16,
     borderWidth: 1.5,

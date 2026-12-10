@@ -36,16 +36,17 @@ router.get('/offers/home', optionalAuth, (req, res) => {
   const db = getDb();
 
   let allOffers = db.prepare(`${baseOfferQuery()} ORDER BY o.created_at DESC`).all();
-  if (city) {
-    const cityMatches = allOffers.filter(
-      o => String(o.city).toLowerCase() === String(city).toLowerCase(),
+  const hasExplicitCity = city && String(city).trim() !== '' && city !== 'Nearby (GPS)';
+  if (hasExplicitCity) {
+    allOffers = allOffers.filter(
+      o => String(o.city).toLowerCase() === String(city).trim().toLowerCase(),
     );
-    if (cityMatches.length > 0) {
-      allOffers = cityMatches;
-    }
   }
 
-  const enriched = allOffers.map(row => enrichOffer(row, lat, lng));
+  let enriched = allOffers.map(row => enrichOffer(row, lat, lng));
+  if (!hasExplicitCity && lat && lng) {
+    enriched = enriched.filter(o => o.distance_km === null || o.distance_km <= 50);
+  }
 
   const featured = enriched.filter(o => o.is_featured === 1).slice(0, 10);
   const nearby = [...enriched]
@@ -68,7 +69,7 @@ router.get('/offers/home', optionalAuth, (req, res) => {
     }
   }
 
-  const popular_merchants = db
+  let popular_merchants = db
     .prepare(
       `SELECT m.id, m.business_name, m.address, m.city, m.latitude, m.longitude, m.followers_count, m.images_json,
               c.name AS category_name,
@@ -76,14 +77,24 @@ router.get('/offers/home', optionalAuth, (req, res) => {
        FROM merchants m
        LEFT JOIN categories c ON c.id = m.category_id
        WHERE m.status = 'approved'
-       ORDER BY m.followers_count DESC, m.id DESC
-       LIMIT 10`,
+       ORDER BY m.followers_count DESC, m.id DESC`,
     )
     .all()
     .map(m => ({
       ...m,
       distance_km: lat && lng ? haversineDistanceKm(lat, lng, m.latitude, m.longitude) : null,
     }));
+
+  if (hasExplicitCity) {
+    popular_merchants = popular_merchants.filter(
+      m => String(m.city).toLowerCase() === String(city).trim().toLowerCase(),
+    );
+  } else if (lat && lng) {
+    popular_merchants = popular_merchants.filter(
+      m => m.distance_km === null || m.distance_km <= 50,
+    );
+  }
+  popular_merchants = popular_merchants.slice(0, 10);
 
   const brand_offers = db
     .prepare("SELECT * FROM brand_offers WHERE status = 'active' ORDER BY id DESC LIMIT 10")
@@ -208,6 +219,51 @@ router.get('/offers/:id', optionalAuth, (req, res) => {
       is_favorite,
       user_claimed_count,
     },
+  });
+});
+
+router.get('/merchants', optionalAuth, (req, res) => {
+  const { q = '', city, lat, lng } = req.query;
+  const db = getDb();
+  let rows = db
+    .prepare(
+      `SELECT m.*, c.name AS category_name,
+              (SELECT COUNT(*) FROM coupon_campaigns cc WHERE cc.merchant_id = m.id AND cc.status = 'active' AND cc.valid_until >= datetime('now')) AS active_campaigns_count
+       FROM merchants m
+       LEFT JOIN categories c ON c.id = m.category_id
+       WHERE m.status = 'approved'
+       ORDER BY m.followers_count DESC, m.id DESC`,
+    )
+    .all();
+
+  if (q) {
+    const query = String(q).toLowerCase();
+    rows = rows.filter(
+      m =>
+        m.business_name.toLowerCase().includes(query) ||
+        (m.category_name || '').toLowerCase().includes(query) ||
+        (m.city || '').toLowerCase().includes(query),
+    );
+  }
+  const hasExplicitCity = city && String(city).trim() !== '' && city !== 'Nearby (GPS)';
+  if (hasExplicitCity) {
+    rows = rows.filter(
+      m => String(m.city).toLowerCase() === String(city).trim().toLowerCase(),
+    );
+  }
+
+  let enriched = rows.map(m => ({
+    ...m,
+    distance_km: lat && lng ? haversineDistanceKm(lat, lng, m.latitude, m.longitude) : null,
+  }));
+  if (!hasExplicitCity && lat && lng) {
+    enriched = enriched.filter(m => m.distance_km === null || m.distance_km <= 50);
+  }
+
+  return res.json({
+    success: 1,
+    status: 'success',
+    data: enriched,
   });
 });
 

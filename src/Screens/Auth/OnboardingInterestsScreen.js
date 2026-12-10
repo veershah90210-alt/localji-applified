@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 24,
+    borderRadius: 10,
     paddingHorizontal: 16,
     paddingVertical: 11,
   },

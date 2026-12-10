@@ -22,13 +22,23 @@ import { ACCEPT_HEADER, get_version_url } from './src/Utils/baseUrl';
 
 // Context Providers
 import { Loginprovider } from './src/context/login_context';
-import { Basicprovider } from './src/context/basic_context';
+import { Basicprovider, useBasicContext } from './src/context/basic_context';
 import { Offerprovider } from './src/context/offer_context';
 import { Couponprovider } from './src/context/coupon_context';
 import { Merchantprovider } from './src/context/merchant_context';
 import { Adminprovider } from './src/context/admin_context';
 
 const { width } = Dimensions.get('window');
+
+const ThemedAppShell = ({ children }) => {
+  const { theme } = useBasicContext();
+  const bg = theme?.themecolor || colors.themecolor;
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor: bg }]} edges={['top', 'bottom']}>
+      {children}
+    </SafeAreaView>
+  );
+};
 
 function App() {
   const [isConnected, setIsConnected] = useState(true);
@@ -78,7 +88,7 @@ function App() {
               <Couponprovider>
                 <Merchantprovider>
                   <Adminprovider>
-                    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+                    <ThemedAppShell>
                       <Navigation />
 
                       {/* Offline Modal */}
@@ -124,7 +134,7 @@ function App() {
                           </View>
                         </View>
                       </Modal>
-                    </SafeAreaView>
+                    </ThemedAppShell>
                   </Adminprovider>
                 </Merchantprovider>
               </Couponprovider>
@@ -150,7 +160,7 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '80%',
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 22,
     alignItems: 'center',
     borderWidth: 1,
@@ -162,7 +172,7 @@ const styles = StyleSheet.create({
   updateCard: {
     width: width * 0.88,
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.border,
@@ -176,7 +186,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.themecolor1,
     paddingVertical: 12,
     paddingHorizontal: 30,
-    borderRadius: 25,
+    borderRadius: 10,
   },
   updateBtnText: { color: colors.white, fontWeight: '700', fontSize: 15 },
 });

@@ -25,7 +25,7 @@ export default ReviewCard;
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 12,
+    borderRadius: 10,
     padding: 12,
     marginTop: 10,
     borderWidth: 1,

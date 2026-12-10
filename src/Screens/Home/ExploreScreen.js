@@ -18,6 +18,7 @@ import { useOfferContext } from '../../context/offer_context';
 import CustomHeader from '../../Component/CustomHeader';
 import OfferCard from '../../Component/OfferCard';
 import BrandOfferCard from '../../Component/BrandOfferCard';
+import MerchantCard from '../../Component/MerchantCard';
 import Loader from '../../Component/Loader';
 import EmptyState from '../../Component/EmptyState';
 import colors from '../../Utils/colors';
@@ -34,6 +35,9 @@ const ExploreScreen = props => {
     search_loading,
     FetchBrandOffers,
     brand_offers_array,
+    FetchMerchantsList,
+    merchants_list_array,
+    merchants_list_loading,
   } = useOfferContext();
 
   const [query, setQuery] = useState('');
@@ -54,24 +58,36 @@ const ExploreScreen = props => {
     }
   }, [props?.route?.params?.categoryId, props?.route?.params?.sort]);
 
+  const activeCity =
+    selected_location?.mode !== 'gps' ? selected_location?.city : undefined;
+
   const runSearch = useCallback(async () => {
     await SearchOffers(
       {
         q: query.trim(),
         category_id: selectedCategory || undefined,
+        city: activeCity,
         sort: sortBy,
         min_discount: minDiscount || undefined,
+        max_distance_km: selected_location?.mode === 'gps' ? 50 : undefined,
         lat: selected_location?.latitude,
         lng: selected_location?.longitude,
       },
       props,
     );
-  }, [query, selectedCategory, sortBy, minDiscount, selected_location]);
+  }, [query, selectedCategory, activeCity, sortBy, minDiscount, selected_location]);
 
   useFocusEffect(
     useCallback(() => {
       if (tabMode === 'local') {
         runSearch();
+      } else if (tabMode === 'merchants') {
+        FetchMerchantsList({
+          q: query.trim(),
+          city: activeCity,
+          lat: selected_location?.latitude,
+          lng: selected_location?.longitude,
+        });
       } else {
         FetchBrandOffers();
       }
@@ -82,6 +98,13 @@ const ExploreScreen = props => {
     setRefreshing(true);
     if (tabMode === 'local') {
       await runSearch();
+    } else if (tabMode === 'merchants') {
+      await FetchMerchantsList({
+        q: query.trim(),
+        city: activeCity,
+        lat: selected_location?.latitude,
+        lng: selected_location?.longitude,
+      });
     } else {
       await FetchBrandOffers();
     }
@@ -93,20 +116,27 @@ const ExploreScreen = props => {
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader title="Explore Deals" subtitle="DISCOVER & FILTER" />
 
-      {/* Local vs Brand Offers Switch */}
+      {/* Offers vs Merchants vs Brand Offers Switch */}
       <View style={[styles.tabRow, { backgroundColor: t.surface, borderColor: t.border }]}>
         <TouchableOpacity
-          style={[styles.tabPill, tabMode === 'local' && styles.tabPillActive]}
+          style={[styles.tabPill, tabMode === 'local' && { backgroundColor: t.gold }]}
           onPress={() => setTabMode('local')}>
-          <Text style={[styles.tabText, tabMode === 'local' && styles.tabTextActive]}>
-            Localji Merchants
+          <Text style={[styles.tabText, { color: tabMode === 'local' ? t.white : t.textMuted }]}>
+            Offers
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.tabPill, tabMode === 'brands' && styles.tabPillActive]}
+          style={[styles.tabPill, tabMode === 'merchants' && { backgroundColor: t.gold }]}
+          onPress={() => setTabMode('merchants')}>
+          <Text style={[styles.tabText, { color: tabMode === 'merchants' ? t.white : t.textMuted }]}>
+            Merchants
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tabPill, tabMode === 'brands' && { backgroundColor: t.gold }]}
           onPress={() => setTabMode('brands')}>
-          <Text style={[styles.tabText, tabMode === 'brands' && styles.tabTextActive]}>
-            Brand Offers
+          <Text style={[styles.tabText, { color: tabMode === 'brands' ? t.white : t.textMuted }]}>
+            Brands
           </Text>
         </TouchableOpacity>
       </View>
@@ -208,7 +238,40 @@ const ExploreScreen = props => {
 
           {search_loading && !refreshing ? (
             <Loader />
-          ) : (
+          ) : tabMode === 'merchants' ? (
+        merchants_list_loading && !refreshing ? (
+          <Loader />
+        ) : (
+          <FlatList
+            data={merchants_list_array}
+            keyExtractor={item => `m-${item.id}`}
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={[t.gold]}
+                tintColor={t.gold}
+              />
+            }
+            ListEmptyComponent={
+              <EmptyState
+                icon="storefront-outline"
+                title="No Merchants Found"
+                subtitle="Approved local merchants will appear here."
+              />
+            }
+            renderItem={({ item }) => (
+              <MerchantCard
+                item={item}
+                onPress={m =>
+                  props.navigation.navigate('MerchantProfileScreen', { merchantId: m.id })
+                }
+              />
+            )}
+          />
+        )
+      ) : (
             <FlatList
               data={search_results}
               keyExtractor={item => String(item.id)}
@@ -242,6 +305,39 @@ const ExploreScreen = props => {
             />
           )}
         </>
+      ) : tabMode === 'merchants' ? (
+        merchants_list_loading && !refreshing ? (
+          <Loader />
+        ) : (
+          <FlatList
+            data={merchants_list_array}
+            keyExtractor={item => `m-${item.id}`}
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={[t.gold]}
+                tintColor={t.gold}
+              />
+            }
+            ListEmptyComponent={
+              <EmptyState
+                icon="storefront-outline"
+                title="No Merchants Found"
+                subtitle="Approved local merchants will appear here."
+              />
+            }
+            renderItem={({ item }) => (
+              <MerchantCard
+                item={item}
+                onPress={m =>
+                  props.navigation.navigate('MerchantProfileScreen', { merchantId: m.id })
+                }
+              />
+            )}
+          />
+        )
       ) : (
         <FlatList
           data={brand_offers_array}
@@ -285,7 +381,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 10,
     backgroundColor: colors.surface,
-    borderRadius: 24,
+    borderRadius: 10,
     padding: 4,
     borderWidth: 1,
     borderColor: colors.border,
@@ -293,7 +389,7 @@ const styles = StyleSheet.create({
   tabPill: {
     flex: 1,
     paddingVertical: 9,
-    borderRadius: 20,
+    borderRadius: 10,
     alignItems: 'center',
   },
   tabPillActive: {
@@ -313,7 +409,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     marginHorizontal: 16,
     marginTop: 12,
-    borderRadius: 24,
+    borderRadius: 10,
     paddingHorizontal: 14,
     height: 46,
     borderWidth: 1,
@@ -334,7 +430,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 18,
+    borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },

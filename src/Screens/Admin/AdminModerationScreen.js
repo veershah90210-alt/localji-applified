@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
+  Alert,
   FlatList,
   TouchableOpacity,
   RefreshControl,
@@ -92,12 +93,31 @@ const AdminModerationScreen = props => {
           renderItem={({ item }) => (
             <ReportCard
               item={item}
-              onAction={(report, action) =>
-                ModerateOffer(
-                  { report_id: report.id, offer_id: report.offer_id, action },
-                  props,
-                )
-              }
+              onAction={(report, action) => {
+                if (action === 'remove_offer') {
+                  Alert.alert(
+                    'Remove Offer',
+                    'Are you sure you want to permanently remove this offer and its active campaigns?',
+                    [
+                      { text: 'Cancel', style: 'cancel' },
+                      {
+                        text: 'Remove',
+                        style: 'destructive',
+                        onPress: () =>
+                          ModerateOffer(
+                            { report_id: report.id, offer_id: report.offer_id, action },
+                            props,
+                          ),
+                      },
+                    ],
+                  );
+                } else {
+                  ModerateOffer(
+                    { report_id: report.id, offer_id: report.offer_id, action },
+                    props,
+                  );
+                }
+              }}
             />
           )}
         />
@@ -115,7 +135,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     marginHorizontal: 16,
     marginTop: 12,
-    borderRadius: 14,
+    borderRadius: 10,
     padding: 14,
     borderWidth: 1,
     borderColor: colors.border,
@@ -126,6 +146,6 @@ const styles = StyleSheet.create({
   meta: { color: colors.textSecondary, fontSize: 12, marginTop: 2 },
   details: { color: colors.textMuted, fontSize: 12, marginTop: 6 },
   btnRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  btn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
+  btn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
   btnText: { color: colors.white, fontSize: 12, fontWeight: '700' },
 });
