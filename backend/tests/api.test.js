@@ -418,6 +418,30 @@ describe('Admin Brand Offers & Moderation', () => {
 
     const row = db.prepare('SELECT id FROM users WHERE id = ?').get(userId);
     expect(row).toBeUndefined();
+
+    // Can re-register with the same email after deletion
+    const reReg = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        name: 'Re-registered User',
+        email: 'deleteme@localji.in',
+        phone: '9666666661',
+        password: 'Password@123',
+      });
+    expect(reReg.status).toBe(201);
+    expect(reReg.body.data.user.email).toBe('deleteme@localji.in');
+
+    // Also allow re-registering if an existing user row was soft-deactivated (is_active = 0)
+    db.prepare('UPDATE users SET is_active = 0 WHERE id = ?').run(reReg.body.data.user.id);
+    const reRegInactive = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        name: 'Re-registered Again',
+        email: 'deleteme@localji.in',
+        phone: '9666666661',
+        password: 'Password@123',
+      });
+    expect(reRegInactive.status).toBe(201);
   });
 
   test('Cities endpoint returns Indian cities and merchants/offers strictly filter by city', async () => {
@@ -434,5 +458,22 @@ describe('Admin Brand Offers & Moderation', () => {
     expect(blrMerchants.status).toBe(200);
     expect(blrMerchants.body.data.length).toBeGreaterThan(0);
     expect(blrMerchants.body.data.every(m => m.city === 'Bengaluru')).toBe(true);
+  });
+
+  test('GPS location resolve pinpoints nearest Indian city accurately', async () => {
+    const blrResolve = await request(app).get('/api/v1/location/resolve?lat=12.9352&lng=77.6245');
+    expect(blrResolve.status).toBe(200);
+    expect(blrResolve.body.data.matched).toBe(true);
+    expect(blrResolve.body.data.city).toBe('Bengaluru');
+
+    const mumResolve = await request(app).get('/api/v1/location/resolve?lat=19.0896&lng=72.8656');
+    expect(mumResolve.status).toBe(200);
+    expect(mumResolve.body.data.matched).toBe(true);
+    expect(mumResolve.body.data.city).toBe('Mumbai');
+
+    const outOfBounds = await request(app).get('/api/v1/location/resolve?lat=37.422&lng=-122.084');
+    expect(outOfBounds.status).toBe(200);
+    expect(outOfBounds.body.data.matched).toBe(false);
+    expect(outOfBounds.body.data.city).toBe('Nearby (GPS)');
   });
 });

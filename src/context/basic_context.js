@@ -1,13 +1,18 @@
-import React, { useContext, useEffect, useReducer } from 'react';
+import React, { useContext, useEffect, useReducer, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Geolocation from '@react-native-community/geolocation';
 import axios from 'axios';
+import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import basic_reducer from '../reducer/basic_reducer';
 import { getThemeColors } from '../Utils/colors';
+import { requestLocationPermission } from '../Utils/permissions';
+import { findNearestCity } from '../Utils/location';
 import { useLoginContext } from './login_context';
 import {
   ACCEPT_HEADER,
   get_categories_url,
   get_cities_url,
+  resolve_location_url,
   get_notifications_url,
   mark_notification_read_url,
 } from '../Utils/baseUrl';
@@ -46,6 +51,7 @@ const initialState = {
 
 export const Basicprovider = ({ children }) => {
   const [state, dispatch] = useReducer(basic_reducer, initialState);
+  const [gpsLoading, setGpsLoading] = useState(false);
   const { setLogout } = useLoginContext();
 
   useEffect(() => {
@@ -53,6 +59,17 @@ export const Basicprovider = ({ children }) => {
       .then(saved => {
         if (saved === 'light' || saved === 'dark') {
           dispatch({ type: SET_THEME_MODE, payload: saved });
+        }
+      })
+      .catch(() => {});
+
+    AsyncStorage.getItem('selected_location')
+      .then(raw => {
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.city) {
+            dispatch({ type: SET_SELECTED_LOCATION, payload: parsed });
+          }
         }
       })
       .catch(() => {});
@@ -81,11 +98,12 @@ export const Basicprovider = ({ children }) => {
     }
   };
 
-  const FetchCities = async () => {
+  const FetchCities = async (query = '') => {
     dispatch({ type: GET_CITIES_BEGIN });
     try {
       const res = await axios.get(get_cities_url, {
         headers: { Accept: ACCEPT_HEADER },
+        params: query ? { q: query } : {},
       });
       if (res.data?.success === 1 || res.data?.status === 'success') {
         dispatch({ type: GET_CITIES_SUCCESS, payload: res.data.data });
@@ -100,6 +118,108 @@ export const Basicprovider = ({ children }) => {
 
   const SetLocation = locationObj => {
     dispatch({ type: SET_SELECTED_LOCATION, payload: locationObj });
+    AsyncStorage.setItem('selected_location', JSON.stringify(locationObj)).catch(() => {});
+  };
+
+  const getPositionPromise = highAccuracy =>
+    new Promise((resolve, reject) => {
+      Geolocation.getCurrentPosition(
+        pos => resolve(pos),
+        err => reject(err),
+        {
+          enableHighAccuracy: highAccuracy,
+          timeout: highAccuracy ? 10000 : 8000,
+          maximumAge: 30000,
+        },
+      );
+    });
+
+  const DetectAndPinpointCity = async (showFeedback = true) => {
+    const granted = await requestLocationPermission();
+    if (!granted) {
+      if (showFeedback) {
+        Toast.show({
+          type: ALERT_TYPE.WARNING,
+          title: 'Location Denied',
+          textBody: 'Please select your city manually from the dropdown.',
+        });
+      }
+      return null;
+    }
+
+    setGpsLoading(true);
+    try {
+      let pos;
+      try {
+        pos = await getPositionPromise(true);
+      } catch (_highAccErr) {
+        pos = await getPositionPromise(false);
+      }
+
+      const { latitude, longitude } = pos.coords;
+      let resolved = null;
+
+      try {
+        const res = await axios.get(resolve_location_url, {
+          headers: { Accept: ACCEPT_HEADER },
+          params: { lat: latitude, lng: longitude },
+        });
+        if (res.data?.success === 1) {
+          resolved = res.data.data;
+        }
+      } catch (_apiErr) {
+        const localMatch = findNearestCity(latitude, longitude, state.cities_array);
+        if (localMatch) {
+          resolved = {
+            matched: localMatch.matched,
+            city: localMatch.matched ? localMatch.name : 'Nearby (GPS)',
+            state: localMatch.matched ? localMatch.state : '',
+            distance_km: localMatch.distance_km,
+            latitude,
+            longitude,
+          };
+        }
+      }
+
+      const nextLocation = {
+        city: resolved?.city || 'Nearby (GPS)',
+        state: resolved?.state || '',
+        latitude,
+        longitude,
+        mode: 'gps',
+        matched: Boolean(resolved?.matched),
+      };
+
+      SetLocation(nextLocation);
+      setGpsLoading(false);
+
+      if (showFeedback) {
+        if (nextLocation.matched) {
+          Toast.show({
+            type: ALERT_TYPE.SUCCESS,
+            title: 'City Pinpointed',
+            textBody: `Detected your location in ${nextLocation.city}`,
+          });
+        } else {
+          Toast.show({
+            type: ALERT_TYPE.WARNING,
+            title: 'Outside Indian City Bounds',
+            textBody: 'GPS coordinates are outside mapped Indian cities. You can pick a city manually.',
+          });
+        }
+      }
+      return nextLocation;
+    } catch (_err) {
+      setGpsLoading(false);
+      if (showFeedback) {
+        Toast.show({
+          type: ALERT_TYPE.WARNING,
+          title: 'GPS Unavailable',
+          textBody: 'Unable to read GPS signal. Please select your city manually.',
+        });
+      }
+      return null;
+    }
   };
 
   const FetchNotifications = async props => {
@@ -159,8 +279,10 @@ export const Basicprovider = ({ children }) => {
     <BasicContext.Provider
       value={{
         ...state,
+        gps_loading: gpsLoading,
         theme: getThemeColors(state.theme_mode),
         ToggleThemeMode,
+        DetectAndPinpointCity,
         FetchCategories,
         FetchCities,
         SetLocation,

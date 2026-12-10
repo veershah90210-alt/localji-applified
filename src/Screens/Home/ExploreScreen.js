@@ -59,7 +59,9 @@ const ExploreScreen = props => {
   }, [props?.route?.params?.categoryId, props?.route?.params?.sort]);
 
   const activeCity =
-    selected_location?.mode !== 'gps' ? selected_location?.city : undefined;
+    selected_location?.city && selected_location.city !== 'Nearby (GPS)'
+      ? selected_location.city
+      : undefined;
 
   const runSearch = useCallback(async () => {
     await SearchOffers(

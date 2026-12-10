@@ -34,7 +34,8 @@ router.post('/coupons/claim', authenticate, (req, res) => {
           `SELECT cc.*, m.status AS merchant_status, m.business_name
            FROM coupon_campaigns cc
            JOIN merchants m ON m.id = cc.merchant_id
-           WHERE cc.id = ?`,
+           JOIN users u ON u.id = m.owner_user_id
+           WHERE cc.id = ? AND u.is_active = 1`,
         )
         .get(campaign_id);
 

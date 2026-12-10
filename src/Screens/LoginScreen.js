@@ -46,6 +46,8 @@ const LoginScreen = props => {
     LoginUser({ email: email.trim().toLowerCase(), password }, props);
   };
 
+  const isDark = t.mode !== 'light';
+
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
@@ -54,18 +56,45 @@ const LoginScreen = props => {
         style={styles.flex}>
         <ScrollView
           contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled">
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
-            <View style={styles.badge}>
-              <Ionicons name="pricetags" size={32} color={colors.themecolor} />
+            <View
+              style={[
+                styles.badgeOuter,
+                { backgroundColor: t.goldFaint, borderColor: t.goldMuted },
+              ]}>
+              <View style={[styles.badge, { backgroundColor: t.gold }]}>
+                <Ionicons
+                  name="pricetags"
+                  size={30}
+                  color={isDark ? t.themecolor : '#FFFFFF'}
+                />
+              </View>
             </View>
-            <Text style={styles.title}>LOCALJI</Text>
-            <Text style={styles.subtitle}>Sign in to discover nearby deals</Text>
+            <Text style={[styles.title, { color: t.textWhite }]}>LOCALJI</Text>
+            <Text style={[styles.subtitle, { color: t.gold }]}>
+              Discover hyperlocal deals &amp; rewards
+            </Text>
           </View>
 
-          <View style={styles.card}>
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: t.surface,
+                borderColor: t.border,
+              },
+              !isDark && styles.cardLightShadow,
+            ]}>
+            <Text style={[styles.cardTitle, { color: t.textWhite }]}>Welcome back</Text>
+            <Text style={[styles.cardSubtitle, { color: t.textMuted }]}>
+              Sign in with your email and password to continue
+            </Text>
+
             <CustomInput
               label="Email Address"
+              placeholder="you@example.com"
               value={email}
               onChangeText={setEmail}
               icon="mail-outline"
@@ -75,6 +104,7 @@ const LoginScreen = props => {
 
             <CustomInput
               label="Password"
+              placeholder="Enter your password"
               value={password}
               onChangeText={setPassword}
               icon="lock-closed-outline"
@@ -92,10 +122,11 @@ const LoginScreen = props => {
           </View>
 
           <View style={styles.footer}>
-            <Text style={styles.footerText}>New to Localji?</Text>
+            <Text style={[styles.footerText, { color: t.textMuted }]}>New to Localji?</Text>
             <TouchableOpacity
+              activeOpacity={0.7}
               onPress={() => props.navigation.navigate('RegisterScreen')}>
-              <Text style={styles.linkText}> Create an Account</Text>
+              <Text style={[styles.linkText, { color: t.gold }]}> Create an Account</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -112,54 +143,72 @@ const styles = StyleSheet.create({
   scroll: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 30,
+    paddingHorizontal: 22,
+    paddingVertical: 32,
   },
   header: {
     alignItems: 'center',
     marginBottom: 28,
   },
+  badgeOuter: {
+    padding: 8,
+    borderRadius: 22,
+    borderWidth: 1,
+    marginBottom: 16,
+  },
   badge: {
-    width: 68,
-    height: 68,
-    borderRadius: 10,
-    backgroundColor: colors.gold,
+    width: 64,
+    height: 64,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 14,
   },
   title: {
-    color: colors.white,
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '900',
-    letterSpacing: 4,
+    letterSpacing: 5,
   },
   subtitle: {
-    color: colors.gold,
     fontSize: 13,
+    fontWeight: '600',
     marginTop: 6,
+    letterSpacing: 0.3,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    padding: 20,
+    borderRadius: 16,
+    padding: 22,
     borderWidth: 1,
-    borderColor: colors.border,
+  },
+  cardLightShadow: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  cardTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    marginBottom: 4,
+  },
+  cardSubtitle: {
+    fontSize: 13,
+    marginBottom: 20,
+    lineHeight: 18,
   },
   loginBtn: {
-    marginTop: 8,
+    marginTop: 6,
   },
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 22,
+    alignItems: 'center',
+    marginTop: 24,
   },
   footerText: {
-    color: colors.textMuted,
     fontSize: 14,
   },
   linkText: {
-    color: colors.gold,
     fontSize: 14,
     fontWeight: '700',
   },

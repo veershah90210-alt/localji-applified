@@ -49,6 +49,20 @@ function getUserPayload(db, userId) {
   return { ...user, interests, merchant };
 }
 
+function permanentlyDeleteUser(tx, userId) {
+  const ownedMerchant = tx
+    .prepare('SELECT id FROM merchants WHERE owner_user_id = ?')
+    .get(userId);
+  if (ownedMerchant) {
+    tx.prepare('DELETE FROM redemptions WHERE merchant_id = ?').run(ownedMerchant.id);
+  }
+  tx.prepare('DELETE FROM redemptions WHERE user_id = ? OR staff_user_id = ?').run(
+    userId,
+    userId,
+  );
+  tx.prepare('DELETE FROM users WHERE id = ?').run(userId);
+}
+
 router.post('/register', (req, res) => {
   const { name, email, phone, password, role = 'customer', city = 'Bengaluru' } = req.body || {};
   if (!name || !email || !phone || !password) {
@@ -62,8 +76,10 @@ router.post('/register', (req, res) => {
   const normalizedEmail = String(email).trim().toLowerCase();
   const db = getDb();
 
-  const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(normalizedEmail);
-  if (existing) {
+  const existing = db
+    .prepare('SELECT id, is_active FROM users WHERE email = ?')
+    .get(normalizedEmail);
+  if (existing && existing.is_active) {
     return res.status(409).json({
       success: 0,
       status: 'error',
@@ -72,13 +88,25 @@ router.post('/register', (req, res) => {
   }
 
   const passwordHash = bcrypt.hashSync(String(password), 10);
-  const info = db
-    .prepare(
-      'INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, ?, ?)',
-    )
-    .run(String(name).trim(), normalizedEmail, String(phone).trim(), passwordHash, normalizedRole, city);
+  const userId = withTransaction(tx => {
+    if (existing && !existing.is_active) {
+      permanentlyDeleteUser(tx, existing.id);
+    }
+    const info = tx
+      .prepare(
+        'INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run(
+        String(name).trim(),
+        normalizedEmail,
+        String(phone).trim(),
+        passwordHash,
+        normalizedRole,
+        city,
+      );
+    return Number(info.lastInsertRowid);
+  }, db);
 
-  const userId = Number(info.lastInsertRowid);
   const user = getUserPayload(db, userId);
   const tokens = issueTokens(db, user);
   recordAuditLog(db, userId, 'USER_REGISTER', 'user', userId, { role: normalizedRole });
@@ -240,17 +268,7 @@ router.post('/delete-account', authenticate, (req, res) => {
   const db = getDb();
   const userId = req.user.id;
   withTransaction(tx => {
-    const ownedMerchant = tx
-      .prepare('SELECT id FROM merchants WHERE owner_user_id = ?')
-      .get(userId);
-    if (ownedMerchant) {
-      tx.prepare('DELETE FROM redemptions WHERE merchant_id = ?').run(ownedMerchant.id);
-    }
-    tx.prepare('DELETE FROM redemptions WHERE user_id = ? OR staff_user_id = ?').run(
-      userId,
-      userId,
-    );
-    tx.prepare('DELETE FROM users WHERE id = ?').run(userId);
+    permanentlyDeleteUser(tx, userId);
     recordAuditLog(tx, null, 'USER_DELETED', 'user', userId);
   }, db);
 

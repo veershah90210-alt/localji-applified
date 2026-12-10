@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -15,8 +15,6 @@ import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useFocusEffect } from '@react-navigation/native';
-import Geolocation from '@react-native-community/geolocation';
-import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useLoginContext } from '../../context/login_context';
 import { useBasicContext } from '../../context/basic_context';
 import { useOfferContext } from '../../context/offer_context';
@@ -26,7 +24,6 @@ import MerchantCard from '../../Component/MerchantCard';
 import Loader from '../../Component/Loader';
 import EmptyState from '../../Component/EmptyState';
 import colors from '../../Utils/colors';
-import { requestLocationPermission } from '../../Utils/permissions';
 import { getCategoryImageUri } from '../../Utils/media';
 import { typography, spacing } from '../../Utils/typography';
 
@@ -36,16 +33,36 @@ const HomeScreen = props => {
     categories_array,
     cities_array,
     selected_location,
+    gps_loading,
     theme,
     FetchCategories,
     FetchCities,
     SetLocation,
+    DetectAndPinpointCity,
   } = useBasicContext();
   const t = theme || colors;
   const { FetchHomeFeed, home_feed, home_loading } = useOfferContext();
 
   const [refreshing, setRefreshing] = useState(false);
   const [locationModal, setLocationModal] = useState(false);
+  const didAutoDetectRef = useRef(false);
+  const citySearchTimerRef = useRef(null);
+
+  const handleCitySearch = text => {
+    if (citySearchTimerRef.current) {
+      clearTimeout(citySearchTimerRef.current);
+    }
+    citySearchTimerRef.current = setTimeout(() => {
+      FetchCities(String(text || '').trim());
+    }, 350);
+  };
+
+  useEffect(() => {
+    if (!didAutoDetectRef.current && selected_location?.mode !== 'manual') {
+      didAutoDetectRef.current = true;
+      DetectAndPinpointCity(false);
+    }
+  }, []);
 
   const loadData = useCallback(async () => {
     await Promise.all([
@@ -75,39 +92,10 @@ const HomeScreen = props => {
   };
 
   const handleUseCurrentLocation = async () => {
-    const granted = await requestLocationPermission();
-    if (!granted) {
-      Toast.show({
-        type: ALERT_TYPE.WARNING,
-        title: 'Location Denied',
-        textBody: 'Please select your city manually from the list.',
-      });
-      return;
+    const loc = await DetectAndPinpointCity(true);
+    if (loc) {
+      setLocationModal(false);
     }
-    Geolocation.getCurrentPosition(
-      pos => {
-        SetLocation({
-          city: 'Nearby (GPS)',
-          latitude: pos.coords.latitude,
-          longitude: pos.coords.longitude,
-          mode: 'gps',
-        });
-        setLocationModal(false);
-        Toast.show({
-          type: ALERT_TYPE.SUCCESS,
-          title: 'Location Updated',
-          textBody: 'Showing deals near your current location',
-        });
-      },
-      () => {
-        Toast.show({
-          type: ALERT_TYPE.WARNING,
-          title: 'GPS Unavailable',
-          textBody: 'Please select a city manually.',
-        });
-      },
-      { enableHighAccuracy: false, timeout: 8000 },
-    );
   };
 
   const handleSelectCity = cityObj => {
@@ -368,10 +356,11 @@ const HomeScreen = props => {
 
             <TouchableOpacity
               style={[styles.gpsBtn, { backgroundColor: t.gold }]}
+              disabled={gps_loading}
               onPress={handleUseCurrentLocation}>
               <Ionicons name="navigate" size={18} color="#FFFFFF" />
               <Text style={[styles.gpsBtnText, { color: '#FFFFFF' }]}>
-                Use Current GPS Location
+                {gps_loading ? 'Pinpointing Your City...' : 'Use Current GPS Location'}
               </Text>
             </TouchableOpacity>
 
@@ -388,9 +377,10 @@ const HomeScreen = props => {
               itemTextStyle={{ color: t.textWhite, fontSize: 14 }}
               activeColor={t.goldFaint}
               search
-              searchPlaceholder="Search Indian city..."
+              searchPlaceholder="Type any Indian city..."
+              onChangeText={handleCitySearch}
               data={(cities_array || []).map(c => ({
-                label: `${c.name}, ${c.state}`,
+                label: `${c.name}${c.state && c.state !== 'India' ? `, ${c.state}` : ''}`,
                 value: c.name,
                 cityObj: c,
               }))}

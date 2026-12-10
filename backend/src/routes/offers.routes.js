@@ -25,9 +25,10 @@ function baseOfferQuery() {
       cc.total_limit, cc.issued_count, cc.per_user_limit, cc.valid_from, cc.valid_until, cc.status AS campaign_status
     FROM offers o
     JOIN merchants m ON m.id = o.merchant_id
+    JOIN users u ON u.id = m.owner_user_id
     LEFT JOIN categories c ON c.id = o.category_id
     LEFT JOIN coupon_campaigns cc ON cc.offer_id = o.id AND cc.status = 'active' AND cc.valid_until >= datetime('now')
-    WHERE o.status = 'active' AND m.status = 'approved'
+    WHERE o.status = 'active' AND m.status = 'approved' AND u.is_active = 1
   `;
 }
 
@@ -75,8 +76,9 @@ router.get('/offers/home', optionalAuth, (req, res) => {
               c.name AS category_name,
               (SELECT COUNT(*) FROM coupon_campaigns cc WHERE cc.merchant_id = m.id AND cc.status = 'active') AS active_campaigns_count
        FROM merchants m
+       JOIN users u ON u.id = m.owner_user_id
        LEFT JOIN categories c ON c.id = m.category_id
-       WHERE m.status = 'approved'
+       WHERE m.status = 'approved' AND u.is_active = 1
        ORDER BY m.followers_count DESC, m.id DESC`,
     )
     .all()
@@ -179,9 +181,10 @@ router.get('/offers/:id', optionalAuth, (req, res) => {
         cc.total_limit, cc.issued_count, cc.per_user_limit, cc.valid_from, cc.valid_until, cc.status AS campaign_status
        FROM offers o
        JOIN merchants m ON m.id = o.merchant_id
+       JOIN users u ON u.id = m.owner_user_id
        LEFT JOIN categories c ON c.id = o.category_id
        LEFT JOIN coupon_campaigns cc ON cc.offer_id = o.id AND cc.status = 'active'
-       WHERE o.id = ? AND m.status = 'approved'`,
+       WHERE o.id = ? AND m.status = 'approved' AND u.is_active = 1`,
     )
     .get(req.params.id);
 
@@ -230,8 +233,9 @@ router.get('/merchants', optionalAuth, (req, res) => {
       `SELECT m.*, c.name AS category_name,
               (SELECT COUNT(*) FROM coupon_campaigns cc WHERE cc.merchant_id = m.id AND cc.status = 'active' AND cc.valid_until >= datetime('now')) AS active_campaigns_count
        FROM merchants m
+       JOIN users u ON u.id = m.owner_user_id
        LEFT JOIN categories c ON c.id = m.category_id
-       WHERE m.status = 'approved'
+       WHERE m.status = 'approved' AND u.is_active = 1
        ORDER BY m.followers_count DESC, m.id DESC`,
     )
     .all();
@@ -273,8 +277,9 @@ router.get('/merchants/:id', optionalAuth, (req, res) => {
     .prepare(
       `SELECT m.*, c.name AS category_name
        FROM merchants m
+       JOIN users u ON u.id = m.owner_user_id
        LEFT JOIN categories c ON c.id = m.category_id
-       WHERE m.id = ? AND m.status = 'approved'`,
+       WHERE m.id = ? AND m.status = 'approved' AND u.is_active = 1`,
     )
     .get(req.params.id);
 

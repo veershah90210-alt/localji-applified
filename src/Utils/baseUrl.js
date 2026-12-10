@@ -22,6 +22,7 @@ export const delete_user_url = BASE_URL + 'auth/delete-account';
 // Master Data & Notifications
 export const get_categories_url = BASE_URL + 'categories';
 export const get_cities_url = BASE_URL + 'cities';
+export const resolve_location_url = BASE_URL + 'location/resolve';
 export const get_notifications_url = BASE_URL + 'notifications';
 export const mark_notification_read_url = BASE_URL + 'notifications/read';
 
