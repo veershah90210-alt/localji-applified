@@ -11,6 +11,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAdminContext } from '../../context/admin_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
 import Loader from '../../Component/Loader';
@@ -27,6 +28,8 @@ const MetricCard = ({ label, value, icon }) => (
 
 const AdminDashboardScreen = props => {
   const { FetchAdminAnalytics, analytics, analytics_loading } = useAdminContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
@@ -42,8 +45,8 @@ const AdminDashboardScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader title="Admin Console" subtitle="PLATFORM GOVERNANCE" />
 
       {analytics_loading && !refreshing && !analytics ? (

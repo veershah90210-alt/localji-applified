@@ -11,6 +11,7 @@ import {
   GET_SAVINGS_BEGIN,
   GET_SAVINGS_SUCCESS,
   GET_SAVINGS_ERROR,
+  RESET_USER_SCOPED_STATE,
 } from '../Utils/actions';
 
 const coupon_reducer = (state, action) => {
@@ -67,6 +68,23 @@ const coupon_reducer = (state, action) => {
       };
     case GET_SAVINGS_ERROR:
       return { ...state, savings_loading: false };
+
+    case RESET_USER_SCOPED_STATE:
+      return {
+        claim_loading: false,
+        last_claimed_coupon: null,
+        wallet_loading: false,
+        wallet: { active: [], redeemed: [], expired: [] },
+        coupon_detail_loading: false,
+        selected_coupon: null,
+        savings_loading: false,
+        savings_summary: {
+          total_saved: 0,
+          redeemed_count: 0,
+          recent_savings: [],
+          history: [],
+        },
+      };
 
     default:
       return { ...state };

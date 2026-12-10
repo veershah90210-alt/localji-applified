@@ -11,6 +11,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useMerchantContext } from '../../context/merchant_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
 import Loader from '../../Component/Loader';
@@ -33,6 +34,8 @@ const MerchantDashboardScreen = props => {
     recent_activity,
     dashboard_loading,
   } = useMerchantContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
@@ -57,8 +60,8 @@ const MerchantDashboardScreen = props => {
   }
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title={merchant_profile?.business_name || 'Merchant Hub'}
         subtitle="MERCHANT ANALYTICS"

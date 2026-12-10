@@ -1,11 +1,14 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 import { formatCurrency } from '../Utils/validation';
 import { getOfferImageUri } from '../Utils/media';
 
 const OfferCard = ({ item, onPress, compact = false }) => {
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const discountLabel =
     item?.discount_type === 'percentage'
       ? `${item.discount_value}% OFF`
@@ -15,7 +18,11 @@ const OfferCard = ({ item, onPress, compact = false }) => {
 
   return (
     <TouchableOpacity
-      style={[styles.card, compact && styles.compactCard]}
+      style={[
+        styles.card,
+        { backgroundColor: t.surface, borderColor: t.border },
+        compact && styles.compactCard,
+      ]}
       onPress={() => onPress && onPress(item)}
       activeOpacity={0.85}>
       <View style={styles.imageWrap}>
@@ -36,11 +43,11 @@ const OfferCard = ({ item, onPress, compact = false }) => {
       </View>
 
       <View style={styles.body}>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={[styles.title, { color: t.textWhite }]} numberOfLines={1}>
           {item?.title || 'Local Offer'}
         </Text>
         <View style={styles.footerRow}>
-          <Text style={styles.merchantName} numberOfLines={1}>
+          <Text style={[styles.merchantName, { color: t.gold }]} numberOfLines={1}>
             {item?.business_name || 'Local Merchant'}
           </Text>
           {item?.remaining_coupons !== undefined ? (

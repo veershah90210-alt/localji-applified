@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useCallback } from 'react';
 import { View, Text, ScrollView, StatusBar, StyleSheet } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
+import { useFocusEffect } from '@react-navigation/native';
 import QRCode from 'react-native-qrcode-svg';
 import { useCouponContext } from '../../context/coupon_context';
 import CustomHeader from '../../Component/CustomHeader';
@@ -13,11 +14,13 @@ const CouponQRScreen = props => {
   const fallbackCoupon = props?.route?.params?.coupon;
   const { FetchCouponDetail, selected_coupon, coupon_detail_loading } = useCouponContext();
 
-  useEffect(() => {
-    if (couponId) {
-      FetchCouponDetail(couponId, props);
-    }
-  }, [couponId]);
+  useFocusEffect(
+    useCallback(() => {
+      if (couponId) {
+        FetchCouponDetail(couponId, props);
+      }
+    }, [couponId]),
+  );
 
   const coupon = selected_coupon || fallbackCoupon;
   const isActive = coupon?.status === 'active';
@@ -64,7 +67,7 @@ const CouponQRScreen = props => {
                   </Text>
                 </View>
               )}
-              <Text style={styles.couponId}>Coupon ID: {coupon?.coupon_code}</Text>
+              <Text selectable style={styles.couponId}>Coupon ID: {coupon?.coupon_code}</Text>
               <Text style={styles.securityNote}>
                 Show this QR code to the merchant at checkout. Token is verified securely on the server.
               </Text>

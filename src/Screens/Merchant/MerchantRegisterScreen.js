@@ -17,6 +17,7 @@ import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useBasicContext } from '../../context/basic_context';
 import { useMerchantContext } from '../../context/merchant_context';
+import { useLoginContext } from '../../context/login_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
@@ -27,6 +28,7 @@ import { isNonEmpty, isValidEmail, isValidMobile } from '../../Utils/validation'
 const MerchantRegisterScreen = props => {
   const { categories_array, FetchCategories } = useBasicContext();
   const { RegisterMerchant, register_merchant_loading } = useMerchantContext();
+  const { RefreshProfile } = useLoginContext();
 
   const [businessName, setBusinessName] = useState('');
   const [categoryId, setCategoryId] = useState(1);
@@ -99,7 +101,7 @@ const MerchantRegisterScreen = props => {
     setSelectedImages(prev => prev.filter((_, i) => i !== idx));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!isNonEmpty(businessName) || !isNonEmpty(address)) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
@@ -133,7 +135,7 @@ const MerchantRegisterScreen = props => {
       return;
     }
 
-    RegisterMerchant(
+    const ok = await RegisterMerchant(
       {
         business_name: businessName.trim(),
         category_id: categoryId,
@@ -145,8 +147,12 @@ const MerchantRegisterScreen = props => {
         verification_info: verificationInfo.trim(),
         images: selectedImages,
       },
-      props,
+      null,
     );
+    if (ok) {
+      await RefreshProfile();
+      props.navigation.replace('MainTab');
+    }
   };
 
   const categoryOptions = (categories_array || []).map(c => ({

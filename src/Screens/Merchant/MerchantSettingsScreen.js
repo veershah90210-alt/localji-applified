@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { useMerchantContext } from '../../context/merchant_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
@@ -17,6 +18,7 @@ import colors from '../../Utils/colors';
 const MerchantSettingsScreen = props => {
   const {
     merchant_profile,
+    FetchMerchantDashboard,
     UpdateMerchantProfile,
     update_profile_loading,
     FetchMerchantStaff,
@@ -24,6 +26,8 @@ const MerchantSettingsScreen = props => {
     staff_array,
     add_staff_loading,
   } = useMerchantContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
 
   const [businessName, setBusinessName] = useState(
     merchant_profile?.business_name || '',
@@ -37,8 +41,16 @@ const MerchantSettingsScreen = props => {
   const [staffEmail, setStaffEmail] = useState('');
   const [staffName, setStaffName] = useState('');
 
+  useEffect(() => {
+    setBusinessName(merchant_profile?.business_name || '');
+    setAddress(merchant_profile?.address || '');
+    setContactNumber(merchant_profile?.contact_number || '');
+    setDescription(merchant_profile?.description || '');
+  }, [merchant_profile]);
+
   useFocusEffect(
     useCallback(() => {
+      FetchMerchantDashboard(props);
       FetchMerchantStaff(props);
     }, []),
   );
@@ -70,8 +82,8 @@ const MerchantSettingsScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Business & Staff"
         subtitle="MERCHANT SETTINGS"
@@ -79,6 +91,16 @@ const MerchantSettingsScreen = props => {
       />
 
       <ScrollView contentContainerStyle={styles.scroll}>
+        {!merchant_profile ? (
+          <View style={styles.card}>
+            <Text style={styles.sectionHeading}>NO BUSINESS REGISTERED YET</Text>
+            <CustomButton
+              title="Register Your Business"
+              onPress={() => props.navigation.navigate('MerchantRegisterScreen')}
+            />
+          </View>
+        ) : (
+          <>
         <View style={styles.card}>
           <Text style={styles.sectionHeading}>BUSINESS PROFILE</Text>
           <CustomInput
@@ -139,6 +161,8 @@ const MerchantSettingsScreen = props => {
             loading={add_staff_loading}
           />
         </View>
+          </>
+        )}
       </ScrollView>
     </LinearGradient>
   );

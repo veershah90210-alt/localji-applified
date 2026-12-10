@@ -3,6 +3,7 @@ import { FlatList, RefreshControl, StatusBar, StyleSheet } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { useMerchantContext } from '../../context/merchant_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CampaignCard from '../../Component/CampaignCard';
 import Loader from '../../Component/Loader';
@@ -16,6 +17,8 @@ const CampaignListScreen = props => {
     campaigns_loading,
     ToggleCampaignStatus,
   } = useMerchantContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
@@ -31,8 +34,8 @@ const CampaignListScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Campaigns"
         subtitle="MANAGE COUPONS"

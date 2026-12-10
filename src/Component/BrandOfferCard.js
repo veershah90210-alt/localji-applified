@@ -1,13 +1,20 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 import { getBrandImageUri } from '../Utils/media';
 
 const BrandOfferCard = ({ item, onPress, compact = false }) => {
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   return (
     <TouchableOpacity
-      style={[styles.card, compact && styles.compactCard]}
+      style={[
+        styles.card,
+        { backgroundColor: t.surface },
+        compact && styles.compactCard,
+      ]}
       onPress={() => onPress && onPress(item)}
       activeOpacity={0.85}>
       <View style={styles.imageWrap}>
@@ -26,7 +33,7 @@ const BrandOfferCard = ({ item, onPress, compact = false }) => {
       </View>
 
       <View style={styles.body}>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={[styles.title, { color: t.textWhite }]} numberOfLines={1}>
           {item?.title}
         </Text>
         {item?.coupon_code ? (

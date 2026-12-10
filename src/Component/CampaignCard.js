@@ -1,10 +1,13 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 import { formatCurrency, formatDate } from '../Utils/validation';
 
 const CampaignCard = ({ item, onEdit, onToggleStatus }) => {
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const isActive = item?.status === 'active';
   const discountLabel =
     item?.discount_type === 'percentage'
@@ -12,7 +15,7 @@ const CampaignCard = ({ item, onEdit, onToggleStatus }) => {
       : `${formatCurrency(item?.discount_value)} OFF`;
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
       <View style={styles.topRow}>
         <View style={styles.discountBadge}>
           <Text style={styles.discountText}>{discountLabel}</Text>
@@ -32,8 +35,8 @@ const CampaignCard = ({ item, onEdit, onToggleStatus }) => {
         </View>
       </View>
 
-      <Text style={styles.title}>{item?.title}</Text>
-      <Text style={styles.meta}>
+      <Text style={[styles.title, { color: t.textWhite }]}>{item?.title}</Text>
+      <Text style={[styles.meta, { color: t.textSecondary }]}>
         Min Order: {formatCurrency(item?.min_purchase || 0)}
         {item?.max_discount ? ` • Max: ${formatCurrency(item.max_discount)}` : ''}
       </Text>

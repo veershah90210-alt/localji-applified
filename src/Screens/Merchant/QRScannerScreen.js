@@ -11,6 +11,7 @@ import { Camera } from 'react-native-camera-kit';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useMerchantContext } from '../../context/merchant_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
@@ -28,6 +29,8 @@ const QRScannerScreen = props => {
     qr_validation_error,
     confirm_redemption_loading,
   } = useMerchantContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
 
   const [hasCameraPerm, setHasCameraPerm] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -99,9 +102,29 @@ const QRScannerScreen = props => {
     }
   };
 
+  const billAmt = Number(purchaseAmount);
+  const minPurchase = Number(qr_validation_result?.min_purchase || 0);
+  const belowMin =
+    qr_validation_result &&
+    purchaseAmount.trim() !== '' &&
+    !Number.isNaN(billAmt) &&
+    billAmt < minPurchase;
+  let estimatedDiscount = 0;
+  if (qr_validation_result && !Number.isNaN(billAmt) && billAmt >= minPurchase && billAmt > 0) {
+    if (qr_validation_result.discount_type === 'percentage') {
+      estimatedDiscount = (billAmt * Number(qr_validation_result.discount_value)) / 100;
+      if (qr_validation_result.max_discount) {
+        estimatedDiscount = Math.min(estimatedDiscount, Number(qr_validation_result.max_discount));
+      }
+    } else {
+      estimatedDiscount = Math.min(Number(qr_validation_result.discount_value), billAmt);
+    }
+    estimatedDiscount = Math.round(estimatedDiscount * 100) / 100;
+  }
+
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader title="QR Scanner" subtitle="VALIDATE & REDEEM" />
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -194,6 +217,19 @@ const QRScannerScreen = props => {
               style={styles.amtInput}
             />
 
+            {belowMin ? (
+              <Text style={styles.minWarning}>
+                Minimum purchase of {formatCurrency(minPurchase)} is required.
+              </Text>
+            ) : estimatedDiscount > 0 ? (
+              <View style={styles.previewBox}>
+                <Text style={styles.previewText}>
+                  Discount: {formatCurrency(estimatedDiscount)} • Final Bill:{' '}
+                  {formatCurrency(Math.max(0, billAmt - estimatedDiscount))}
+                </Text>
+              </View>
+            ) : null}
+
             <View style={styles.actionRow}>
               <CustomButton
                 title="Cancel"
@@ -285,6 +321,26 @@ const styles = StyleSheet.create({
   custInfo: { color: colors.gold, fontSize: 13, fontWeight: '600', marginTop: 4 },
   ruleText: { color: colors.textSecondary, fontSize: 12, marginTop: 6, lineHeight: 18 },
   amtInput: { marginTop: 14 },
+  minWarning: {
+    color: colors.danger,
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 10,
+  },
+  previewBox: {
+    backgroundColor: 'rgba(39, 174, 96, 0.14)',
+    borderWidth: 1,
+    borderColor: colors.success,
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 12,
+  },
+  previewText: {
+    color: colors.success,
+    fontSize: 13,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
   actionRow: { flexDirection: 'row', gap: 10 },
   halfBtn: { flex: 1 },
 });

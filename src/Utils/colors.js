@@ -1,4 +1,6 @@
-const colors = {
+export const darkTheme = {
+  mode: 'dark',
+  statusBar: 'light-content',
   themecolor: '#1a1a1a',
   themecolor1: '#D4A574',
   background: '#1a1a1a',
@@ -23,4 +25,33 @@ const colors = {
   gradient: ['#1a1a1a', '#2d2d2d', '#1a1a1a'],
 };
 
-export default colors;
+export const lightTheme = {
+  mode: 'light',
+  statusBar: 'dark-content',
+  themecolor: '#FAF7F2',
+  themecolor1: '#B88346',
+  background: '#FAF7F2',
+  surface: '#FFFFFF',
+  surfaceLight: '#F2ECE1',
+  gold: '#B88346',
+  goldLight: '#D4A574',
+  goldMuted: 'rgba(184, 131, 70, 0.3)',
+  goldFaint: 'rgba(184, 131, 70, 0.12)',
+  success: '#1E8449',
+  danger: '#E74C3C',
+  dangerDark: '#C0392B',
+  warning: '#D68910',
+  info: '#2E86DE',
+  white: '#FFFFFF',
+  textWhite: '#1A1A1A',
+  textMuted: '#6E6E6E',
+  textSecondary: '#4A4A4A',
+  black: '#000000',
+  border: 'rgba(184, 131, 70, 0.35)',
+  overlay: 'rgba(0, 0, 0, 0.45)',
+  gradient: ['#FAF7F2', '#F2ECE1', '#FAF7F2'],
+};
+
+export const getThemeColors = mode => (mode === 'light' ? lightTheme : darkTheme);
+
+export default darkTheme;

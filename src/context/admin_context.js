@@ -1,4 +1,4 @@
-import React, { useContext, useReducer } from 'react';
+import React, { useContext, useEffect, useReducer } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
@@ -40,6 +40,7 @@ import {
   GET_ADMIN_AUDIT_LOGS_BEGIN,
   GET_ADMIN_AUDIT_LOGS_SUCCESS,
   GET_ADMIN_AUDIT_LOGS_ERROR,
+  RESET_USER_SCOPED_STATE,
 } from '../Utils/actions';
 
 const AdminContext = React.createContext();
@@ -61,7 +62,11 @@ const initialState = {
 
 export const Adminprovider = ({ children }) => {
   const [state, dispatch] = useReducer(admin_reducer, initialState);
-  const { setLogout } = useLoginContext();
+  const { setLogout, user_info } = useLoginContext();
+
+  useEffect(() => {
+    dispatch({ type: RESET_USER_SCOPED_STATE });
+  }, [user_info?.id]);
 
   const authHeaders = async () => {
     const Token = await AsyncStorage.getItem('token');

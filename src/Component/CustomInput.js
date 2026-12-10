@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 
 const CustomInput = ({
@@ -20,22 +21,25 @@ const CustomInput = ({
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [hidePassword, setHidePassword] = useState(secureTextEntry);
+  const { theme } = useBasicContext();
+  const t = theme || colors;
 
   return (
     <View style={[styles.wrapper, style]}>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
+      {label ? <Text style={[styles.label, { color: t.gold }]}>{label}</Text> : null}
       <View
         style={[
           styles.inputBox,
+          { backgroundColor: t.surface, borderColor: t.border },
           multiline && styles.multilineBox,
-          isFocused && styles.focusedBox,
+          isFocused && { borderColor: t.gold, borderWidth: 1.5 },
           !editable && styles.disabledBox,
         ]}>
         {icon ? (
           <Ionicons
             name={icon}
             size={18}
-            color={isFocused ? colors.gold : colors.textMuted}
+            color={isFocused ? t.gold : t.textMuted}
             style={styles.leftIcon}
           />
         ) : null}
@@ -43,7 +47,7 @@ const CustomInput = ({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={colors.textMuted}
+          placeholderTextColor={t.textMuted}
           secureTextEntry={hidePassword}
           keyboardType={keyboardType}
           multiline={multiline}
@@ -53,7 +57,7 @@ const CustomInput = ({
           autoCapitalize={autoCapitalize}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
-          style={[styles.input, multiline && styles.multilineInput]}
+          style={[styles.input, { color: t.textWhite }, multiline && styles.multilineInput]}
         />
         {secureTextEntry ? (
           <TouchableOpacity onPress={() => setHidePassword(prev => !prev)}>

@@ -34,10 +34,12 @@ const HomeScreen = props => {
     categories_array,
     cities_array,
     selected_location,
+    theme,
     FetchCategories,
     FetchCities,
     SetLocation,
   } = useBasicContext();
+  const t = theme || colors;
   const { FetchHomeFeed, home_feed, home_loading } = useOfferContext();
 
   const [refreshing, setRefreshing] = useState(false);
@@ -130,48 +132,48 @@ const HomeScreen = props => {
 
   const renderSectionHeader = (title, onSeeAll) => (
     <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <Text style={[styles.sectionTitle, { color: t.textWhite }]}>{title}</Text>
       {onSeeAll ? (
         <TouchableOpacity onPress={onSeeAll}>
-          <Text style={styles.seeAll}>See All</Text>
+          <Text style={[styles.seeAll, { color: t.gold }]}>See All</Text>
         </TouchableOpacity>
       ) : null}
     </View>
   );
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
 
       {/* Top Greeting & Location Bar */}
       <View style={styles.topBar}>
         <View style={styles.greetingWrap}>
-          <Text style={styles.greeting}>
+          <Text style={[styles.greeting, { color: t.textWhite }]}>
             Hello, {user_info?.name?.split(' ')[0] || 'Explorer'}
           </Text>
           <TouchableOpacity
             style={styles.locationPill}
             onPress={() => setLocationModal(true)}>
-            <Ionicons name="location" size={14} color={colors.gold} />
-            <Text style={styles.locationText}>{selected_location?.city || 'Bengaluru'}</Text>
-            <Ionicons name="chevron-down" size={14} color={colors.gold} />
+            <Ionicons name="location" size={14} color={t.gold} />
+            <Text style={[styles.locationText, { color: t.gold }]}>{selected_location?.city || 'Bengaluru'}</Text>
+            <Ionicons name="chevron-down" size={14} color={t.gold} />
           </TouchableOpacity>
         </View>
 
         <TouchableOpacity
-          style={styles.notifBtn}
+          style={[styles.notifBtn, { backgroundColor: t.surface, borderColor: t.border }]}
           onPress={() => props.navigation.navigate('NotificationsScreen')}>
-          <Ionicons name="notifications-outline" size={22} color={colors.gold} />
+          <Ionicons name="notifications-outline" size={22} color={t.gold} />
         </TouchableOpacity>
       </View>
 
       {/* Search Bar Shortcut */}
       <TouchableOpacity
-        style={styles.searchBar}
+        style={[styles.searchBar, { backgroundColor: t.surface, borderColor: t.border }]}
         onPress={() => props.navigation.navigate('ExploreTab')}
         activeOpacity={0.85}>
-        <Ionicons name="search" size={18} color={colors.gold} />
-        <Text style={styles.searchPlaceholder}>
+        <Ionicons name="search" size={18} color={t.gold} />
+        <Text style={[styles.searchPlaceholder, { color: t.textMuted }]}>
           Search shops, restaurants, deals or brands...
         </Text>
       </TouchableOpacity>

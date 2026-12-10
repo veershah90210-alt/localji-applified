@@ -1,4 +1,4 @@
-import React, { useContext, useReducer } from 'react';
+import React, { useContext, useEffect, useReducer } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
@@ -47,6 +47,7 @@ import {
   UPDATE_MERCHANT_PROFILE_BEGIN,
   UPDATE_MERCHANT_PROFILE_SUCCESS,
   UPDATE_MERCHANT_PROFILE_ERROR,
+  RESET_USER_SCOPED_STATE,
 } from '../Utils/actions';
 
 const MerchantContext = React.createContext();
@@ -74,7 +75,11 @@ const initialState = {
 
 export const Merchantprovider = ({ children }) => {
   const [state, dispatch] = useReducer(merchant_reducer, initialState);
-  const { setLogout } = useLoginContext();
+  const { setLogout, user_info } = useLoginContext();
+
+  useEffect(() => {
+    dispatch({ type: RESET_USER_SCOPED_STATE });
+  }, [user_info?.id]);
 
   const authHeaders = async () => {
     const Token = await AsyncStorage.getItem('token');

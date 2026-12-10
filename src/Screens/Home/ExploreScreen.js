@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -26,7 +26,8 @@ const ExploreScreen = props => {
   const initialCategory = props?.route?.params?.categoryId || null;
   const initialSort = props?.route?.params?.sort || 'recent';
 
-  const { categories_array, selected_location } = useBasicContext();
+  const { categories_array, selected_location, theme } = useBasicContext();
+  const t = theme || colors;
   const {
     SearchOffers,
     search_results,
@@ -41,6 +42,17 @@ const ExploreScreen = props => {
   const [minDiscount, setMinDiscount] = useState(null);
   const [tabMode, setTabMode] = useState('local'); // 'local' | 'brands'
   const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    if (props?.route?.params?.categoryId !== undefined) {
+      setSelectedCategory(props.route.params.categoryId);
+      setTabMode('local');
+    }
+    if (props?.route?.params?.sort !== undefined) {
+      setSortBy(props.route.params.sort);
+      setTabMode('local');
+    }
+  }, [props?.route?.params?.categoryId, props?.route?.params?.sort]);
 
   const runSearch = useCallback(async () => {
     await SearchOffers(
@@ -77,12 +89,12 @@ const ExploreScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader title="Explore Deals" subtitle="DISCOVER & FILTER" />
 
       {/* Local vs Brand Offers Switch */}
-      <View style={styles.tabRow}>
+      <View style={[styles.tabRow, { backgroundColor: t.surface, borderColor: t.border }]}>
         <TouchableOpacity
           style={[styles.tabPill, tabMode === 'local' && styles.tabPillActive]}
           onPress={() => setTabMode('local')}>

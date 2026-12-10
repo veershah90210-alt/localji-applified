@@ -1,12 +1,19 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 import { getMerchantImageUri } from '../Utils/media';
 
 const MerchantCard = ({ item, onPress, compact = false }) => {
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   return (
     <TouchableOpacity
-      style={[styles.card, compact && styles.compactCard]}
+      style={[
+        styles.card,
+        { backgroundColor: t.surface, borderColor: t.border },
+        compact && styles.compactCard,
+      ]}
       onPress={() => onPress && onPress(item)}
       activeOpacity={0.85}>
       <View style={styles.imageWrap}>
@@ -22,10 +29,10 @@ const MerchantCard = ({ item, onPress, compact = false }) => {
         </View>
       </View>
       <View style={styles.info}>
-        <Text style={styles.name} numberOfLines={1}>
+        <Text style={[styles.name, { color: t.textWhite }]} numberOfLines={1}>
           {item?.business_name}
         </Text>
-        <Text style={styles.category} numberOfLines={1}>
+        <Text style={[styles.category, { color: t.textMuted }]} numberOfLines={1}>
           {item?.category_name || 'Local Business'} • {item?.city}
         </Text>
       </View>

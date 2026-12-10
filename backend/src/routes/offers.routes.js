@@ -26,7 +26,7 @@ function baseOfferQuery() {
     FROM offers o
     JOIN merchants m ON m.id = o.merchant_id
     LEFT JOIN categories c ON c.id = o.category_id
-    LEFT JOIN coupon_campaigns cc ON cc.offer_id = o.id AND cc.status = 'active'
+    LEFT JOIN coupon_campaigns cc ON cc.offer_id = o.id AND cc.status = 'active' AND cc.valid_until >= datetime('now')
     WHERE o.status = 'active' AND m.status = 'approved'
   `;
 }
@@ -235,7 +235,7 @@ router.get('/merchants/:id', optionalAuth, (req, res) => {
       `SELECT o.*, cc.id AS campaign_id, cc.discount_type, cc.discount_value, cc.min_purchase, cc.max_discount,
               cc.total_limit, cc.issued_count, cc.valid_until
        FROM offers o
-       LEFT JOIN coupon_campaigns cc ON cc.offer_id = o.id AND cc.status = 'active'
+       LEFT JOIN coupon_campaigns cc ON cc.offer_id = o.id AND cc.status = 'active' AND cc.valid_until >= datetime('now')
        WHERE o.merchant_id = ? AND o.status = 'active'`,
     )
     .all(merchant.id);
@@ -274,6 +274,10 @@ router.get('/merchants/:id', optionalAuth, (req, res) => {
 router.post('/offers/favorite', authenticate, (req, res) => {
   const { offer_id } = req.body || {};
   const db = getDb();
+  const offerExists = db.prepare('SELECT id FROM offers WHERE id = ?').get(offer_id);
+  if (!offerExists) {
+    return res.status(404).json({ success: 0, status: 'error', message: 'Offer not found' });
+  }
   const exists = db
     .prepare('SELECT 1 FROM favorite_offers WHERE user_id = ? AND offer_id = ?')
     .get(req.user.id, offer_id);
@@ -295,6 +299,10 @@ router.post('/offers/favorite', authenticate, (req, res) => {
 router.post('/merchants/follow', authenticate, (req, res) => {
   const { merchant_id } = req.body || {};
   const db = getDb();
+  const merchantExists = db.prepare('SELECT id FROM merchants WHERE id = ?').get(merchant_id);
+  if (!merchantExists) {
+    return res.status(404).json({ success: 0, status: 'error', message: 'Merchant not found' });
+  }
   const exists = db
     .prepare('SELECT 1 FROM followed_merchants WHERE user_id = ? AND merchant_id = ?')
     .get(req.user.id, merchant_id);

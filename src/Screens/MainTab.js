@@ -2,6 +2,7 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useLoginContext } from '../context/login_context';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 
 // Customer Tabs
@@ -28,6 +29,8 @@ const Tab = createBottomTabNavigator();
 
 const MainTab = () => {
   const { user_info } = useLoginContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const role = user_info?.role || 'customer';
 
   return (
@@ -35,15 +38,15 @@ const MainTab = () => {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: colors.themecolor,
-          borderTopColor: colors.border,
+          backgroundColor: t.themecolor,
+          borderTopColor: t.border,
           borderTopWidth: 1,
           height: 62,
           paddingBottom: 8,
           paddingTop: 6,
         },
-        tabBarActiveTintColor: colors.gold,
-        tabBarInactiveTintColor: colors.textMuted,
+        tabBarActiveTintColor: t.gold,
+        tabBarInactiveTintColor: t.textMuted,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '700',

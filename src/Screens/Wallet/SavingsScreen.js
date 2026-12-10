@@ -11,6 +11,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCouponContext } from '../../context/coupon_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import Loader from '../../Component/Loader';
 import EmptyState from '../../Component/EmptyState';
@@ -33,6 +34,8 @@ const SavingsItem = ({ item }) => (
 
 const SavingsScreen = props => {
   const { FetchSavings, savings_summary, savings_loading } = useCouponContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
@@ -48,8 +51,8 @@ const SavingsScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader title="Your Savings" subtitle="VERIFIED REDEMPTIONS" />
 
       {savings_loading && !refreshing ? (

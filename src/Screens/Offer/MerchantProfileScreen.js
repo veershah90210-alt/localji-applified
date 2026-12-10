@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
+  Image,
   ScrollView,
   TouchableOpacity,
   Modal,
@@ -18,6 +19,7 @@ import OfferCard from '../../Component/OfferCard';
 import ReviewCard from '../../Component/ReviewCard';
 import Loader from '../../Component/Loader';
 import colors from '../../Utils/colors';
+import { getMerchantImageUri } from '../../Utils/media';
 
 const MerchantProfileScreen = props => {
   const merchantId = props?.route?.params?.merchantId;
@@ -64,6 +66,11 @@ const MerchantProfileScreen = props => {
       ) : (
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
+            <Image
+              source={{ uri: getMerchantImageUri(merchant) }}
+              style={styles.bannerImg}
+              resizeMode="cover"
+            />
             <Text style={styles.name}>{merchant.business_name}</Text>
             <Text style={styles.cat}>
               {merchant.category_name || 'Local Business'} • {merchant.city}
@@ -178,6 +185,13 @@ const styles = StyleSheet.create({
     padding: 16,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  bannerImg: {
+    width: '100%',
+    height: 150,
+    borderRadius: 12,
+    marginBottom: 12,
+    backgroundColor: colors.themecolor,
   },
   name: { color: colors.white, fontSize: 22, fontWeight: '800' },
   cat: { color: colors.gold, fontSize: 13, fontWeight: '700', marginTop: 4 },

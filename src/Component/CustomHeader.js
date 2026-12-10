@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 
 const CustomHeader = ({
@@ -11,27 +12,34 @@ const CustomHeader = ({
   onRightPress,
   rightBadgeCount = 0,
 }) => {
+  const { theme } = useBasicContext();
+  const t = theme || colors;
+
   return (
     <View style={styles.header}>
       <View style={styles.row}>
         {onBack ? (
-          <TouchableOpacity style={styles.iconBtn} onPress={onBack}>
-            <Ionicons name="arrow-back" size={22} color={colors.gold} />
+          <TouchableOpacity
+            style={[styles.iconBtn, { backgroundColor: t.surface, borderColor: t.border }]}
+            onPress={onBack}>
+            <Ionicons name="arrow-back" size={22} color={t.gold} />
           </TouchableOpacity>
         ) : (
           <View style={styles.placeholderBtn} />
         )}
 
         <View style={styles.titleBlock}>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-          <Text style={styles.title} numberOfLines={1}>
+          {subtitle ? <Text style={[styles.subtitle, { color: t.gold }]}>{subtitle}</Text> : null}
+          <Text style={[styles.title, { color: t.textWhite }]} numberOfLines={1}>
             {title}
           </Text>
         </View>
 
         {rightIcon ? (
-          <TouchableOpacity style={styles.iconBtn} onPress={onRightPress}>
-            <Ionicons name={rightIcon} size={22} color={colors.gold} />
+          <TouchableOpacity
+            style={[styles.iconBtn, { backgroundColor: t.surface, borderColor: t.border }]}
+            onPress={onRightPress}>
+            <Ionicons name={rightIcon} size={22} color={t.gold} />
             {rightBadgeCount > 0 ? (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>

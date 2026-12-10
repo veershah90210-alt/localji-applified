@@ -11,6 +11,7 @@ import {
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCouponContext } from '../../context/coupon_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CouponCard from '../../Component/CouponCard';
 import Loader from '../../Component/Loader';
@@ -19,6 +20,8 @@ import colors from '../../Utils/colors';
 
 const WalletScreen = props => {
   const { FetchWallet, wallet, wallet_loading } = useCouponContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const [activeTab, setActiveTab] = useState('active');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -37,11 +40,11 @@ const WalletScreen = props => {
   const currentList = wallet?.[activeTab] || [];
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader title="Coupon Wallet" subtitle="YOUR DIGITAL COUPONS" />
 
-      <View style={styles.tabRow}>
+      <View style={[styles.tabRow, { backgroundColor: t.surface, borderColor: t.border }]}>
         {[
           { key: 'active', label: `Active (${wallet?.active?.length || 0})` },
           { key: 'redeemed', label: `Redeemed (${wallet?.redeemed?.length || 0})` },

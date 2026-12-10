@@ -30,6 +30,7 @@ import {
   UPDATE_MERCHANT_PROFILE_BEGIN,
   UPDATE_MERCHANT_PROFILE_SUCCESS,
   UPDATE_MERCHANT_PROFILE_ERROR,
+  RESET_USER_SCOPED_STATE,
 } from '../Utils/actions';
 
 const merchant_reducer = (state, action) => {
@@ -56,7 +57,13 @@ const merchant_reducer = (state, action) => {
         recent_activity: action.payload?.recent_activity || [],
       };
     case GET_MERCHANT_DASHBOARD_ERROR:
-      return { ...state, dashboard_loading: false };
+      return {
+        ...state,
+        dashboard_loading: false,
+        dashboard: null,
+        merchant_profile: null,
+        recent_activity: [],
+      };
 
     case GET_MERCHANT_CAMPAIGNS_BEGIN:
       return { ...state, campaigns_loading: true };
@@ -131,6 +138,28 @@ const merchant_reducer = (state, action) => {
       };
     case UPDATE_MERCHANT_PROFILE_ERROR:
       return { ...state, update_profile_loading: false };
+
+    case RESET_USER_SCOPED_STATE:
+      return {
+        register_merchant_loading: false,
+        dashboard_loading: false,
+        dashboard: null,
+        merchant_profile: null,
+        recent_activity: [],
+        campaigns_loading: false,
+        campaigns_array: [],
+        save_campaign_loading: false,
+        toggle_campaign_loading: false,
+        validate_qr_loading: false,
+        qr_validation_result: null,
+        qr_validation_error: null,
+        confirm_redemption_loading: false,
+        last_redemption: null,
+        staff_loading: false,
+        staff_array: [],
+        add_staff_loading: false,
+        update_profile_loading: false,
+      };
 
     default:
       return { ...state };

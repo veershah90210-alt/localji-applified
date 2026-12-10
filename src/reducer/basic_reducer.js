@@ -10,6 +10,7 @@ import {
   GET_NOTIFICATIONS_SUCCESS,
   GET_NOTIFICATIONS_ERROR,
   MARK_NOTIFICATION_READ_SUCCESS,
+  SET_THEME_MODE,
 } from '../Utils/actions';
 
 const basic_reducer = (state, action) => {
@@ -48,6 +49,12 @@ const basic_reducer = (state, action) => {
         notifications_array: state.notifications_array.map(n =>
           n.id === action.payload ? { ...n, is_read: 1 } : n,
         ),
+      };
+
+    case SET_THEME_MODE:
+      return {
+        ...state,
+        theme_mode: action.payload === 'light' ? 'light' : 'dark',
       };
 
     default:

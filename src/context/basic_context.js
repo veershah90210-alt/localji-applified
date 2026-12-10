@@ -1,7 +1,8 @@
-import React, { useContext, useReducer } from 'react';
+import React, { useContext, useEffect, useReducer } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import basic_reducer from '../reducer/basic_reducer';
+import { getThemeColors } from '../Utils/colors';
 import { useLoginContext } from './login_context';
 import {
   ACCEPT_HEADER,
@@ -22,6 +23,7 @@ import {
   GET_NOTIFICATIONS_SUCCESS,
   GET_NOTIFICATIONS_ERROR,
   MARK_NOTIFICATION_READ_SUCCESS,
+  SET_THEME_MODE,
 } from '../Utils/actions';
 
 const BasicContext = React.createContext();
@@ -39,11 +41,28 @@ const initialState = {
   },
   notifications_array: [],
   notifications_loading: false,
+  theme_mode: 'dark',
 };
 
 export const Basicprovider = ({ children }) => {
   const [state, dispatch] = useReducer(basic_reducer, initialState);
   const { setLogout } = useLoginContext();
+
+  useEffect(() => {
+    AsyncStorage.getItem('theme_mode')
+      .then(saved => {
+        if (saved === 'light' || saved === 'dark') {
+          dispatch({ type: SET_THEME_MODE, payload: saved });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const ToggleThemeMode = async nextMode => {
+    const mode = nextMode || (state.theme_mode === 'dark' ? 'light' : 'dark');
+    dispatch({ type: SET_THEME_MODE, payload: mode });
+    await AsyncStorage.setItem('theme_mode', mode).catch(() => {});
+  };
 
   const FetchCategories = async () => {
     dispatch({ type: GET_CATEGORIES_BEGIN });
@@ -140,6 +159,8 @@ export const Basicprovider = ({ children }) => {
     <BasicContext.Provider
       value={{
         ...state,
+        theme: getThemeColors(state.theme_mode),
+        ToggleThemeMode,
         FetchCategories,
         FetchCities,
         SetLocation,

@@ -4,6 +4,7 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
+  Switch,
   Modal,
   StatusBar,
   StyleSheet,
@@ -11,12 +12,15 @@ import {
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useLoginContext } from '../../context/login_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
 import colors from '../../Utils/colors';
 
 const ProfileScreen = props => {
   const { user_info, setLogout, DeleteAccount } = useLoginContext();
+  const { theme_mode, theme, ToggleThemeMode } = useBasicContext();
+  const t = theme || colors;
   const [logoutModal, setLogoutModal] = useState(false);
   const [deleteModal, setDeleteModal] = useState(false);
 
@@ -26,38 +30,56 @@ const ProfileScreen = props => {
         <Ionicons
           name={icon}
           size={20}
-          color={danger ? colors.danger : colors.gold}
+          color={danger ? t.danger : t.gold}
         />
-        <Text style={[styles.menuLabel, danger && { color: colors.danger }]}>
+        <Text style={[styles.menuLabel, { color: danger ? t.danger : t.textWhite }]}>
           {label}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      <Ionicons name="chevron-forward" size={18} color={t.textMuted} />
     </TouchableOpacity>
   );
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader title="Profile" subtitle="ACCOUNT & SETTINGS" />
 
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.profileCard}>
-          <View style={styles.avatar}>
+        <View style={[styles.profileCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+          <View style={[styles.avatar, { backgroundColor: t.gold }]}>
             <Text style={styles.avatarText}>
               {(user_info?.name || 'U').charAt(0).toUpperCase()}
             </Text>
           </View>
-          <Text style={styles.name}>{user_info?.name || 'Localji User'}</Text>
-          <Text style={styles.email}>{user_info?.email}</Text>
-          <View style={styles.roleBadge}>
-            <Text style={styles.roleText}>
+          <Text style={[styles.name, { color: t.textWhite }]}>{user_info?.name || 'Localji User'}</Text>
+          <Text style={[styles.email, { color: t.textMuted }]}>{user_info?.email}</Text>
+          <View style={[styles.roleBadge, { backgroundColor: t.goldFaint, borderColor: t.gold }]}>
+            <Text style={[styles.roleText, { color: t.gold }]}>
               {(user_info?.role || 'customer').toUpperCase()}
             </Text>
           </View>
         </View>
 
-        <View style={styles.menuCard}>
+        <View style={[styles.menuCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+          <View style={styles.menuRow}>
+            <View style={styles.menuLeft}>
+              <Ionicons
+                name={theme_mode === 'light' ? 'sunny-outline' : 'moon-outline'}
+                size={20}
+                color={t.gold}
+              />
+              <Text style={[styles.menuLabel, { color: t.textWhite }]}>
+                Light Mode
+              </Text>
+            </View>
+            <Switch
+              value={theme_mode === 'light'}
+              onValueChange={val => ToggleThemeMode(val ? 'light' : 'dark')}
+              trackColor={{ false: '#555555', true: t.gold }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
           {menuItem('person-outline', 'Edit Profile', () =>
             props.navigation.navigate('EditProfileScreen'),
           )}

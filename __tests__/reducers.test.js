@@ -1,6 +1,7 @@
 import login_reducer from '../src/reducer/login_reducer';
 import coupon_reducer from '../src/reducer/coupon_reducer';
 import merchant_reducer from '../src/reducer/merchant_reducer';
+import basic_reducer from '../src/reducer/basic_reducer';
 import {
   LOGIN_BEGIN,
   LOGIN_SUCCESS,
@@ -10,6 +11,8 @@ import {
   GET_WALLET_SUCCESS,
   VALIDATE_QR_SUCCESS,
   CONFIRM_REDEMPTION_SUCCESS,
+  RESET_USER_SCOPED_STATE,
+  SET_THEME_MODE,
 } from '../src/Utils/actions';
 
 describe('Context Reducers', () => {
@@ -64,5 +67,20 @@ describe('Context Reducers', () => {
     });
     expect(confirmed.qr_validation_result).toBeNull();
     expect(confirmed.last_redemption.actual_discount).toBe(90);
+
+    const reset = merchant_reducer(
+      { ...confirmed, merchant_profile: { business_name: 'Old Biz' }, dashboard: { total_views: 5 } },
+      { type: RESET_USER_SCOPED_STATE },
+    );
+    expect(reset.merchant_profile).toBeNull();
+    expect(reset.dashboard).toBeNull();
+  });
+
+  test('basic_reducer toggles theme mode between dark and light', () => {
+    const start = { theme_mode: 'dark' };
+    const light = basic_reducer(start, { type: SET_THEME_MODE, payload: 'light' });
+    expect(light.theme_mode).toBe('light');
+    const dark = basic_reducer(light, { type: SET_THEME_MODE, payload: 'dark' });
+    expect(dark.theme_mode).toBe('dark');
   });
 });

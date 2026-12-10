@@ -1,10 +1,13 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 import { formatCurrency, formatDate } from '../Utils/validation';
 
 const CouponCard = ({ item, onPress }) => {
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const status = item?.status || 'active';
   const statusColor =
     status === 'active'
@@ -20,7 +23,7 @@ const CouponCard = ({ item, onPress }) => {
 
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}
       onPress={() => onPress && onPress(item)}
       activeOpacity={0.85}>
       <View style={styles.headerRow}>
@@ -34,14 +37,14 @@ const CouponCard = ({ item, onPress }) => {
         </View>
       </View>
 
-      <Text style={styles.title}>{item?.offer_title}</Text>
-      <Text style={styles.merchant}>{item?.business_name}</Text>
+      <Text style={[styles.title, { color: t.textWhite }]}>{item?.offer_title}</Text>
+      <Text style={[styles.merchant, { color: t.gold }]}>{item?.business_name}</Text>
 
       <View style={styles.divider} />
 
       <View style={styles.metaRow}>
-        <Text style={styles.code}>ID: {item?.coupon_code}</Text>
-        <Text style={styles.date}>
+        <Text style={[styles.code, { color: t.textSecondary }]}>ID: {item?.coupon_code}</Text>
+        <Text style={[styles.date, { color: t.textMuted }]}>
           {status === 'redeemed' && item?.redeemed_at
             ? `Redeemed: ${formatDate(item.redeemed_at)}`
             : `Expires: ${formatDate(item?.expires_at)}`}

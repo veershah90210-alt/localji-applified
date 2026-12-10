@@ -23,6 +23,7 @@ import {
   GET_ADMIN_AUDIT_LOGS_BEGIN,
   GET_ADMIN_AUDIT_LOGS_SUCCESS,
   GET_ADMIN_AUDIT_LOGS_ERROR,
+  RESET_USER_SCOPED_STATE,
 } from '../Utils/actions';
 
 const admin_reducer = (state, action) => {
@@ -78,6 +79,22 @@ const admin_reducer = (state, action) => {
       return { ...state, audit_logs_loading: false, audit_logs_array: action.payload || [] };
     case GET_ADMIN_AUDIT_LOGS_ERROR:
       return { ...state, audit_logs_loading: false, audit_logs_array: [] };
+
+    case RESET_USER_SCOPED_STATE:
+      return {
+        analytics_loading: false,
+        analytics: null,
+        merchants_loading: false,
+        merchants_array: [],
+        approval_loading: false,
+        reports_loading: false,
+        reports_array: [],
+        moderate_loading: false,
+        brand_offer_save_loading: false,
+        category_save_loading: false,
+        audit_logs_loading: false,
+        audit_logs_array: [],
+      };
 
     default:
       return { ...state };

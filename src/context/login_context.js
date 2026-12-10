@@ -297,6 +297,28 @@ export const Loginprovider = ({ children }) => {
     }
   };
 
+  const RefreshProfile = async () => {
+    try {
+      const Token = await AsyncStorage.getItem('token');
+      if (!Token) return null;
+      const res = await axios.get(profile_url, {
+        headers: {
+          Accept: ACCEPT_HEADER,
+          Authorization: 'Bearer ' + Token,
+        },
+      });
+      if (res.data?.success === 1 || res.data?.status === 'success') {
+        const freshUser = res.data.data;
+        await AsyncStorage.setItem('user_info', JSON.stringify(freshUser));
+        dispatch({ type: LOGIN_SUCCESS, payload: { user: freshUser, token: Token } });
+        return freshUser;
+      }
+    } catch (err) {
+      console.log('refresh_profile error:', err);
+    }
+    return null;
+  };
+
   return (
     <LoginContext.Provider
       value={{
@@ -307,6 +329,7 @@ export const Loginprovider = ({ children }) => {
         UpdateProfile,
         UpdateInterests,
         DeleteAccount,
+        RefreshProfile,
         setLogout,
       }}>
       {children}

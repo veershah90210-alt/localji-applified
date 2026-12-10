@@ -229,6 +229,12 @@ router.post('/categories', (req, res) => {
     return res.status(400).json({ success: 0, status: 'error', message: 'Name is required' });
   }
   const db = getDb();
+  const existing = db
+    .prepare('SELECT id FROM categories WHERE LOWER(name) = LOWER(?)')
+    .get(String(name).trim());
+  if (existing) {
+    return res.status(409).json({ success: 0, status: 'error', message: 'Category already exists' });
+  }
   const info = db
     .prepare('INSERT INTO categories (name, icon) VALUES (?, ?)')
     .run(String(name).trim(), icon);

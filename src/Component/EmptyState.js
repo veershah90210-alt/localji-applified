@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 import CustomButton from './CustomButton';
 
@@ -11,11 +12,13 @@ const EmptyState = ({
   actionTitle,
   onAction,
 }) => {
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   return (
     <View style={styles.container}>
-      <Ionicons name={icon} size={64} color={colors.gold} />
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.subtitle}>{subtitle}</Text>
+      <Ionicons name={icon} size={64} color={t.gold} />
+      <Text style={[styles.title, { color: t.textWhite }]}>{title}</Text>
+      <Text style={[styles.subtitle, { color: t.textMuted }]}>{subtitle}</Text>
       {actionTitle && onAction ? (
         <CustomButton
           title={actionTitle}

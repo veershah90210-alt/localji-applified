@@ -13,6 +13,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useLoginContext } from '../context/login_context';
+import { useBasicContext } from '../context/basic_context';
 import CustomInput from '../Component/CustomInput';
 import CustomButton from '../Component/CustomButton';
 import colors from '../Utils/colors';
@@ -22,6 +23,8 @@ const LoginScreen = props => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { LoginUser, login_loading } = useLoginContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
 
   const handleLogin = () => {
     if (!isValidEmail(email)) {
@@ -44,8 +47,8 @@ const LoginScreen = props => {
   };
 
   return (
-    <LinearGradient colors={colors.gradient} style={styles.container}>
-      <StatusBar backgroundColor={colors.themecolor} barStyle="light-content" />
+    <LinearGradient colors={t.gradient} style={styles.container}>
+      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}>
