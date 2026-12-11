@@ -104,3 +104,22 @@ export const getBrandImageUri = item => {
 export const getCategoryImageUri = categoryName => {
   return CATEGORY_IMAGES[categoryName] || DEFAULT_OFFER_IMAGE;
 };
+
+const CATEGORY_ICON_IMAGES = {
+  'Food & Dining': require('../assets/images/categories/food_dining.png'),
+  'Cafes & Bakery': require('../assets/images/categories/cafe_bakery.png'),
+  'Cafe & Bakery': require('../assets/images/categories/cafe_bakery.png'),
+  'Salon & Spa': require('../assets/images/categories/salon_spa.png'),
+  'Fitness & Gym': require('../assets/images/categories/fitness_gym.png'),
+  'Fashion & Retail': require('../assets/images/categories/fashion_retail.png'),
+  Electronics: require('../assets/images/categories/electronics.png'),
+  Groceries: require('../assets/images/categories/groceries.png'),
+  Entertainment: require('../assets/images/categories/entertainment.png'),
+};
+
+export const getCategoryIconSource = categoryName => {
+  if (!categoryName) {
+    return null;
+  }
+  return CATEGORY_ICON_IMAGES[categoryName] || null;
+};

@@ -6,9 +6,7 @@ import {
   ScrollView,
   FlatList,
   TouchableOpacity,
-  LayoutAnimation,
-  Platform,
-  UIManager,
+  Animated,
   Modal,
   RefreshControl,
   StatusBar,
@@ -25,12 +23,8 @@ import MerchantCard from '../../Component/MerchantCard';
 import Loader from '../../Component/Loader';
 import EmptyState from '../../Component/EmptyState';
 import colors from '../../Utils/colors';
-import { getOfferImageUri } from '../../Utils/media';
+import { getCategoryIconSource, getOfferImageUri } from '../../Utils/media';
 import { formatCurrency } from '../../Utils/validation';
-
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
 
 const HomeScreen = props => {
   const { user_info } = useLoginContext();
@@ -50,8 +44,9 @@ const HomeScreen = props => {
 
   const [refreshing, setRefreshing] = useState(false);
   const [locationModal, setLocationModal] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const collapsedRef = useRef(false);
+  const [compactVisible, setCompactVisible] = useState(false);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const compactVisibleRef = useRef(false);
   const didAutoDetectRef = useRef(false);
   const citySearchTimerRef = useRef(null);
 
@@ -63,6 +58,19 @@ const HomeScreen = props => {
       FetchCities(String(text || '').trim());
     }, 120);
   };
+
+  useEffect(() => {
+    const id = scrollY.addListener(({ value }) => {
+      if (value > 110 && !compactVisibleRef.current) {
+        compactVisibleRef.current = true;
+        setCompactVisible(true);
+      } else if (value <= 110 && compactVisibleRef.current) {
+        compactVisibleRef.current = false;
+        setCompactVisible(false);
+      }
+    });
+    return () => scrollY.removeListener(id);
+  }, [scrollY]);
 
   useEffect(() => {
     if (!didAutoDetectRef.current && selected_location?.mode !== 'manual') {
@@ -113,34 +121,6 @@ const HomeScreen = props => {
       mode: 'manual',
     });
     setLocationModal(false);
-  };
-
-  const FLUID_COLLAPSE = {
-    duration: 240,
-    create: {
-      type: LayoutAnimation.Types.easeInEaseOut,
-      property: LayoutAnimation.Properties.opacity,
-    },
-    update: {
-      type: LayoutAnimation.Types.easeInEaseOut,
-    },
-    delete: {
-      type: LayoutAnimation.Types.easeInEaseOut,
-      property: LayoutAnimation.Properties.opacity,
-    },
-  };
-
-  const handleFeedScroll = e => {
-    const y = e?.nativeEvent?.contentOffset?.y || 0;
-    if (y > 40 && !collapsedRef.current) {
-      collapsedRef.current = true;
-      LayoutAnimation.configureNext(FLUID_COLLAPSE);
-      setIsCollapsed(true);
-    } else if (y < 8 && collapsedRef.current) {
-      collapsedRef.current = false;
-      LayoutAnimation.configureNext(FLUID_COLLAPSE);
-      setIsCollapsed(false);
-    }
   };
 
   const openOffer = item => {
@@ -236,70 +216,121 @@ const HomeScreen = props => {
             Search deals, stores, cafes...
           </Text>
         </TouchableOpacity>
-
-        {/* Sticky Categories: 2x4 Large Icons -> 1 Compact Row on Scroll */}
-        {topCategories.length > 0 ? (
-          isCollapsed ? (
-            <View style={styles.categoryRowCompact}>
-              {topCategories.map(cat => (
-                <TouchableOpacity
-                  key={cat.id}
-                  activeOpacity={0.8}
-                  style={styles.categoryTileCompact}
-                  onPress={() =>
-                    props.navigation.navigate('ExploreTab', { categoryId: cat.id })
-                  }>
-                  <Ionicons
-                    name={cat.icon || 'pricetag-outline'}
-                    size={19}
-                    color="#FF6200"
-                  />
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : (
-            <View style={styles.categoryGrid}>
-              {topCategories.map(cat => (
-                <View key={cat.id} style={styles.categoryCell}>
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    style={styles.categoryTile}
-                    onPress={() =>
-                      props.navigation.navigate('ExploreTab', { categoryId: cat.id })
-                    }>
-                    <Ionicons
-                      name={cat.icon || 'pricetag-outline'}
-                      size={26}
-                      color="#FF6200"
-                    />
-                  </TouchableOpacity>
-                </View>
-              ))}
-            </View>
-          )
-        ) : null}
       </View>
 
       {home_loading && !refreshing ? (
         <Loader />
       ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          bounces
-          overScrollMode="always"
-          decelerationRate="normal"
-          scrollEventThrottle={16}
-          nestedScrollEnabled
-          onScroll={handleFeedScroll}
-          contentContainerStyle={styles.scrollContent}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={['#FF6200']}
-              tintColor="#FF6200"
-            />
-          }>
+        <View style={styles.feedWrap}>
+          {topCategories.length > 0 ? (
+            <Animated.View
+              pointerEvents={compactVisible ? 'auto' : 'none'}
+              style={[
+                styles.compactStickyBar,
+                {
+                  opacity: scrollY.interpolate({
+                    inputRange: [85, 130],
+                    outputRange: [0, 1],
+                    extrapolate: 'clamp',
+                  }),
+                  transform: [
+                    {
+                      translateY: scrollY.interpolate({
+                        inputRange: [85, 130],
+                        outputRange: [-10, 0],
+                        extrapolate: 'clamp',
+                      }),
+                    },
+                  ],
+                },
+              ]}>
+              <View style={styles.categoryRowCompact}>
+                {topCategories.map(cat => {
+                  const iconSource = getCategoryIconSource(cat.name);
+                  return (
+                    <TouchableOpacity
+                      key={cat.id}
+                      activeOpacity={0.8}
+                      style={styles.categoryTileCompact}
+                      onPress={() =>
+                        props.navigation.navigate('ExploreTab', { categoryId: cat.id })
+                      }>
+                      {iconSource ? (
+                        <Image
+                          source={iconSource}
+                          style={styles.categoryIcon}
+                          resizeMode="contain"
+                        />
+                      ) : (
+                        <Ionicons
+                          name={cat.icon || 'pricetag-outline'}
+                          size={18}
+                          color="#FF6200"
+                        />
+                      )}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </Animated.View>
+          ) : null}
+
+          <Animated.ScrollView
+            showsVerticalScrollIndicator={false}
+            overScrollMode="never"
+            decelerationRate="normal"
+            scrollEventThrottle={16}
+            nestedScrollEnabled
+            onScroll={Animated.event(
+              [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+              { useNativeDriver: true },
+            )}
+            contentContainerStyle={styles.scrollContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={['#FF6200']}
+                tintColor="#FF6200"
+              />
+            }>
+          {/* 2x4 Category Grid */}
+          {topCategories.length > 0 ? (
+            <View style={styles.categorySection}>
+              <View style={styles.categoryGrid}>
+                {topCategories.map(cat => {
+                  const iconSource = getCategoryIconSource(cat.name);
+                  return (
+                    <View key={cat.id} style={styles.categoryCell}>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        style={styles.categoryTile}
+                        onPress={() =>
+                          props.navigation.navigate('ExploreTab', { categoryId: cat.id })
+                        }>
+                        {iconSource ? (
+                          <Image
+                            source={iconSource}
+                            style={styles.categoryIcon}
+                            resizeMode="contain"
+                          />
+                        ) : (
+                          <Ionicons
+                            name={cat.icon || 'pricetag-outline'}
+                            size={22}
+                            color="#FF6200"
+                          />
+                        )}
+                      </TouchableOpacity>
+                      <Text style={styles.categoryLabel} numberOfLines={1}>
+                        {cat.name}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
           {/* Savings Summary Card (Replaces removed Savings Tab) */}
           <TouchableOpacity
             activeOpacity={0.85}
@@ -423,7 +454,8 @@ const HomeScreen = props => {
               />
             </View>
           ) : null}
-        </ScrollView>
+          </Animated.ScrollView>
+        </View>
       )}
 
       {/* Location Picker Modal */}
@@ -573,7 +605,6 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: '#F5F6F8',
     marginHorizontal: 16,
-    marginBottom: 12,
     paddingHorizontal: 14,
     height: 44,
     borderRadius: 12,
@@ -585,38 +616,82 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     fontSize: 14,
   },
+  categorySection: {
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 16,
+    marginBottom: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#EAECEF',
+  },
   categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    paddingHorizontal: 16,
     justifyContent: 'space-between',
-    rowGap: 8,
+    rowGap: 12,
   },
   categoryCell: {
-    width: '23.5%',
+    width: '24%',
+    alignItems: 'center',
   },
   categoryTile: {
-    height: 62,
+    width: 48,
+    height: 48,
     borderRadius: 14,
-    backgroundColor: '#FFF7F2',
+    backgroundColor: '#FFF6F0',
     borderWidth: 1,
-    borderColor: '#FFE0CC',
+    borderColor: '#FFE4D1',
+    padding: 9,
     justifyContent: 'center',
     alignItems: 'center',
   },
+  categoryIcon: {
+    width: '100%',
+    height: '100%',
+  },
+  categoryLabel: {
+    marginTop: 5,
+    fontSize: 10.5,
+    fontWeight: '600',
+    color: '#374151',
+    textAlign: 'center',
+  },
+  feedWrap: {
+    flex: 1,
+    position: 'relative',
+  },
+  compactStickyBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EAECEF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 4,
+  },
   categoryRowCompact: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    gap: 6,
     justifyContent: 'space-between',
+    alignItems: 'center',
   },
   categoryTileCompact: {
-    flex: 1,
-    height: 40,
+    width: 34,
+    height: 34,
     borderRadius: 10,
-    backgroundColor: '#FFF7F2',
+    backgroundColor: '#FFF6F0',
     borderWidth: 1,
-    borderColor: '#FFE0CC',
+    borderColor: '#FFE4D1',
+    padding: 6,
     justifyContent: 'center',
     alignItems: 'center',
   },
