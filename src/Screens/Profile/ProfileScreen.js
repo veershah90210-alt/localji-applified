@@ -48,14 +48,14 @@ const ScaleRow = ({ children, onPress, style, disabled = false }) => {
   };
 
   return (
-    <Animated.View style={{ transform: [{ scale }] }}>
+    <Animated.View style={[{ transform: [{ scale }] }, style]}>
       <TouchableOpacity
         activeOpacity={0.85}
         disabled={disabled}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         onPress={onPress}
-        style={style}>
+        style={styles.scaleRowTouchable}>
         {children}
       </TouchableOpacity>
     </Animated.View>
@@ -147,7 +147,6 @@ const ProfileScreen = props => {
           </Text>
         ) : null}
       </View>
-      <Ionicons name="chevron-forward" size={18} color="#8C7E74" />
     </ScaleRow>
   );
 
@@ -425,11 +424,12 @@ const ProfileScreen = props => {
             : null}
         </GlassCard>
 
-        {/* Grouped Settings: Activity & Preferences */}
-        <Text style={styles.sectionTitle}>PREFERENCES &amp; ACTIVITY</Text>
-        <GlassCard style={styles.groupCard}>
-          {user_info?.role === 'customer'
-            ? renderSettingRow({
+        {/* Grouped Settings: Preferences (Customer only) */}
+        {user_info?.role === 'customer' ? (
+          <>
+            <Text style={styles.sectionTitle}>PREFERENCES</Text>
+            <GlassCard style={styles.groupCard}>
+              {renderSettingRow({
                 icon: 'heart-outline',
                 label: 'Deal Interests & Categories',
                 subtitle:
@@ -438,24 +438,11 @@ const ProfileScreen = props => {
                     : 'Personalize your local deal feed',
                 onPress: () =>
                   props.navigation.navigate('OnboardingInterests', { fromProfile: true }),
-              })
-            : null}
-          {user_info?.role === 'customer'
-            ? renderSettingRow({
-                icon: 'storefront-outline',
-                label: 'Followed Stores',
-                subtitle: `${followedMerchants} followed • ${couponsRedeemed} redeemed • ${reviewsWritten} reviews`,
-                onPress: () => props.navigation.navigate('FollowingMerchantsScreen'),
-              })
-            : null}
-          {renderSettingRow({
-            icon: 'notifications-outline',
-            label: 'Notifications',
-            subtitle: 'Offers, redemptions & account alerts',
-            onPress: () => props.navigation.navigate('NotificationsScreen'),
-            isLast: true,
-          })}
-        </GlassCard>
+                isLast: true,
+              })}
+            </GlassCard>
+          </>
+        ) : null}
 
         {/* Grouped Settings: Support */}
         <Text style={styles.sectionTitle}>SUPPORT</Text>
@@ -728,7 +715,9 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   statCol: { flex: 1 },
+  scaleRowTouchable: { width: '100%' },
   statCard: {
+    width: '100%',
     borderRadius: 20,
     paddingVertical: 14,
     paddingHorizontal: 8,

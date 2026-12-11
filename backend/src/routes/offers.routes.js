@@ -323,13 +323,26 @@ router.get('/merchants/:id', optionalAuth, (req, res) => {
 
   const reviews = db
     .prepare(
-      `SELECT r.id, r.rating, r.comment, r.created_at, u.name AS user_name
+      `SELECT r.id, r.user_id, r.rating, r.comment, r.created_at, u.name AS user_name
        FROM reviews r
        JOIN users u ON u.id = r.user_id
        WHERE r.merchant_id = ?
        ORDER BY r.created_at DESC`,
     )
     .all(merchant.id);
+
+  const breakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+  let ratingSum = 0;
+  for (const rev of reviews) {
+    const r = Math.min(5, Math.max(1, Math.round(Number(rev.rating) || 0)));
+    breakdown[r] = (breakdown[r] || 0) + 1;
+    ratingSum += Number(rev.rating) || 0;
+  }
+  const rating_summary = {
+    average_rating: reviews.length > 0 ? Math.round((ratingSum / reviews.length) * 10) / 10 : 0,
+    total_reviews: reviews.length,
+    breakdown,
+  };
 
   let is_following = false;
   if (req.user) {
@@ -348,6 +361,7 @@ router.get('/merchants/:id', optionalAuth, (req, res) => {
       is_following,
       offers,
       reviews,
+      rating_summary,
     },
   });
 });
@@ -435,7 +449,7 @@ router.post('/reviews', authenticate, (req, res) => {
 
   const created = db
     .prepare(
-      `SELECT r.id, r.rating, r.comment, r.created_at, u.name AS user_name
+      `SELECT r.id, r.user_id, r.rating, r.comment, r.created_at, u.name AS user_name
        FROM reviews r JOIN users u ON u.id = r.user_id WHERE r.id = ?`,
     )
     .get(Number(info.lastInsertRowid));
@@ -445,6 +459,51 @@ router.post('/reviews', authenticate, (req, res) => {
     status: 'success',
     data: created,
   });
+});
+
+router.put('/reviews/:id', authenticate, (req, res) => {
+  const { rating, comment = '' } = req.body || {};
+  if (!rating || Number(rating) < 1 || Number(rating) > 5) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'Rating (1-5) is required',
+    });
+  }
+  const db = getDb();
+  const existing = db.prepare('SELECT id, user_id FROM reviews WHERE id = ?').get(req.params.id);
+  if (!existing) {
+    return res.status(404).json({ success: 0, status: 'error', message: 'Review not found' });
+  }
+  if (Number(existing.user_id) !== Number(req.user.id)) {
+    return res.status(403).json({ success: 0, status: 'error', message: 'You can only edit your own reviews' });
+  }
+  db.prepare('UPDATE reviews SET rating = ?, comment = ? WHERE id = ?').run(
+    Number(rating),
+    String(comment).trim(),
+    existing.id,
+  );
+  const updated = db
+    .prepare(
+      `SELECT r.id, r.user_id, r.rating, r.comment, r.created_at, u.name AS user_name
+       FROM reviews r JOIN users u ON u.id = r.user_id WHERE r.id = ?`,
+    )
+    .get(existing.id);
+
+  return res.json({ success: 1, status: 'success', data: updated });
+});
+
+router.delete('/reviews/:id', authenticate, (req, res) => {
+  const db = getDb();
+  const existing = db.prepare('SELECT id, user_id FROM reviews WHERE id = ?').get(req.params.id);
+  if (!existing) {
+    return res.status(404).json({ success: 0, status: 'error', message: 'Review not found' });
+  }
+  if (Number(existing.user_id) !== Number(req.user.id)) {
+    return res.status(403).json({ success: 0, status: 'error', message: 'You can only delete your own reviews' });
+  }
+  db.prepare('DELETE FROM reviews WHERE id = ?').run(existing.id);
+  return res.json({ success: 1, status: 'success', message: 'Review deleted' });
 });
 
 router.post('/reports', authenticate, (req, res) => {

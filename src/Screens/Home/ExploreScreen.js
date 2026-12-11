@@ -305,7 +305,7 @@ const ExploreScreen = props => {
               onSubmitEditing={runSearch}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setSearchFocused(false)}
-              placeholder="Search offers, merchants, categories..."
+              placeholder="Search deals, stores..."
               placeholderTextColor="#8C7F75"
               style={styles.searchInput}
               returnKeyType="search"
@@ -473,7 +473,7 @@ const ExploreScreen = props => {
               onSubmitEditing={runMerchantSearch}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setSearchFocused(false)}
-              placeholder="Search merchants by name, category, area..."
+              placeholder="Search merchants, areas..."
               placeholderTextColor="#8C7F75"
               style={styles.searchInput}
               returnKeyType="search"

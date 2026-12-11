@@ -9,13 +9,17 @@ import {
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios from 'axios';
 import { useFocusEffect } from '@react-navigation/native';
 import { useMerchantContext } from '../../context/merchant_context';
 import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
+import ReviewCard from '../../Component/ReviewCard';
 import Loader from '../../Component/Loader';
 import colors from '../../Utils/colors';
+import { ACCEPT_HEADER, BASE_URL } from '../../Utils/baseUrl';
 import { formatCurrency, formatDate } from '../../Utils/validation';
 
 const StatBox = ({ label, value, icon, t }) => (
@@ -39,16 +43,34 @@ const MerchantDashboardScreen = props => {
   const { theme } = useBasicContext();
   const t = theme || colors;
   const [refreshing, setRefreshing] = useState(false);
+  const [merchantReviews, setMerchantReviews] = useState([]);
+  const [ratingSummary, setRatingSummary] = useState(null);
+
+  const fetchMerchantReviews = useCallback(async () => {
+    try {
+      const token = await AsyncStorage.getItem('token');
+      const res = await axios.get(`${BASE_URL}merchant/reviews`, {
+        headers: { Accept: ACCEPT_HEADER, Authorization: `Bearer ${token}` },
+      });
+      if (res.data?.success === 1) {
+        setMerchantReviews(res.data.data?.reviews || []);
+        setRatingSummary(res.data.data?.rating_summary || null);
+      }
+    } catch (_err) {
+      // ignore if merchant profile not yet registered
+    }
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       FetchMerchantDashboard(props);
+      fetchMerchantReviews();
     }, []),
   );
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await FetchMerchantDashboard(props);
+    await Promise.all([FetchMerchantDashboard(props), fetchMerchantReviews()]);
     setRefreshing(false);
   };
 
@@ -197,6 +219,25 @@ const MerchantDashboardScreen = props => {
                 </View>
               ))
             )}
+            <Text style={[styles.sectionTitle, { color: t.gold }]}>CUSTOMER REVIEWS</Text>
+            {ratingSummary && ratingSummary.total_reviews > 0 ? (
+              <View style={[styles.reviewSummaryBox, { backgroundColor: t.surface, borderColor: t.border }]}>
+                <Ionicons name="star" size={20} color={t.gold} />
+                <Text style={[styles.reviewAvgText, { color: t.textWhite }]}>
+                  {ratingSummary.average_rating} / 5
+                </Text>
+                <Text style={[styles.reviewCountText, { color: t.textMuted }]}>
+                  ({ratingSummary.total_reviews} {ratingSummary.total_reviews === 1 ? 'review' : 'reviews'})
+                </Text>
+              </View>
+            ) : null}
+            {merchantReviews.length === 0 ? (
+              <Text style={[styles.emptyActivity, { color: t.textMuted }]}>
+                No customer reviews yet.
+              </Text>
+            ) : (
+              merchantReviews.map(rev => <ReviewCard key={`mrev-${rev.id}`} item={rev} />)
+            )}
           </>
         ) : null}
       </ScrollView>
@@ -275,4 +316,15 @@ const styles = StyleSheet.create({
   activityRight: { alignItems: 'flex-end', justifyContent: 'center' },
   activityAmt: { fontSize: 14, fontWeight: '800' },
   activityBill: { fontSize: 11, marginTop: 2 },
+  reviewSummaryBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    marginBottom: 4,
+  },
+  reviewAvgText: { fontSize: 16, fontWeight: '900' },
+  reviewCountText: { fontSize: 13, fontWeight: '600' },
 });

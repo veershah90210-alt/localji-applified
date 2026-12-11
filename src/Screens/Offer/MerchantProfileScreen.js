@@ -11,8 +11,12 @@ import {
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios from 'axios';
+import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useOfferContext } from '../../context/offer_context';
 import { useBasicContext } from '../../context/basic_context';
+import { useLoginContext } from '../../context/login_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
 import CustomInput from '../../Component/CustomInput';
@@ -21,6 +25,7 @@ import OfferCard from '../../Component/OfferCard';
 import ReviewCard from '../../Component/ReviewCard';
 import Loader from '../../Component/Loader';
 import colors from '../../Utils/colors';
+import { ACCEPT_HEADER, BASE_URL } from '../../Utils/baseUrl';
 import { getMerchantImages } from '../../Utils/media';
 
 const MerchantProfileScreen = props => {
@@ -34,9 +39,14 @@ const MerchantProfileScreen = props => {
     review_loading,
   } = useOfferContext();
   const { theme } = useBasicContext();
+  const { user_info } = useLoginContext();
   const t = theme || colors;
 
   const [reviewModal, setReviewModal] = useState(false);
+  const [editingReview, setEditingReview] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deletingReview, setDeletingReview] = useState(false);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [previewUri, setPreviewUri] = useState(null);
@@ -56,13 +66,88 @@ const MerchantProfileScreen = props => {
         .filter(Boolean)
     : [];
 
+  const openNewReview = () => {
+    setEditingReview(null);
+    setRating(5);
+    setComment('');
+    setReviewModal(true);
+  };
+
+  const openEditReview = rev => {
+    setEditingReview(rev);
+    setRating(Number(rev.rating) || 5);
+    setComment(rev.comment || '');
+    setReviewModal(true);
+  };
+
   const handleReviewSubmit = async () => {
+    if (editingReview) {
+      setSavingEdit(true);
+      try {
+        const token = await AsyncStorage.getItem('token');
+        const res = await axios.put(
+          `${BASE_URL}reviews/${editingReview.id}`,
+          { rating, comment },
+          { headers: { Accept: ACCEPT_HEADER, Authorization: `Bearer ${token}` } },
+        );
+        if (res.data?.success === 1) {
+          Toast.show({
+            type: ALERT_TYPE.SUCCESS,
+            title: 'Review Updated',
+            textBody: 'Your review has been updated.',
+          });
+          setReviewModal(false);
+          setEditingReview(null);
+          setComment('');
+          await FetchMerchantDetail(merchant.id, props);
+        }
+      } catch (err) {
+        Toast.show({
+          type: ALERT_TYPE.DANGER,
+          title: 'Error',
+          textBody: err.response?.data?.message || 'Unable to update review',
+        });
+      } finally {
+        setSavingEdit(false);
+      }
+      return;
+    }
+
     await SubmitReview(
       { merchant_id: merchant.id, rating, comment },
       props,
     );
     setReviewModal(false);
     setComment('');
+    await FetchMerchantDetail(merchant.id, props);
+  };
+
+  const handleConfirmDeleteReview = async () => {
+    if (!deleteTarget) return;
+    setDeletingReview(true);
+    try {
+      const token = await AsyncStorage.getItem('token');
+      const res = await axios.delete(`${BASE_URL}reviews/${deleteTarget.id}`, {
+        headers: { Accept: ACCEPT_HEADER, Authorization: `Bearer ${token}` },
+      });
+      if (res.data?.success === 1) {
+        Toast.show({
+          type: ALERT_TYPE.SUCCESS,
+          title: 'Review Deleted',
+          textBody: 'Your review has been removed.',
+        });
+        setDeleteTarget(null);
+        await FetchMerchantDetail(merchant.id, props);
+      }
+    } catch (err) {
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Error',
+        textBody: err.response?.data?.message || 'Unable to delete review',
+      });
+    } finally {
+      setDeletingReview(false);
+    }
   };
 
   return (
@@ -106,7 +191,19 @@ const MerchantProfileScreen = props => {
                 </View>
               ) : null}
             </View>
-            <Text style={[styles.name, { color: t.textWhite }]}>{merchant.business_name}</Text>
+            <View style={styles.nameRatingRow}>
+              <Text style={[styles.name, { color: t.textWhite, flex: 1 }]} numberOfLines={2}>
+                {merchant.business_name}
+              </Text>
+              <View style={[styles.topRatingPill, { backgroundColor: t.goldFaint, borderColor: t.border }]}>
+                <Ionicons name="star" size={13} color={t.gold} />
+                <Text style={[styles.topRatingText, { color: t.textWhite }]}>
+                  {merchant.rating_summary?.total_reviews > 0
+                    ? `${merchant.rating_summary.average_rating} (${merchant.rating_summary.total_reviews})`
+                    : 'New'}
+                </Text>
+              </View>
+            </View>
             <Text style={[styles.cat, { color: t.gold }]}>
               {merchant.category_name || 'Local Business'} • {merchant.city}
               {merchant.price_range ? ` • ${merchant.price_range}` : ''}
@@ -197,17 +294,73 @@ const MerchantProfileScreen = props => {
 
           <View style={styles.reviewsHeader}>
             <Text style={[styles.sectionTitle, { color: t.gold }]}>Customer Reviews</Text>
-            <TouchableOpacity onPress={() => setReviewModal(true)}>
+            <TouchableOpacity onPress={openNewReview}>
               <Text style={[styles.writeReview, { color: t.gold }]}>+ Write Review</Text>
             </TouchableOpacity>
           </View>
+
+          {merchant.rating_summary && merchant.rating_summary.total_reviews > 0 ? (
+            <View style={[styles.ratingSummaryCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+              <View style={styles.ratingLeft}>
+                <Text style={[styles.avgRatingVal, { color: t.textWhite }]}>
+                  {merchant.rating_summary.average_rating}
+                </Text>
+                <View style={styles.avgStarsRow}>
+                  {[1, 2, 3, 4, 5].map(num => (
+                    <Ionicons
+                      key={num}
+                      name={num <= Math.round(merchant.rating_summary.average_rating) ? 'star' : 'star-outline'}
+                      size={13}
+                      color={t.gold}
+                    />
+                  ))}
+                </View>
+                <Text style={[styles.totalRevText, { color: t.textMuted }]}>
+                  {merchant.rating_summary.total_reviews}{' '}
+                  {merchant.rating_summary.total_reviews === 1 ? 'review' : 'reviews'}
+                </Text>
+              </View>
+              <View style={styles.ratingBars}>
+                {[5, 4, 3, 2, 1].map(star => {
+                  const count = merchant.rating_summary.breakdown?.[star] || 0;
+                  const pct =
+                    merchant.rating_summary.total_reviews > 0
+                      ? (count / merchant.rating_summary.total_reviews) * 100
+                      : 0;
+                  return (
+                    <View key={star} style={styles.barRow}>
+                      <Text style={[styles.barLabel, { color: t.textMuted }]}>{star}★</Text>
+                      <View style={[styles.barTrack, { backgroundColor: t.surfaceLight }]}>
+                        <View
+                          style={[
+                            styles.barFill,
+                            { backgroundColor: t.gold, width: `${pct}%` },
+                          ]}
+                        />
+                      </View>
+                      <Text style={[styles.barCount, { color: t.textMuted }]}>{count}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
           <View style={styles.reviewsWrap}>
             {(merchant.reviews || []).length === 0 ? (
               <Text style={[styles.noReviews, { color: t.textMuted }]}>
                 No reviews yet. Be the first!
               </Text>
             ) : (
-              merchant.reviews.map(rev => <ReviewCard key={rev.id} item={rev} />)
+              merchant.reviews.map(rev => (
+                <ReviewCard
+                  key={rev.id}
+                  item={rev}
+                  currentUserId={user_info?.id}
+                  onEdit={openEditReview}
+                  onDelete={setDeleteTarget}
+                />
+              ))
             )}
           </View>
         </ScrollView>
@@ -237,7 +390,7 @@ const MerchantProfileScreen = props => {
             contentContainerStyle={styles.modalScrollCenter}>
             <View style={[styles.modalCard, { backgroundColor: t.surface, borderColor: t.border }]}>
             <Text style={[styles.modalTitle, { color: t.textWhite }]}>
-              Rate {merchant?.business_name}
+              {editingReview ? 'Edit Your Review' : `Rate ${merchant?.business_name}`}
             </Text>
             <View style={styles.starsRow}>
               {[1, 2, 3, 4, 5].map(num => (
@@ -266,14 +419,43 @@ const MerchantProfileScreen = props => {
                 style={styles.modalBtn}
               />
               <CustomButton
-                title="Submit"
+                title={editingReview ? 'Save' : 'Submit'}
                 onPress={handleReviewSubmit}
-                loading={review_loading}
+                loading={review_loading || savingEdit}
                 style={styles.modalBtn}
               />
             </View>
             </View>
           </KeyboardAwareContainer>
+        </View>
+      </Modal>
+
+      {/* Delete Review Confirmation Modal */}
+      <Modal visible={Boolean(deleteTarget)} transparent animationType="fade">
+        <View style={[styles.modalOverlay, { backgroundColor: t.overlay }]}>
+          <View style={styles.modalScrollCenter}>
+            <View style={[styles.modalCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+              <Text style={[styles.modalTitle, { color: t.danger }]}>Delete Review?</Text>
+              <Text style={[styles.deleteSub, { color: t.textSecondary }]}>
+                Are you sure you want to permanently remove your review?
+              </Text>
+              <View style={styles.modalActions}>
+                <CustomButton
+                  title="Cancel"
+                  variant="outline"
+                  onPress={() => setDeleteTarget(null)}
+                  style={styles.modalBtn}
+                />
+                <CustomButton
+                  title="Delete"
+                  variant="danger"
+                  onPress={handleConfirmDeleteReview}
+                  loading={deletingReview}
+                  style={styles.modalBtn}
+                />
+              </View>
+            </View>
+          </View>
         </View>
       </Modal>
     </LinearGradient>
@@ -363,6 +545,22 @@ const styles = StyleSheet.create({
   },
   previewClose: { position: 'absolute', top: 44, right: 20, zIndex: 10 },
   previewImg: { width: '100%', height: '75%' },
+  nameRatingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  topRatingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  topRatingText: { fontSize: 12, fontWeight: '800' },
   name: { color: colors.white, fontSize: 22, fontWeight: '800' },
   cat: { color: colors.gold, fontSize: 13, fontWeight: '700', marginTop: 4 },
   desc: { color: colors.textSecondary, fontSize: 14, marginTop: 10, lineHeight: 20 },
@@ -420,4 +618,25 @@ const styles = StyleSheet.create({
   starsRow: { flexDirection: 'row', justifyContent: 'center', gap: 10, marginBottom: 16 },
   modalActions: { flexDirection: 'row', gap: 10 },
   modalBtn: { flex: 1 },
+  ratingSummaryCard: {
+    flexDirection: 'row',
+    marginHorizontal: 16,
+    marginTop: 10,
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    gap: 16,
+    alignItems: 'center',
+  },
+  ratingLeft: { alignItems: 'center', minWidth: 76 },
+  avgRatingVal: { fontSize: 28, fontWeight: '900' },
+  avgStarsRow: { flexDirection: 'row', gap: 2, marginTop: 2 },
+  totalRevText: { fontSize: 11, marginTop: 4, fontWeight: '600' },
+  ratingBars: { flex: 1, gap: 4 },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  barLabel: { fontSize: 11, fontWeight: '700', width: 22 },
+  barTrack: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
+  barFill: { height: '100%', borderRadius: 3 },
+  barCount: { fontSize: 11, width: 18, textAlign: 'right' },
+  deleteSub: { fontSize: 14, marginBottom: 16, lineHeight: 20 },
 });

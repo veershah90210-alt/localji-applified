@@ -258,6 +258,42 @@ router.put('/profile', authenticate, requireRole('merchant'), (req, res) => {
   return res.json({ success: 1, status: 'success', data: updated });
 });
 
+router.get('/reviews', authenticate, requireRole('merchant'), (req, res) => {
+  const db = getDb();
+  const merchant = resolveMerchantForActor(db, req.user.id);
+  if (!merchant) {
+    return res.status(404).json({ success: 0, status: 'error', message: 'Merchant not found' });
+  }
+  const reviews = db
+    .prepare(
+      `SELECT r.id, r.user_id, r.rating, r.comment, r.created_at, u.name AS user_name
+       FROM reviews r
+       JOIN users u ON u.id = r.user_id
+       WHERE r.merchant_id = ?
+       ORDER BY r.created_at DESC`,
+    )
+    .all(merchant.id);
+
+  const breakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+  let ratingSum = 0;
+  for (const rev of reviews) {
+    const r = Math.min(5, Math.max(1, Math.round(Number(rev.rating) || 0)));
+    breakdown[r] = (breakdown[r] || 0) + 1;
+    ratingSum += Number(rev.rating) || 0;
+  }
+  const rating_summary = {
+    average_rating: reviews.length > 0 ? Math.round((ratingSum / reviews.length) * 10) / 10 : 0,
+    total_reviews: reviews.length,
+    breakdown,
+  };
+
+  return res.json({
+    success: 1,
+    status: 'success',
+    data: { reviews, rating_summary },
+  });
+});
+
 router.get('/campaigns', authenticate, requireRole('merchant'), (req, res) => {
   const db = getDb();
   const merchant = resolveMerchantForActor(db, req.user.id);
