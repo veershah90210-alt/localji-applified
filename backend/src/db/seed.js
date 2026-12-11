@@ -172,30 +172,35 @@ function seedDatabase(db = getDb()) {
     );
   }
 
-  // Additional 5 Bengaluru customers
+  // Additional 9 customers (total 10 customers)
   const extraCustomers = [
-    ['Neha Verma', 'neha@localji.in', '9000000011'],
-    ['Rohan Kulkarni', 'rohan@localji.in', '9000000012'],
-    ['Ananya Rao', 'ananya@localji.in', '9000000013'],
-    ['Vikram Menon', 'vikram@localji.in', '9000000014'],
-    ['Kavya Shetty', 'kavya@localji.in', '9000000015'],
+    ['Neha Verma', 'neha@localji.in', '9000000011', 'Bengaluru', 'Koramangala, Bengaluru', 'Always on the lookout for brunch and coffee deals.'],
+    ['Rohan Kulkarni', 'rohan@localji.in', '9000000012', 'Bengaluru', 'HSR Layout, Bengaluru', 'Tech enthusiast & weekend foodie.'],
+    ['Ananya Rao', 'ananya@localji.in', '9000000013', 'Bengaluru', 'Jayanagar, Bengaluru', 'Spa, fitness, and sustainable fashion lover.'],
+    ['Vikram Menon', 'vikram@localji.in', '9000000014', 'Bengaluru', 'Whitefield, Bengaluru', 'Movie buff & gadget hunter.'],
+    ['Kavya Shetty', 'kavya@localji.in', '9000000015', 'Bengaluru', 'Malleshwaram, Bengaluru', 'Loves filter coffee and indie bakeries.'],
+    ['Devansh Patel', 'devansh@localji.in', '9000000016', 'Rajkot', 'Kalawad Road, Rajkot', 'Exploring the best cafes and diners in Rajkot.'],
+    ['Diya Jadeja', 'diya.jadeja@localji.in', '9000000017', 'Rajkot', 'Race Course Road, Rajkot', 'Fashion & wellness deals enthusiast.'],
+    ['Karan Parmar', 'karan@localji.in', '9000000018', 'Rajkot', '150 Feet Ring Road, Rajkot', 'Fitness & electronics deal hunter.'],
+    ['Meera Shah', 'meera@localji.in', '9000000019', 'Rajkot', 'Yagnik Road, Rajkot', 'Family dining & grocery savings fan.'],
   ];
   const custHash = bcrypt.hashSync('Customer@123', 10);
-  for (const [cName, cEmail, cPhone] of extraCustomers) {
+  for (const [cName, cEmail, cPhone, cCity, cAddr, cBio] of extraCustomers) {
     const exists = db.prepare('SELECT id FROM users WHERE email = ?').get(cEmail);
     if (!exists) {
       db.prepare(
-        "INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, 'customer', 'Bengaluru')",
-      ).run(cName, cEmail, cPhone, custHash);
+        "INSERT INTO users (name, email, phone, password_hash, role, city, address, bio) VALUES (?, ?, ?, ?, 'customer', ?, ?, ?)",
+      ).run(cName, cEmail, cPhone, custHash, cCity, cAddr, cBio);
     }
   }
 
-  // Additional 2 Bengaluru businesses with active campaigns
+  // Additional 14 businesses (9 more in Bengaluru + 5 in Rajkot = 15 total merchants)
   const extraBusinesses = [
     {
       ownerName: 'Koramangala Brew Owner',
       ownerEmail: 'coffee@localji.in',
       phone: '9000000021',
+      city: 'Bengaluru',
       businessName: 'Koramangala Roast & Brew',
       categoryName: 'Cafes & Bakery',
       description:
@@ -226,6 +231,7 @@ function seedDatabase(db = getDb()) {
       ownerName: 'Jayanagar Spa Owner',
       ownerEmail: 'aura@localji.in',
       phone: '9000000022',
+      city: 'Bengaluru',
       businessName: 'Aura Wellness Salon & Spa',
       categoryName: 'Salon & Spa',
       description:
@@ -252,6 +258,379 @@ function seedDatabase(db = getDb()) {
       maxDiscount: 200,
       totalLimit: 80,
     },
+    {
+      ownerName: 'IronPeak Fitness Owner',
+      ownerEmail: 'ironpeak@localji.in',
+      phone: '9000000023',
+      city: 'Bengaluru',
+      businessName: 'IronPeak Strength & Pilates',
+      categoryName: 'Fitness & Gym',
+      description:
+        'Performance training studio in HSR Layout equipped with Olympic lifting platforms, reformer pilates machines, and recovery cryo-saunas. Certified coaches run small-group HIIT and mobility sessions all day.',
+      address: '27th Main Road, HSR Layout Sector 1, Bengaluru',
+      lat: 12.9121,
+      lng: 77.6446,
+      gstin: '29IRONPK1234F1Z1',
+      openingHours: 'Mon–Sat: 5:30 AM – 10:00 PM',
+      website: 'https://ironpeak.localji.in',
+      highlights: 'Olympic lifting bays • Reformer pilates • Recovery sauna • Certified coaches',
+      priceRange: '₹₹₹ • ₹1,800/month pass',
+      images: [
+        'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=900&q=80',
+      ],
+      offerTitle: '30% Off Monthly & Trial Passes',
+      offerDesc: 'Get 30% off your first month or 5-day studio pass.',
+      terms: 'Valid for new & returning members on plans above ₹1,000. Max discount ₹500.',
+      discountType: 'percentage',
+      discountValue: 30,
+      minPurchase: 1000,
+      maxDiscount: 500,
+      totalLimit: 100,
+    },
+    {
+      ownerName: 'Loom & Linen Owner',
+      ownerEmail: 'loom@localji.in',
+      phone: '9000000024',
+      city: 'Bengaluru',
+      businessName: 'Loom & Linen Studio',
+      categoryName: 'Fashion & Retail',
+      description:
+        'Contemporary Indian handloom and organic linen apparel boutique on Church Street. Curated seasonal collections crafted with breathable natural dyes, tailored kurtas, and minimalist everyday wear.',
+      address: 'Church Street, Shanthala Nagar, Bengaluru',
+      lat: 12.9752,
+      lng: 77.6045,
+      gstin: '29LOOMLN1234F1Z3',
+      openingHours: 'Mon–Sun: 10:30 AM – 9:30 PM',
+      website: 'https://loomandlinen.localji.in',
+      highlights: 'Organic cotton & linen • Free alterations • Handloom weaves • Gift wrapping',
+      priceRange: '₹₹₹ • ₹1,500–₹4,500',
+      images: [
+        'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1483985988635-767283938640?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=900&q=80',
+      ],
+      offerTitle: 'Flat ₹400 Off Handloom Collection',
+      offerDesc: 'Save ₹400 on kurtas, shirts, and linen dresses.',
+      terms: 'Minimum purchase ₹1,800. Applicable on full-price apparel.',
+      discountType: 'fixed',
+      discountValue: 400,
+      minPurchase: 1800,
+      maxDiscount: 400,
+      totalLimit: 90,
+    },
+    {
+      ownerName: 'VoltHub Tech Owner',
+      ownerEmail: 'volthub@localji.in',
+      phone: '9000000025',
+      city: 'Bengaluru',
+      businessName: 'VoltHub Gadgets & Audio',
+      categoryName: 'Electronics',
+      description:
+        'Authorized multi-brand electronics and audiophile store on MG Road. Test flagship wireless headphones, mechanical keyboards, smartwatches, and fast-charging GaN accessories with instant warranty support.',
+      address: 'MG Road, Near Trinity Metro, Bengaluru',
+      lat: 12.9733,
+      lng: 77.6197,
+      gstin: '29VOLTHB1234F1Z4',
+      openingHours: 'Mon–Sun: 10:00 AM – 9:00 PM',
+      website: 'https://volthub.localji.in',
+      highlights: 'Live audio demo bar • Same-day repair • Official warranty • Zero-cost EMI',
+      priceRange: '₹₹₹ • ₹1,200+',
+      images: [
+        'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80',
+      ],
+      offerTitle: '15% Off Audio & Accessories',
+      offerDesc: 'Save 15% on headphones, chargers, and desk gear.',
+      terms: 'Valid on accessories above ₹999. Max discount ₹600.',
+      discountType: 'percentage',
+      discountValue: 15,
+      minPurchase: 999,
+      maxDiscount: 600,
+      totalLimit: 120,
+    },
+    {
+      ownerName: 'GreenBasket Mart Owner',
+      ownerEmail: 'greenbasket@localji.in',
+      phone: '9000000026',
+      city: 'Bengaluru',
+      businessName: 'GreenBasket Organic Market',
+      categoryName: 'Groceries',
+      description:
+        'Farm-fresh organic produce, cold-pressed oils, millet staples, and artisanal cheeses sourced directly from Karnataka farms. Restocked every morning at 6 AM in Malleshwaram.',
+      address: 'Sampige Road, Malleshwaram, Bengaluru',
+      lat: 13.0031,
+      lng: 77.5643,
+      gstin: '29GRNBKT1234F1Z5',
+      openingHours: 'Mon–Sun: 7:00 AM – 9:30 PM',
+      website: 'https://greenbasket.localji.in',
+      highlights: '100% pesticide-free • Farm-to-shelf daily • Zero-plastic refill bar • Fresh dairy',
+      priceRange: '₹₹ • Everyday essentials',
+      images: [
+        'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1506617420156-8e4536971650?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=900&q=80',
+      ],
+      offerTitle: 'Flat ₹150 Off Organic Groceries',
+      offerDesc: 'Instant ₹150 off on your weekly organic basket.',
+      terms: 'Minimum bill ₹750. Valid on fruits, veggies, and pantry.',
+      discountType: 'fixed',
+      discountValue: 150,
+      minPurchase: 750,
+      maxDiscount: 150,
+      totalLimit: 200,
+    },
+    {
+      ownerName: 'CineDome Lounge Owner',
+      ownerEmail: 'cinedome@localji.in',
+      phone: '9000000027',
+      city: 'Bengaluru',
+      businessName: 'CineDome Bowling & Arcade',
+      categoryName: 'Entertainment',
+      description:
+        'High-energy 12-lane neon bowling alley, VR racing pods, and retro arcade lounge in Whitefield. Great for weekend hangouts, birthday nights, and corporate socials with gourmet sliders on tap.',
+      address: 'ITPL Main Road, Whitefield, Bengaluru',
+      lat: 12.985,
+      lng: 77.7366,
+      gstin: '29CINEDM1234F1Z6',
+      openingHours: 'Mon–Sun: 11:00 AM – 12:00 AM',
+      website: 'https://cinedome.localji.in',
+      highlights: '12 bowling lanes • VR simulators • Retro arcade • Craft mocktails & bites',
+      priceRange: '₹₹ • ₹800 per person',
+      images: [
+        'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1511882150382-421056c89033?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1545128485-c400e7702796?auto=format&fit=crop&w=900&q=80',
+      ],
+      offerTitle: '35% Off Bowling & Arcade Combos',
+      offerDesc: 'Save 35% on 2-game bowling + arcade card bundles.',
+      terms: 'Valid Mon–Fri before 7 PM. Min spend ₹500, max discount ₹350.',
+      discountType: 'percentage',
+      discountValue: 35,
+      minPurchase: 500,
+      maxDiscount: 350,
+      totalLimit: 120,
+    },
+    {
+      ownerName: 'SpiceTrail Kitchen Owner',
+      ownerEmail: 'spicetrail@localji.in',
+      phone: '9000000028',
+      city: 'Bengaluru',
+      businessName: 'SpiceTrail Coastal Kitchen',
+      categoryName: 'Food & Dining',
+      description:
+        'Award-winning Mangalorean and coastal Karnataka dining room in JP Nagar. Famous for ghee roast, neer dosa, wood-grilled seafood, and kokum coolers prepared with heirloom family spice blends.',
+      address: '15th Cross, JP Nagar 2nd Phase, Bengaluru',
+      lat: 12.9063,
+      lng: 77.5857,
+      gstin: '29SPICET1234F1Z7',
+      openingHours: 'Tue–Sun: 12:00 PM – 11:00 PM',
+      website: 'https://spicetrail.localji.in',
+      highlights: 'Coastal specialties • Family dining • Fresh catch daily • Valet parking',
+      priceRange: '₹₹ • ₹1,100 for two',
+      images: [
+        'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80',
+      ],
+      offerTitle: '20% Off Coastal Thalis & Mains',
+      offerDesc: 'Enjoy 20% off dine-in seafood and vegetarian thalis.',
+      terms: 'Valid on orders above ₹450. Max discount ₹180.',
+      discountType: 'percentage',
+      discountValue: 20,
+      minPurchase: 450,
+      maxDiscount: 180,
+      totalLimit: 100,
+    },
+    {
+      ownerName: 'Crumb & Butter Owner',
+      ownerEmail: 'crumb@localji.in',
+      phone: '9000000029',
+      city: 'Bengaluru',
+      businessName: 'Crumb & Butter Patisserie',
+      categoryName: 'Cafes & Bakery',
+      description:
+        'French-inspired dessert bar and patisserie in Sadashivanagar. Known for Belgian chocolate entremets, pistachio éclairs, Basque burnt cheesecake, and ceremonial matcha lattes.',
+      address: 'Sankey Tank Road, Sadashivanagar, Bengaluru',
+      lat: 13.0068,
+      lng: 77.5812,
+      gstin: '29CRUMBB1234F1Z8',
+      openingHours: 'Mon–Sun: 9:00 AM – 10:30 PM',
+      website: 'https://crumbandbutter.localji.in',
+      highlights: 'Belgian chocolate • Eggless options • Outdoor garden • Custom celebration cakes',
+      priceRange: '₹₹ • ₹700 for two',
+      images: [
+        'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1517433670267-08bbd4be890f?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=80',
+      ],
+      offerTitle: 'Flat ₹120 Off Dessert Boxes',
+      offerDesc: 'Save ₹120 on pastry boxes and cheesecake slices.',
+      terms: 'Minimum bill ₹400. Valid for dine-in and takeaway.',
+      discountType: 'fixed',
+      discountValue: 120,
+      minPurchase: 400,
+      maxDiscount: 120,
+      totalLimit: 110,
+    },
+    // 5 Merchants in Rajkot
+    {
+      ownerName: 'Kathiyawad Haveli Owner',
+      ownerEmail: 'haveli.rajkot@localji.in',
+      phone: '9000000031',
+      city: 'Rajkot',
+      businessName: 'Kathiyawad Haveli Dining',
+      categoryName: 'Food & Dining',
+      description:
+        'Authentic heritage Kathiyawadi thali and modern Gujarati kitchen on Kalawad Road. Savor hand-pounded lasaniya bataka, bajra rotla with white butter, chaas, and warm gulab jamun in a courtyard setting.',
+      address: 'Kalawad Road, Near KKV Hall, Rajkot',
+      lat: 22.2889,
+      lng: 70.7794,
+      gstin: '24HAVELI1234F1Z1',
+      openingHours: 'Mon–Sun: 11:30 AM – 11:00 PM',
+      website: 'https://havelirajkot.localji.in',
+      highlights: 'Unlimited Kathiyawadi thali • Pure ghee • Family courtyard • Live folk music weekends',
+      priceRange: '₹₹ • ₹600 for two',
+      images: [
+        'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80',
+      ],
+      offerTitle: '20% Off Heritage Thalis',
+      offerDesc: 'Enjoy 20% off authentic Kathiyawadi thali dinners.',
+      terms: 'Valid on dine-in orders above ₹350. Max discount ₹150.',
+      discountType: 'percentage',
+      discountValue: 20,
+      minPurchase: 350,
+      maxDiscount: 150,
+      totalLimit: 140,
+    },
+    {
+      ownerName: 'Saffron & Steam Owner',
+      ownerEmail: 'saffron.rajkot@localji.in',
+      phone: '9000000032',
+      city: 'Rajkot',
+      businessName: 'Saffron & Steam Cafe',
+      categoryName: 'Cafes & Bakery',
+      description:
+        'Cozy specialty coffee house and waffle bar on Race Course Road, Rajkot. Serving cold-brew tonics, saffron-cardamom lattes, grilled paninis, and warm Belgian waffles late into the evening.',
+      address: 'Race Course Ring Road, Rajkot',
+      lat: 22.3016,
+      lng: 70.7939,
+      gstin: '24SAFFRN1234F1Z2',
+      openingHours: 'Mon–Sun: 8:30 AM – 11:30 PM',
+      website: 'https://saffronsteam.localji.in',
+      highlights: 'Late-night cafe • Board games • Free Wi-Fi • Eggless waffles',
+      priceRange: '₹₹ • ₹550 for two',
+      images: [
+        'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80',
+      ],
+      offerTitle: '25% Off Coffee & Waffles',
+      offerDesc: 'Save 25% on all cold brews, lattes, and Belgian waffles.',
+      terms: 'Valid all week on bills above ₹250. Max discount ₹125.',
+      discountType: 'percentage',
+      discountValue: 25,
+      minPurchase: 250,
+      maxDiscount: 125,
+      totalLimit: 120,
+    },
+    {
+      ownerName: 'Royal Glow Rajkot Owner',
+      ownerEmail: 'royalglow.rajkot@localji.in',
+      phone: '9000000033',
+      city: 'Rajkot',
+      businessName: 'Royal Glow Salon & Studio',
+      categoryName: 'Salon & Spa',
+      description:
+        'Modern unisex hair, skin, and bridal grooming studio on 150 Feet Ring Road. Offering keratin smoothing, hydra-facials, beard styling, and relaxing head-and-shoulder spa rituals.',
+      address: '150 Feet Ring Road, Near Crystal Mall, Rajkot',
+      lat: 22.2815,
+      lng: 70.7681,
+      gstin: '24ROYALG1234F1Z3',
+      openingHours: 'Tue–Sun: 10:00 AM – 8:30 PM',
+      website: 'https://royalglow.localji.in',
+      highlights: 'Hydra-facial suite • Unisex styling • Hygienic tools • Bridal packages',
+      priceRange: '₹₹ • ₹950 average',
+      images: [
+        'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=900&q=80',
+      ],
+      offerTitle: 'Flat ₹250 Off Hair & Facial Combos',
+      offerDesc: 'Instant ₹250 savings on haircut + grooming or facial combos.',
+      terms: 'Minimum spend ₹750. Prior booking recommended.',
+      discountType: 'fixed',
+      discountValue: 250,
+      minPurchase: 750,
+      maxDiscount: 250,
+      totalLimit: 90,
+    },
+    {
+      ownerName: 'Saurashtra Threads Owner',
+      ownerEmail: 'threads.rajkot@localji.in',
+      phone: '9000000034',
+      city: 'Rajkot',
+      businessName: 'Saurashtra Threads & Ethnic',
+      categoryName: 'Fashion & Retail',
+      description:
+        'Flagship ethnic and smart-casual apparel store on Yagnik Road, Rajkot. Showcasing bandhani prints, festive sherwanis, linen shirts, and handcrafted footwear for every occasion.',
+      address: 'Dr. Yagnik Road, Near Jagnath Temple, Rajkot',
+      lat: 22.2951,
+      lng: 70.7995,
+      gstin: '24SAURTH1234F1Z4',
+      openingHours: 'Mon–Sun: 10:30 AM – 9:30 PM',
+      website: 'https://saurashtrathreads.localji.in',
+      highlights: 'Authentic Bandhani • Festive wear • Custom fitting • Easy exchange',
+      priceRange: '₹₹ • ₹1,200–₹5,000',
+      images: [
+        'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1483985988635-767283938640?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=900&q=80',
+      ],
+      offerTitle: 'Flat ₹350 Off Festive & Casual Wear',
+      offerDesc: 'Save ₹350 on ethnic sets, bandhani dupattas, and linen shirts.',
+      terms: 'Valid on minimum purchase of ₹1,500.',
+      discountType: 'fixed',
+      discountValue: 350,
+      minPurchase: 1500,
+      maxDiscount: 350,
+      totalLimit: 100,
+    },
+    {
+      ownerName: 'TechZone Rajkot Owner',
+      ownerEmail: 'techzone.rajkot@localji.in',
+      phone: '9000000035',
+      city: 'Rajkot',
+      businessName: 'TechZone Mobile & Audio',
+      categoryName: 'Electronics',
+      description:
+        'Trusted smartphone accessories, smartwatches, and gaming peripherals hub on Amin Marg, Rajkot. Stocking fast chargers, TWS earbuds, laptop stands, and tempered glass with instant installation.',
+      address: 'Amin Marg, Near Kotecha Chowk, Rajkot',
+      lat: 22.2903,
+      lng: 70.7885,
+      gstin: '24TECHZN1234F1Z5',
+      openingHours: 'Mon–Sun: 10:00 AM – 9:00 PM',
+      website: 'https://techzonerajkot.localji.in',
+      highlights: 'Genuine accessories • Instant screen guard • 1-year replacement • Student discounts',
+      priceRange: '₹₹ • ₹500+',
+      images: [
+        'https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=80',
+      ],
+      offerTitle: '15% Off Earbuds & Smart Gear',
+      offerDesc: 'Get 15% off wireless earbuds, powerbanks, and smartwatches.',
+      terms: 'Valid on bills above ₹800. Max discount ₹450.',
+      discountType: 'percentage',
+      discountValue: 15,
+      minPurchase: 800,
+      maxDiscount: 450,
+      totalLimit: 110,
+    },
   ];
 
   const merchHash = bcrypt.hashSync('Merchant@123', 10);
@@ -264,9 +643,9 @@ function seedDatabase(db = getDb()) {
     if (!ownerRow) {
       const uInfo = db
         .prepare(
-          "INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, 'merchant', 'Bengaluru')",
+          "INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, 'merchant', ?)",
         )
-        .run(biz.ownerName, biz.ownerEmail, biz.phone, merchHash);
+        .run(biz.ownerName, biz.ownerEmail, biz.phone, merchHash, biz.city || 'Bengaluru');
       ownerId = Number(uInfo.lastInsertRowid);
     }
     const existingMerch = db
@@ -280,7 +659,7 @@ function seedDatabase(db = getDb()) {
             owner_user_id, business_name, category_id, description, address, city,
             latitude, longitude, contact_number, email, verification_info,
             images_json, opening_hours, website, highlights, price_range, status
-          ) VALUES (?, ?, ?, ?, ?, 'Bengaluru', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
         )
         .run(
           ownerId,
@@ -288,6 +667,7 @@ function seedDatabase(db = getDb()) {
           cat?.id || 1,
           biz.description,
           biz.address,
+          biz.city || 'Bengaluru',
           biz.lat,
           biz.lng,
           biz.phone,
@@ -382,6 +762,66 @@ function seedDatabase(db = getDb()) {
       validFrom,
       validUntil,
     );
+  }
+
+  // Seed rich reviews & ratings across all 15 merchants
+  const reviewCount = db.prepare('SELECT COUNT(*) AS cnt FROM reviews').get();
+  if (reviewCount.cnt === 0) {
+    const allCustomers = db
+      .prepare("SELECT id FROM users WHERE role = 'customer' ORDER BY id ASC")
+      .all();
+    const allMerchants = db
+      .prepare("SELECT id, business_name FROM merchants WHERE status = 'approved' ORDER BY id ASC")
+      .all();
+
+    const sampleComments = [
+      [5, 'Superb experience! QR voucher worked instantly at the counter and the staff was very welcoming.'],
+      [5, 'Great quality and awesome neighborhood deal. Definitely coming back with friends this weekend.'],
+      [4, 'Loved the ambiance and quick service. Good value with the Localji discount.'],
+      [4, 'Solid place! Slightly busy during evening hours, but the offer made it totally worth it.'],
+      [5, 'One of my favorite spots in the area. Clean, reliable, and generous portions/service.'],
+    ];
+
+    const insertReview = db.prepare(
+      'INSERT INTO reviews (merchant_id, user_id, rating, comment) VALUES (?, ?, ?, ?)',
+    );
+    for (let mIdx = 0; mIdx < allMerchants.length; mIdx += 1) {
+      const m = allMerchants[mIdx];
+      // 3-4 reviews per merchant from different seeded customers
+      const numReviews = 3 + (mIdx % 2);
+      for (let rIdx = 0; rIdx < numReviews; rIdx += 1) {
+        const cust = allCustomers[(mIdx + rIdx + 1) % allCustomers.length];
+        const [rVal, rText] = sampleComments[(mIdx + rIdx) % sampleComments.length];
+        if (cust) {
+          insertReview.run(m.id, cust.id, rVal, rText);
+        }
+      }
+    }
+  }
+
+  // Seed followed merchants for default customer
+  const mainCustomer = db
+    .prepare("SELECT id FROM users WHERE email = 'customer@localji.in'")
+    .get();
+  if (mainCustomer) {
+    const followCount = db
+      .prepare('SELECT COUNT(*) AS cnt FROM followed_merchants WHERE user_id = ?')
+      .get(mainCustomer.id);
+    if (followCount.cnt === 0) {
+      const top3 = db
+        .prepare("SELECT id FROM merchants WHERE status = 'approved' ORDER BY id ASC LIMIT 3")
+        .all();
+      const insFollow = db.prepare(
+        'INSERT OR IGNORE INTO followed_merchants (user_id, merchant_id) VALUES (?, ?)',
+      );
+      const updFollowerCount = db.prepare(
+        'UPDATE merchants SET followers_count = followers_count + 1 WHERE id = ?',
+      );
+      for (const m of top3) {
+        insFollow.run(mainCustomer.id, m.id);
+        updFollowerCount.run(m.id);
+      }
+    }
   }
 }
 
