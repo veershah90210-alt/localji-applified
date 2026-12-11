@@ -107,11 +107,15 @@ router.get('/cities', async (req, res) => {
 });
 
 router.get('/location/resolve', async (req, res) => {
-  const lat = Number(req.query.lat);
-  const lng = Number(req.query.lng);
+  const rawLat = String(req.query.lat ?? '').trim();
+  const rawLng = String(req.query.lng ?? '').trim();
+  const lat = Number(rawLat);
+  const lng = Number(rawLng);
   if (
-    Number.isNaN(lat) ||
-    Number.isNaN(lng) ||
+    !rawLat ||
+    !rawLng ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
     lat < -90 ||
     lat > 90 ||
     lng < -180 ||
@@ -178,6 +182,180 @@ router.get('/location/resolve', async (req, res) => {
       longitude: lng,
     },
   });
+});
+
+// OpenStreetMap (Photon + Nominatim) free store address lookup & geocoding (no API key required)
+function formatPhotonAddress(props = {}) {
+  const streetPart =
+    props.housenumber && props.street
+      ? `${props.housenumber} ${props.street}`
+      : props.street;
+  const parts = [
+    props.name,
+    streetPart,
+    props.suburb || props.district || props.locality,
+    props.city || props.county || props.state,
+    props.postcode,
+  ].filter(Boolean);
+  // Deduplicate adjacent identical segments
+  const unique = [];
+  for (const part of parts) {
+    if (unique[unique.length - 1] !== part) unique.push(part);
+  }
+  return unique.join(', ');
+}
+
+async function fetchOsmJson(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7000);
+  try {
+    const response = await fetch(url, {
+      headers: { 'User-Agent': 'LocaljiApp/1.0' },
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error(`OpenStreetMap returned HTTP ${response.status}`);
+    }
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+router.get('/places/autocomplete', async (req, res) => {
+  const input = String(req.query.input || '').trim();
+  const city = String(req.query.city || '').trim();
+  if (input.length < 2) {
+    return res.json({ success: 1, status: 'success', configured: true, data: [] });
+  }
+  try {
+    const queryText = city ? `${input}, ${city}` : input;
+    const url =
+      `https://photon.komoot.io/api/?q=${encodeURIComponent(queryText)}` +
+      `&limit=12&lang=en&lat=20.5937&lon=78.9629`;
+    const payload = await fetchOsmJson(url);
+    const features = Array.isArray(payload?.features) ? payload.features : [];
+    const cityLower = city.toLowerCase();
+    const predictions = features
+      .filter(f => !f.properties?.countrycode || f.properties.countrycode.toUpperCase() === 'IN')
+      .filter(f => {
+        if (!cityLower) return true;
+        const p = f.properties || {};
+        const candidates = [
+          p.city,
+          p.county,
+          p.district,
+          p.state_district,
+          p.locality,
+          p.state,
+          p.name,
+        ]
+          .filter(Boolean)
+          .map(s => String(s).toLowerCase());
+        return candidates.some(c => c.includes(cityLower) || cityLower.includes(c));
+      })
+      .slice(0, 6)
+      .map(f => {
+        const p = f.properties || {};
+        const coords = f.geometry?.coordinates || [];
+        const fullAddr = formatPhotonAddress(p);
+        const mainText = p.name || p.street || fullAddr.split(',')[0] || input;
+        const secondaryParts = [p.street, p.suburb || p.locality, p.city || p.state].filter(
+          x => x && x !== mainText,
+        );
+        const osmType = (p.osm_type || 'N').toUpperCase();
+        return {
+          place_id: `${osmType}${p.osm_id || ''}`,
+          description: fullAddr || mainText,
+          main_text: mainText,
+          secondary_text: secondaryParts.join(', '),
+          address: fullAddr || mainText,
+          city: p.city || p.county || p.state || city || '',
+          latitude: typeof coords[1] === 'number' ? coords[1] : null,
+          longitude: typeof coords[0] === 'number' ? coords[0] : null,
+        };
+      });
+    return res.json({ success: 1, status: 'success', configured: true, data: predictions });
+  } catch (err) {
+    return res.json({
+      success: 1,
+      status: 'success',
+      configured: true,
+      data: [],
+      message: `OpenStreetMap lookup unavailable (${err.message}). You can enter landmark & address manually.`,
+    });
+  }
+});
+
+router.get('/places/details', async (req, res) => {
+  const placeId = String(req.query.place_id || '').trim();
+  if (!placeId) {
+    return res.status(400).json({ success: 0, status: 'error', message: 'place_id is required' });
+  }
+  try {
+    const url =
+      `https://nominatim.openstreetmap.org/lookup?osm_ids=${encodeURIComponent(placeId)}&format=json&addressdetails=1`;
+    const rows = await fetchOsmJson(url);
+    const r = Array.isArray(rows) ? rows[0] : null;
+    if (!r) {
+      return res.status(404).json({
+        success: 0,
+        status: 'error',
+        message: 'Place details not found on OpenStreetMap',
+      });
+    }
+    const addr = r.address || {};
+    return res.json({
+      success: 1,
+      status: 'success',
+      data: {
+        place_id: placeId,
+        name: r.name || addr.amenity || addr.shop || '',
+        address: r.display_name || '',
+        city: addr.city || addr.town || addr.state_district || addr.state || '',
+        latitude: r.lat ? Number(r.lat) : null,
+        longitude: r.lon ? Number(r.lon) : null,
+      },
+    });
+  } catch (err) {
+    return res.status(502).json({
+      success: 0,
+      status: 'error',
+      message: `Failed to fetch OpenStreetMap details: ${err.message}`,
+    });
+  }
+});
+
+router.get('/places/geocode', async (req, res) => {
+  const address = String(req.query.address || '').trim();
+  if (!address) {
+    return res.status(400).json({ success: 0, status: 'error', message: 'address is required' });
+  }
+  try {
+    const url =
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&countrycodes=in&format=json&limit=1`;
+    const rows = await fetchOsmJson(url);
+    const first = Array.isArray(rows) ? rows[0] : null;
+    if (!first) {
+      return res.json({ success: 1, status: 'success', configured: true, data: null });
+    }
+    return res.json({
+      success: 1,
+      status: 'success',
+      configured: true,
+      data: {
+        address: first.display_name,
+        latitude: first.lat ? Number(first.lat) : null,
+        longitude: first.lon ? Number(first.lon) : null,
+      },
+    });
+  } catch (err) {
+    return res.status(502).json({
+      success: 0,
+      status: 'error',
+      message: `Failed to geocode address: ${err.message}`,
+    });
+  }
 });
 
 router.get('/notifications', authenticate, (req, res) => {

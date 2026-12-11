@@ -36,7 +36,7 @@ function seedDatabase(db = getDb()) {
   if (!adminExists) {
     const hash = bcrypt.hashSync('Admin@123', 10);
     db.prepare(
-      "INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, 'admin', 'Bengaluru')",
+      "INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, 'admin', 'Rajkot')",
     ).run('Localji Admin', 'admin@localji.in', '9000000001', hash);
   }
 
@@ -46,20 +46,20 @@ function seedDatabase(db = getDb()) {
   if (!customerExists) {
     const hash = bcrypt.hashSync('Customer@123', 10);
     db.prepare(
-      "INSERT INTO users (name, email, phone, password_hash, role, city, address, bio) VALUES (?, ?, ?, ?, 'customer', 'Bengaluru', ?, ?)",
+      "INSERT INTO users (name, email, phone, password_hash, role, city, address, bio) VALUES (?, ?, ?, ?, 'customer', 'Rajkot', ?, ?)",
     ).run(
       'Aarav Sharma',
       'customer@localji.in',
       '9000000002',
       hash,
-      'Indiranagar, Bengaluru',
+      'Kalawad Road, Rajkot',
       'Foodie & weekend explorer hunting the best neighborhood cafes and deals.',
     );
   } else if (!customerExists.bio) {
     db.prepare(
-      'UPDATE users SET address = ?, bio = ? WHERE id = ?',
+      "UPDATE users SET city = 'Rajkot', address = ?, bio = ? WHERE id = ?",
     ).run(
-      'Indiranagar, Bengaluru',
+      'Kalawad Road, Rajkot',
       'Foodie & weekend explorer hunting the best neighborhood cafes and deals.',
       customerExists.id,
     );
@@ -73,7 +73,7 @@ function seedDatabase(db = getDb()) {
     const hash = bcrypt.hashSync('Merchant@123', 10);
     const info = db
       .prepare(
-        "INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, 'merchant', 'Bengaluru')",
+        "INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, 'merchant', 'Rajkot')",
       )
       .run('Roma Pizza Owner', 'merchant@localji.in', '9000000003', hash);
     merchantUserId = Number(info.lastInsertRowid);
@@ -100,20 +100,21 @@ function seedDatabase(db = getDb()) {
     const mInfo = db
       .prepare(
         `INSERT INTO merchants (
-          owner_user_id, business_name, category_id, description, address, city,
-          latitude, longitude, contact_number, email, verification_info,
-          images_json, opening_hours, website, highlights, price_range, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
+          owner_user_id, business_name, category_id, description, address, landmark,
+          address_source, city, latitude, longitude, contact_number, email,
+          verification_info, images_json, opening_hours, website, highlights, price_range, status
+        ) VALUES (?, ?, ?, ?, ?, ?, 'openstreetmap', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
       )
       .run(
         merchantUserId,
         'Roma Artisan Pizzeria',
         foodCat?.id || 1,
         romaRichDesc,
-        '100 Feet Road, Indiranagar, Bengaluru',
-        'Bengaluru',
-        12.9784,
-        77.6408,
+        '150 Feet Ring Road, Rajkot',
+        'Near Imperial Palace Circle',
+        'Rajkot',
+        22.2882,
+        70.7748,
         '9876543210',
         'merchant@localji.in',
         'GSTIN: 29ABCDE1234F1Z5',
@@ -174,11 +175,11 @@ function seedDatabase(db = getDb()) {
 
   // Additional 9 customers (total 10 customers)
   const extraCustomers = [
-    ['Neha Verma', 'neha@localji.in', '9000000011', 'Bengaluru', 'Koramangala, Bengaluru', 'Always on the lookout for brunch and coffee deals.'],
-    ['Rohan Kulkarni', 'rohan@localji.in', '9000000012', 'Bengaluru', 'HSR Layout, Bengaluru', 'Tech enthusiast & weekend foodie.'],
-    ['Ananya Rao', 'ananya@localji.in', '9000000013', 'Bengaluru', 'Jayanagar, Bengaluru', 'Spa, fitness, and sustainable fashion lover.'],
-    ['Vikram Menon', 'vikram@localji.in', '9000000014', 'Bengaluru', 'Whitefield, Bengaluru', 'Movie buff & gadget hunter.'],
-    ['Kavya Shetty', 'kavya@localji.in', '9000000015', 'Bengaluru', 'Malleshwaram, Bengaluru', 'Loves filter coffee and indie bakeries.'],
+    ['Neha Verma', 'neha@localji.in', '9000000011', 'Rajkot', 'Kalawad Road, Rajkot', 'Always on the lookout for brunch and coffee deals.'],
+    ['Rohan Kulkarni', 'rohan@localji.in', '9000000012', 'Rajkot', 'University Road, Rajkot', 'Tech enthusiast & weekend foodie.'],
+    ['Ananya Rao', 'ananya@localji.in', '9000000013', 'Rajkot', 'Yagnik Road, Rajkot', 'Spa, fitness, and sustainable fashion lover.'],
+    ['Vikram Menon', 'vikram@localji.in', '9000000014', 'Rajkot', 'Race Course Road, Rajkot', 'Movie buff & gadget hunter.'],
+    ['Kavya Shetty', 'kavya@localji.in', '9000000015', 'Rajkot', 'Amin Marg, Rajkot', 'Loves filter coffee and indie bakeries.'],
     ['Devansh Patel', 'devansh@localji.in', '9000000016', 'Rajkot', 'Kalawad Road, Rajkot', 'Exploring the best cafes and diners in Rajkot.'],
     ['Diya Jadeja', 'diya.jadeja@localji.in', '9000000017', 'Rajkot', 'Race Course Road, Rajkot', 'Fashion & wellness deals enthusiast.'],
     ['Karan Parmar', 'karan@localji.in', '9000000018', 'Rajkot', '150 Feet Ring Road, Rajkot', 'Fitness & electronics deal hunter.'],
@@ -200,14 +201,15 @@ function seedDatabase(db = getDb()) {
       ownerName: 'Koramangala Brew Owner',
       ownerEmail: 'coffee@localji.in',
       phone: '9000000021',
-      city: 'Bengaluru',
+      city: 'Rajkot',
       businessName: 'Koramangala Roast & Brew',
       categoryName: 'Cafes & Bakery',
       description:
-        'Independent specialty coffee roastery and all-day neighborhood bakery in Koramangala 4th Block. We source single-estate Chikmagalur beans, roast in small batches every morning, and serve velvety pour-overs, nitro cold brews, sourdough tartines, and flaky French croissants.',
-      address: '80 Feet Road, Koramangala 4th Block, Bengaluru',
-      lat: 12.9352,
-      lng: 77.6245,
+        'Independent specialty coffee roastery and all-day neighborhood bakery on Kalawad Road. We source single-estate Chikmagalur beans, roast in small batches every morning, and serve velvety pour-overs, nitro cold brews, sourdough tartines, and flaky French croissants.',
+      address: 'Kalawad Road, Near Kotecha Chowk, Rajkot',
+      landmark: 'Opposite Kotecha Chowk Circle',
+      lat: 22.2908,
+      lng: 70.7852,
       gstin: '29COFFEE1234F1Z2',
       openingHours: 'Mon–Sun: 7:30 AM – 10:30 PM',
       website: 'https://roastandbrew.localji.in',
@@ -231,14 +233,15 @@ function seedDatabase(db = getDb()) {
       ownerName: 'Jayanagar Spa Owner',
       ownerEmail: 'aura@localji.in',
       phone: '9000000022',
-      city: 'Bengaluru',
+      city: 'Rajkot',
       businessName: 'Aura Wellness Salon & Spa',
       categoryName: 'Salon & Spa',
       description:
-        'Boutique luxury salon and holistic wellness sanctuary in Jayanagar 4th Block. Our certified stylists and therapists specialize in precision haircuts, botanical keratin treatments, organic Ayurvedic facials, and deep-tissue aromatherapy massages in a tranquil, sunlit setting.',
-      address: '11th Main, Jayanagar 4th Block, Bengaluru',
-      lat: 12.9299,
-      lng: 77.5838,
+        'Boutique luxury salon and holistic wellness sanctuary on University Road. Our certified stylists and therapists specialize in precision haircuts, botanical keratin treatments, organic Ayurvedic facials, and deep-tissue aromatherapy massages in a tranquil, sunlit setting.',
+      address: 'University Road, Near Indira Circle, Rajkot',
+      landmark: 'Near Indira Circle',
+      lat: 22.2864,
+      lng: 70.7689,
       gstin: '29AURASPA234F1Z9',
       openingHours: 'Tue–Sun: 10:00 AM – 8:30 PM',
       website: 'https://aurawellness.localji.in',
@@ -262,14 +265,15 @@ function seedDatabase(db = getDb()) {
       ownerName: 'IronPeak Fitness Owner',
       ownerEmail: 'ironpeak@localji.in',
       phone: '9000000023',
-      city: 'Bengaluru',
+      city: 'Rajkot',
       businessName: 'IronPeak Strength & Pilates',
       categoryName: 'Fitness & Gym',
       description:
-        'Performance training studio in HSR Layout equipped with Olympic lifting platforms, reformer pilates machines, and recovery cryo-saunas. Certified coaches run small-group HIIT and mobility sessions all day.',
-      address: '27th Main Road, HSR Layout Sector 1, Bengaluru',
-      lat: 12.9121,
-      lng: 77.6446,
+        'Performance training studio on 150 Feet Ring Road equipped with Olympic lifting platforms, reformer pilates machines, and recovery cryo-saunas. Certified coaches run small-group HIIT and mobility sessions all day.',
+      address: '150 Feet Ring Road, Near Nana Mava Circle, Rajkot',
+      landmark: 'Near Nana Mava Circle',
+      lat: 22.2752,
+      lng: 70.7712,
       gstin: '29IRONPK1234F1Z1',
       openingHours: 'Mon–Sat: 5:30 AM – 10:00 PM',
       website: 'https://ironpeak.localji.in',
@@ -293,14 +297,15 @@ function seedDatabase(db = getDb()) {
       ownerName: 'Loom & Linen Owner',
       ownerEmail: 'loom@localji.in',
       phone: '9000000024',
-      city: 'Bengaluru',
+      city: 'Rajkot',
       businessName: 'Loom & Linen Studio',
       categoryName: 'Fashion & Retail',
       description:
-        'Contemporary Indian handloom and organic linen apparel boutique on Church Street. Curated seasonal collections crafted with breathable natural dyes, tailored kurtas, and minimalist everyday wear.',
-      address: 'Church Street, Shanthala Nagar, Bengaluru',
-      lat: 12.9752,
-      lng: 77.6045,
+        'Contemporary Indian handloom and organic linen apparel boutique on Dr. Yagnik Road. Curated seasonal collections crafted with breathable natural dyes, tailored kurtas, and minimalist everyday wear.',
+      address: 'Dr. Yagnik Road, Near Astronomical Chowk, Rajkot',
+      landmark: 'Opposite Astronomical Chowk',
+      lat: 22.2942,
+      lng: 70.7968,
       gstin: '29LOOMLN1234F1Z3',
       openingHours: 'Mon–Sun: 10:30 AM – 9:30 PM',
       website: 'https://loomandlinen.localji.in',
@@ -324,14 +329,15 @@ function seedDatabase(db = getDb()) {
       ownerName: 'VoltHub Tech Owner',
       ownerEmail: 'volthub@localji.in',
       phone: '9000000025',
-      city: 'Bengaluru',
+      city: 'Rajkot',
       businessName: 'VoltHub Gadgets & Audio',
       categoryName: 'Electronics',
       description:
-        'Authorized multi-brand electronics and audiophile store on MG Road. Test flagship wireless headphones, mechanical keyboards, smartwatches, and fast-charging GaN accessories with instant warranty support.',
-      address: 'MG Road, Near Trinity Metro, Bengaluru',
-      lat: 12.9733,
-      lng: 77.6197,
+        'Authorized multi-brand electronics and audiophile store on Gondal Road. Test flagship wireless headphones, mechanical keyboards, smartwatches, and fast-charging GaN accessories with instant warranty support.',
+      address: 'Gondal Road, Near Bhakti Nagar Circle, Rajkot',
+      landmark: 'Next to Bhakti Nagar Circle',
+      lat: 22.2831,
+      lng: 70.8012,
       gstin: '29VOLTHB1234F1Z4',
       openingHours: 'Mon–Sun: 10:00 AM – 9:00 PM',
       website: 'https://volthub.localji.in',
@@ -355,14 +361,15 @@ function seedDatabase(db = getDb()) {
       ownerName: 'GreenBasket Mart Owner',
       ownerEmail: 'greenbasket@localji.in',
       phone: '9000000026',
-      city: 'Bengaluru',
+      city: 'Rajkot',
       businessName: 'GreenBasket Organic Market',
       categoryName: 'Groceries',
       description:
-        'Farm-fresh organic produce, cold-pressed oils, millet staples, and artisanal cheeses sourced directly from Karnataka farms. Restocked every morning at 6 AM in Malleshwaram.',
-      address: 'Sampige Road, Malleshwaram, Bengaluru',
-      lat: 13.0031,
-      lng: 77.5643,
+        'Farm-fresh organic produce, cold-pressed oils, millet staples, and artisanal cheeses sourced directly from Saurashtra farms. Restocked every morning at 6 AM on Sadhu Vaswani Road.',
+      address: 'Sadhu Vaswani Road, Rajkot',
+      landmark: 'Near Raiya Circle',
+      lat: 22.2994,
+      lng: 70.7642,
       gstin: '29GRNBKT1234F1Z5',
       openingHours: 'Mon–Sun: 7:00 AM – 9:30 PM',
       website: 'https://greenbasket.localji.in',
@@ -386,14 +393,15 @@ function seedDatabase(db = getDb()) {
       ownerName: 'CineDome Lounge Owner',
       ownerEmail: 'cinedome@localji.in',
       phone: '9000000027',
-      city: 'Bengaluru',
+      city: 'Rajkot',
       businessName: 'CineDome Bowling & Arcade',
       categoryName: 'Entertainment',
       description:
-        'High-energy 12-lane neon bowling alley, VR racing pods, and retro arcade lounge in Whitefield. Great for weekend hangouts, birthday nights, and corporate socials with gourmet sliders on tap.',
-      address: 'ITPL Main Road, Whitefield, Bengaluru',
-      lat: 12.985,
-      lng: 77.7366,
+        'High-energy 12-lane neon bowling alley, VR racing pods, and retro arcade lounge near Crystal Mall. Great for weekend hangouts, birthday nights, and corporate socials with gourmet sliders on tap.',
+      address: 'Kalawad Road, Near Crystal Mall, Rajkot',
+      landmark: 'Inside Crystal Mall Complex',
+      lat: 22.2812,
+      lng: 70.7669,
       gstin: '29CINEDM1234F1Z6',
       openingHours: 'Mon–Sun: 11:00 AM – 12:00 AM',
       website: 'https://cinedome.localji.in',
@@ -417,14 +425,15 @@ function seedDatabase(db = getDb()) {
       ownerName: 'SpiceTrail Kitchen Owner',
       ownerEmail: 'spicetrail@localji.in',
       phone: '9000000028',
-      city: 'Bengaluru',
+      city: 'Rajkot',
       businessName: 'SpiceTrail Coastal Kitchen',
       categoryName: 'Food & Dining',
       description:
-        'Award-winning Mangalorean and coastal Karnataka dining room in JP Nagar. Famous for ghee roast, neer dosa, wood-grilled seafood, and kokum coolers prepared with heirloom family spice blends.',
-      address: '15th Cross, JP Nagar 2nd Phase, Bengaluru',
-      lat: 12.9063,
-      lng: 77.5857,
+        'Award-winning coastal dining room on Race Course Road. Famous for ghee roast, neer dosa, wood-grilled seafood, and kokum coolers prepared with heirloom family spice blends.',
+      address: 'Race Course Road, Near Bal Bhavan, Rajkot',
+      landmark: 'Near Bal Bhavan Gate',
+      lat: 22.3019,
+      lng: 70.7918,
       gstin: '29SPICET1234F1Z7',
       openingHours: 'Tue–Sun: 12:00 PM – 11:00 PM',
       website: 'https://spicetrail.localji.in',
@@ -448,14 +457,15 @@ function seedDatabase(db = getDb()) {
       ownerName: 'Crumb & Butter Owner',
       ownerEmail: 'crumb@localji.in',
       phone: '9000000029',
-      city: 'Bengaluru',
+      city: 'Rajkot',
       businessName: 'Crumb & Butter Patisserie',
       categoryName: 'Cafes & Bakery',
       description:
-        'French-inspired dessert bar and patisserie in Sadashivanagar. Known for Belgian chocolate entremets, pistachio éclairs, Basque burnt cheesecake, and ceremonial matcha lattes.',
-      address: 'Sankey Tank Road, Sadashivanagar, Bengaluru',
-      lat: 13.0068,
-      lng: 77.5812,
+        'French-inspired dessert bar and patisserie on Amin Marg. Known for Belgian chocolate entremets, pistachio éclairs, Basque burnt cheesecake, and ceremonial matcha lattes.',
+      address: 'Amin Marg, Near Big Bazaar, Rajkot',
+      landmark: 'Opposite Panchvati Society Gate',
+      lat: 22.2896,
+      lng: 70.7864,
       gstin: '29CRUMBB1234F1Z8',
       openingHours: 'Mon–Sun: 9:00 AM – 10:30 PM',
       website: 'https://crumbandbutter.localji.in',
@@ -486,6 +496,7 @@ function seedDatabase(db = getDb()) {
       description:
         'Authentic heritage Kathiyawadi thali and modern Gujarati kitchen on Kalawad Road. Savor hand-pounded lasaniya bataka, bajra rotla with white butter, chaas, and warm gulab jamun in a courtyard setting.',
       address: 'Kalawad Road, Near KKV Hall, Rajkot',
+      landmark: 'Beside KKV Hall Circle',
       lat: 22.2889,
       lng: 70.7794,
       gstin: '24HAVELI1234F1Z1',
@@ -517,6 +528,7 @@ function seedDatabase(db = getDb()) {
       description:
         'Cozy specialty coffee house and waffle bar on Race Course Road, Rajkot. Serving cold-brew tonics, saffron-cardamom lattes, grilled paninis, and warm Belgian waffles late into the evening.',
       address: 'Race Course Ring Road, Rajkot',
+      landmark: 'Opposite Race Course Ground Gate 2',
       lat: 22.3016,
       lng: 70.7939,
       gstin: '24SAFFRN1234F1Z2',
@@ -548,6 +560,7 @@ function seedDatabase(db = getDb()) {
       description:
         'Modern unisex hair, skin, and bridal grooming studio on 150 Feet Ring Road. Offering keratin smoothing, hydra-facials, beard styling, and relaxing head-and-shoulder spa rituals.',
       address: '150 Feet Ring Road, Near Crystal Mall, Rajkot',
+      landmark: 'Next to Crystal Mall',
       lat: 22.2815,
       lng: 70.7681,
       gstin: '24ROYALG1234F1Z3',
@@ -579,6 +592,7 @@ function seedDatabase(db = getDb()) {
       description:
         'Flagship ethnic and smart-casual apparel store on Yagnik Road, Rajkot. Showcasing bandhani prints, festive sherwanis, linen shirts, and handcrafted footwear for every occasion.',
       address: 'Dr. Yagnik Road, Near Jagnath Temple, Rajkot',
+      landmark: 'Opposite Jagnath Temple Chowk',
       lat: 22.2951,
       lng: 70.7995,
       gstin: '24SAURTH1234F1Z4',
@@ -610,6 +624,7 @@ function seedDatabase(db = getDb()) {
       description:
         'Trusted smartphone accessories, smartwatches, and gaming peripherals hub on Amin Marg, Rajkot. Stocking fast chargers, TWS earbuds, laptop stands, and tempered glass with instant installation.',
       address: 'Amin Marg, Near Kotecha Chowk, Rajkot',
+      landmark: 'Near Kotecha Chowk',
       lat: 22.2903,
       lng: 70.7885,
       gstin: '24TECHZN1234F1Z5',
@@ -645,21 +660,21 @@ function seedDatabase(db = getDb()) {
         .prepare(
           "INSERT INTO users (name, email, phone, password_hash, role, city) VALUES (?, ?, ?, ?, 'merchant', ?)",
         )
-        .run(biz.ownerName, biz.ownerEmail, biz.phone, merchHash, biz.city || 'Bengaluru');
+        .run(biz.ownerName, biz.ownerEmail, biz.phone, merchHash, biz.city || 'Rajkot');
       ownerId = Number(uInfo.lastInsertRowid);
     }
     const existingMerch = db
-      .prepare('SELECT id, images_json FROM merchants WHERE owner_user_id = ?')
+      .prepare('SELECT id, images_json, landmark FROM merchants WHERE owner_user_id = ?')
       .get(ownerId);
     if (!existingMerch) {
       const cat = db.prepare('SELECT id FROM categories WHERE name = ?').get(biz.categoryName);
       const mInfo = db
         .prepare(
           `INSERT INTO merchants (
-            owner_user_id, business_name, category_id, description, address, city,
-            latitude, longitude, contact_number, email, verification_info,
-            images_json, opening_hours, website, highlights, price_range, status
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
+            owner_user_id, business_name, category_id, description, address, landmark,
+            address_source, city, latitude, longitude, contact_number, email,
+            verification_info, images_json, opening_hours, website, highlights, price_range, status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')`,
         )
         .run(
           ownerId,
@@ -667,7 +682,9 @@ function seedDatabase(db = getDb()) {
           cat?.id || 1,
           biz.description,
           biz.address,
-          biz.city || 'Bengaluru',
+          biz.landmark || '',
+          biz.addressSource || 'openstreetmap',
+          biz.city || 'Rajkot',
           biz.lat,
           biz.lng,
           biz.phone,
@@ -720,6 +737,10 @@ function seedDatabase(db = getDb()) {
         biz.priceRange || '',
         existingMerch.id,
       );
+    } else if (!existingMerch.landmark && biz.landmark) {
+      db.prepare(
+        "UPDATE merchants SET landmark = ?, address_source = ? WHERE id = ?",
+      ).run(biz.landmark, biz.addressSource || 'openstreetmap', existingMerch.id);
     }
   }
 

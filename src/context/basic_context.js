@@ -1,11 +1,15 @@
-import React, { useContext, useEffect, useReducer, useState } from 'react';
+import React, { useContext, useEffect, useReducer, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Geolocation from '@react-native-community/geolocation';
 import axios from 'axios';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import basic_reducer from '../reducer/basic_reducer';
 import { getThemeColors } from '../Utils/colors';
-import { requestLocationPermission } from '../Utils/permissions';
+import {
+  checkLocationPermission,
+  requestLocationPermission,
+} from '../Utils/permissions';
 import { findNearestCity } from '../Utils/location';
 import { useLoginContext } from './login_context';
 import {
@@ -39,10 +43,10 @@ const initialState = {
   cities_array: [],
   cities_loading: false,
   selected_location: {
-    city: 'Bengaluru',
-    latitude: 12.9716,
-    longitude: 77.5946,
-    mode: 'manual',
+    city: '',
+    latitude: null,
+    longitude: null,
+    mode: 'none',
   },
   notifications_array: [],
   notifications_loading: false,
@@ -52,7 +56,14 @@ const initialState = {
 export const Basicprovider = ({ children }) => {
   const [state, dispatch] = useReducer(basic_reducer, initialState);
   const [gpsLoading, setGpsLoading] = useState(false);
-  const { setLogout } = useLoginContext();
+  const [locationStatus, setLocationStatus] = useState('checking'); // 'checking' | 'granted' | 'denied' | 'gps_error'
+  const locationStatusRef = useRef('checking');
+  const { token, setLogout } = useLoginContext();
+
+  const updateLocationStatus = next => {
+    locationStatusRef.current = next;
+    setLocationStatus(next);
+  };
 
   useEffect(() => {
     AsyncStorage.getItem('selected_location')
@@ -124,8 +135,8 @@ export const Basicprovider = ({ children }) => {
         err => reject(err),
         {
           enableHighAccuracy: highAccuracy,
-          timeout: highAccuracy ? 10000 : 8000,
-          maximumAge: 30000,
+          timeout: highAccuracy ? 6000 : 12000,
+          maximumAge: highAccuracy ? 60000 : 300000,
         },
       );
     });
@@ -133,11 +144,12 @@ export const Basicprovider = ({ children }) => {
   const DetectAndPinpointCity = async (showFeedback = true) => {
     const granted = await requestLocationPermission();
     if (!granted) {
+      updateLocationStatus('denied');
       if (showFeedback) {
         Toast.show({
           type: ALERT_TYPE.WARNING,
-          title: 'Location Denied',
-          textBody: 'Please select your city manually from the dropdown.',
+          title: 'Location Required',
+          textBody: 'Location permission is required to use Localji.',
         });
       }
       return null;
@@ -187,6 +199,7 @@ export const Basicprovider = ({ children }) => {
       };
 
       SetLocation(nextLocation);
+      updateLocationStatus('granted');
       setGpsLoading(false);
 
       if (showFeedback) {
@@ -199,24 +212,60 @@ export const Basicprovider = ({ children }) => {
         } else {
           Toast.show({
             type: ALERT_TYPE.WARNING,
-            title: 'Outside Indian City Bounds',
-            textBody: 'GPS coordinates are outside mapped Indian cities. You can pick a city manually.',
+            title: 'Outside Mapped Cities',
+            textBody: 'Showing deals near your current GPS coordinates.',
           });
         }
       }
       return nextLocation;
     } catch (_err) {
       setGpsLoading(false);
+      if (locationStatusRef.current !== 'granted') {
+        updateLocationStatus('gps_error');
+      }
       if (showFeedback) {
         Toast.show({
           type: ALERT_TYPE.WARNING,
           title: 'GPS Unavailable',
-          textBody: 'Unable to read GPS signal. Please select your city manually.',
+          textBody: 'Please turn on device Location / GPS and try again.',
         });
       }
       return null;
     }
   };
+
+  useEffect(() => {
+    if (!token) {
+      updateLocationStatus('checking');
+      return;
+    }
+    let mounted = true;
+    const initLocation = async () => {
+      const hasPerm = await checkLocationPermission();
+      if (!mounted) return;
+      if (hasPerm) {
+        await DetectAndPinpointCity(false);
+      } else {
+        updateLocationStatus('denied');
+      }
+    };
+    initLocation();
+
+    const sub = AppState.addEventListener('change', async nextState => {
+      if (nextState === 'active' && token) {
+        const hasPerm = await checkLocationPermission();
+        if (hasPerm && locationStatusRef.current !== 'granted') {
+          await DetectAndPinpointCity(false);
+        } else if (!hasPerm) {
+          updateLocationStatus('denied');
+        }
+      }
+    });
+    return () => {
+      mounted = false;
+      sub?.remove?.();
+    };
+  }, [token]);
 
   const FetchNotifications = async props => {
     const Token = await AsyncStorage.getItem('token');
@@ -276,6 +325,7 @@ export const Basicprovider = ({ children }) => {
       value={{
         ...state,
         gps_loading: gpsLoading,
+        location_status: locationStatus,
         theme: getThemeColors(state.theme_mode),
         ToggleThemeMode,
         DetectAndPinpointCity,

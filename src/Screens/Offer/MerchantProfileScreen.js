@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Modal,
+  Linking,
   StatusBar,
   StyleSheet,
 } from 'react-native';
@@ -38,7 +39,7 @@ const MerchantProfileScreen = props => {
     SubmitReview,
     review_loading,
   } = useOfferContext();
-  const { theme } = useBasicContext();
+  const { theme, selected_location } = useBasicContext();
   const { user_info } = useLoginContext();
   const t = theme || colors;
 
@@ -53,12 +54,35 @@ const MerchantProfileScreen = props => {
 
   useEffect(() => {
     if (merchantId) {
-      FetchMerchantDetail(merchantId, props);
+      FetchMerchantDetail(
+        merchantId,
+        {
+          lat: selected_location?.latitude,
+          lng: selected_location?.longitude,
+        },
+        props,
+      );
     }
-  }, [merchantId]);
+  }, [merchantId, selected_location?.latitude, selected_location?.longitude]);
 
   const merchant = selected_merchant;
   const galleryImages = merchant ? getMerchantImages(merchant) : [];
+  const openInGoogleMaps = () => {
+    const lat = merchant?.latitude;
+    const lng = merchant?.longitude;
+    if (lat === null || lat === undefined || lng === null || lng === undefined) {
+      return;
+    }
+    const url = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+    Linking.openURL(url).catch(() => {
+      Toast.show({
+        type: ALERT_TYPE.WARNING,
+        title: 'Unable to Open Maps',
+        textBody: 'Could not open Google Maps on this device.',
+      });
+    });
+  };
+
   const highlightTags = merchant?.highlights
     ? merchant.highlights
         .split('•')
@@ -206,6 +230,9 @@ const MerchantProfileScreen = props => {
             </View>
             <Text style={[styles.cat, { color: t.gold }]}>
               {merchant.category_name || 'Local Business'} • {merchant.city}
+              {merchant.distance_km !== null && merchant.distance_km !== undefined
+                ? ` • ${merchant.distance_km} km away`
+                : ''}
               {merchant.price_range ? ` • ${merchant.price_range}` : ''}
             </Text>
             <Text style={[styles.desc, { color: t.textSecondary }]}>{merchant.description}</Text>
@@ -242,12 +269,29 @@ const MerchantProfileScreen = props => {
 
           <View style={[styles.detailsCard, { backgroundColor: t.surface, borderColor: t.border }]}>
             <Text style={[styles.detailsHeading, { color: t.gold }]}>STORE DETAILS &amp; HOURS</Text>
-            <View style={styles.detailItem}>
+            <TouchableOpacity
+              activeOpacity={0.75}
+              style={styles.detailItem}
+              onPress={openInGoogleMaps}
+              disabled={!merchant.latitude || !merchant.longitude}>
               <View style={[styles.detailIconCircle, { backgroundColor: t.goldFaint }]}>
                 <Ionicons name="location-outline" size={16} color={t.gold} />
               </View>
-              <Text style={[styles.infoText, { color: t.textSecondary }]}>{merchant.address}</Text>
-            </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.infoText, { color: t.textSecondary }]}>
+                  {merchant.address}
+                  {merchant.landmark ? `\nLandmark: ${merchant.landmark}` : ''}
+                </Text>
+                {merchant.latitude && merchant.longitude ? (
+                  <View style={styles.mapsLinkRow}>
+                    <Ionicons name="navigate-outline" size={13} color={t.gold} />
+                    <Text style={[styles.mapsLinkText, { color: t.gold }]}>
+                      Open in Google Maps
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </TouchableOpacity>
             <View style={styles.detailItem}>
               <View style={[styles.detailIconCircle, { backgroundColor: t.goldFaint }]}>
                 <Ionicons name="call-outline" size={16} color={t.gold} />
@@ -566,6 +610,16 @@ const styles = StyleSheet.create({
   desc: { color: colors.textSecondary, fontSize: 14, marginTop: 10, lineHeight: 20 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
   infoText: { color: colors.textSecondary, fontSize: 13, flex: 1 },
+  mapsLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 5,
+  },
+  mapsLinkText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
   followRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

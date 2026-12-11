@@ -7,13 +7,11 @@ import {
   FlatList,
   TouchableOpacity,
   Animated,
-  Modal,
   RefreshControl,
   StatusBar,
   StyleSheet,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Dropdown } from 'react-native-element-dropdown';
 import { useFocusEffect } from '@react-navigation/native';
 import { useLoginContext } from '../../context/login_context';
 import { useBasicContext } from '../../context/basic_context';
@@ -30,34 +28,26 @@ const HomeScreen = props => {
   const { user_info } = useLoginContext();
   const {
     categories_array,
-    cities_array,
     selected_location,
+    location_status,
     gps_loading,
     theme,
     FetchCategories,
-    FetchCities,
-    SetLocation,
     DetectAndPinpointCity,
   } = useBasicContext();
+  const hasDetectedLocation =
+    location_status === 'granted' &&
+    selected_location?.latitude !== null &&
+    selected_location?.latitude !== undefined &&
+    selected_location?.longitude !== null &&
+    selected_location?.longitude !== undefined;
   const t = theme || colors;
   const { FetchHomeFeed, home_feed, home_loading } = useOfferContext();
 
   const [refreshing, setRefreshing] = useState(false);
-  const [locationModal, setLocationModal] = useState(false);
   const [compactVisible, setCompactVisible] = useState(false);
   const scrollY = useRef(new Animated.Value(0)).current;
   const compactVisibleRef = useRef(false);
-  const didAutoDetectRef = useRef(false);
-  const citySearchTimerRef = useRef(null);
-
-  const handleCitySearch = text => {
-    if (citySearchTimerRef.current) {
-      clearTimeout(citySearchTimerRef.current);
-    }
-    citySearchTimerRef.current = setTimeout(() => {
-      FetchCities(String(text || '').trim());
-    }, 120);
-  };
 
   useEffect(() => {
     const id = scrollY.addListener(({ value }) => {
@@ -72,27 +62,22 @@ const HomeScreen = props => {
     return () => scrollY.removeListener(id);
   }, [scrollY]);
 
-  useEffect(() => {
-    if (!didAutoDetectRef.current && selected_location?.mode !== 'manual') {
-      didAutoDetectRef.current = true;
-      DetectAndPinpointCity(false);
-    }
-  }, []);
-
   const loadData = useCallback(async () => {
+    if (!hasDetectedLocation) {
+      return;
+    }
     await Promise.all([
       FetchCategories(),
-      FetchCities(),
       FetchHomeFeed(
         {
-          lat: selected_location?.latitude,
-          lng: selected_location?.longitude,
-          city: selected_location?.city,
+          lat: selected_location.latitude,
+          lng: selected_location.longitude,
+          city: selected_location.city,
         },
         props,
       ),
     ]);
-  }, [selected_location]);
+  }, [hasDetectedLocation, selected_location]);
 
   useFocusEffect(
     useCallback(() => {
@@ -104,23 +89,6 @@ const HomeScreen = props => {
     setRefreshing(true);
     await loadData();
     setRefreshing(false);
-  };
-
-  const handleUseCurrentLocation = async () => {
-    const loc = await DetectAndPinpointCity(true);
-    if (loc) {
-      setLocationModal(false);
-    }
-  };
-
-  const handleSelectCity = cityObj => {
-    SetLocation({
-      city: cityObj.name,
-      latitude: cityObj.latitude,
-      longitude: cityObj.longitude,
-      mode: 'manual',
-    });
-    setLocationModal(false);
   };
 
   const openOffer = item => {
@@ -166,12 +134,13 @@ const HomeScreen = props => {
             <TouchableOpacity
               activeOpacity={0.75}
               style={styles.locationPill}
-              onPress={() => setLocationModal(true)}>
+              disabled={gps_loading}
+              onPress={() => DetectAndPinpointCity(true)}>
               <Ionicons name="location" size={13} color="#FF6200" />
               <Text style={styles.locationText} numberOfLines={1}>
-                {selected_location?.city || 'Bengaluru'}
+                {gps_loading ? 'Detecting...' : selected_location?.city || 'Detecting...'}
               </Text>
-              <Ionicons name="chevron-down" size={13} color="#FF6200" />
+              <Ionicons name="refresh" size={12} color="#FF6200" />
             </TouchableOpacity>
           </View>
 
@@ -218,7 +187,17 @@ const HomeScreen = props => {
         </TouchableOpacity>
       </View>
 
-      {home_loading && !refreshing ? (
+      {!hasDetectedLocation ? (
+        <View style={styles.locationPlaceholder}>
+          <EmptyState
+            icon="location-outline"
+            title="Detecting Your Location"
+            subtitle="Waiting for GPS location before loading nearby deals and stores."
+            actionLabel={gps_loading ? 'Detecting...' : 'Detect Location'}
+            onAction={() => DetectAndPinpointCity(true)}
+          />
+        </View>
+      ) : home_loading && !refreshing ? (
         <Loader />
       ) : (
         <View style={styles.feedWrap}>
@@ -457,55 +436,6 @@ const HomeScreen = props => {
           </Animated.ScrollView>
         </View>
       )}
-
-      {/* Location Picker Modal */}
-      <Modal visible={locationModal} transparent animationType="slide">
-        <View style={[styles.modalOverlay, { backgroundColor: t.overlay }]}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select City</Text>
-              <TouchableOpacity onPress={() => setLocationModal(false)}>
-                <Ionicons name="close" size={24} color="#6E6259" />
-              </TouchableOpacity>
-            </View>
-
-            <TouchableOpacity
-              style={styles.gpsBtn}
-              onPress={handleUseCurrentLocation}
-              disabled={gps_loading}>
-              <Ionicons name="navigate" size={18} color="#FFFFFF" />
-              <Text style={styles.gpsBtnText}>
-                {gps_loading ? 'Detecting GPS...' : 'Use Current GPS Location'}
-              </Text>
-            </TouchableOpacity>
-
-            <Text style={styles.orLabel}>OR PICK ANY INDIAN CITY</Text>
-
-            <Dropdown
-              style={styles.dropdown}
-              placeholderStyle={styles.dropdownPlaceholder}
-              selectedTextStyle={styles.dropdownSelected}
-              inputSearchStyle={styles.dropdownSearch}
-              containerStyle={styles.dropdownContainer}
-              itemTextStyle={styles.dropdownItem}
-              activeColor="rgba(255, 98, 0, 0.12)"
-              search
-              searchPlaceholder="Type any Indian city..."
-              onChangeText={handleCitySearch}
-              data={(cities_array || []).map(c => ({
-                label: `${c.name}${c.state && c.state !== 'India' ? `, ${c.state}` : ''}`,
-                value: c.name,
-                cityObj: c,
-              }))}
-              labelField="label"
-              valueField="value"
-              value={selected_location?.city}
-              placeholder="Select Indian city..."
-              onChange={item => handleSelectCity(item.cityObj)}
-            />
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 };
@@ -661,6 +591,11 @@ const styles = StyleSheet.create({
   feedWrap: {
     flex: 1,
     position: 'relative',
+  },
+  locationPlaceholder: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
   },
   compactStickyBar: {
     position: 'absolute',

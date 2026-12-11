@@ -15,7 +15,9 @@ router.get('/analytics', (_req, res) => {
     .prepare("SELECT COUNT(*) AS cnt FROM merchants WHERE status = 'pending'")
     .get().cnt;
   const activeCampaigns = db
-    .prepare("SELECT COUNT(*) AS cnt FROM coupon_campaigns WHERE status = 'active'")
+    .prepare(
+      "SELECT COUNT(*) AS cnt FROM coupon_campaigns WHERE status = 'active' AND valid_until >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
+    )
     .get().cnt;
   const totalCouponsIssued = db.prepare('SELECT COUNT(*) AS cnt FROM user_coupons').get().cnt;
   const totalRedemptions = db.prepare('SELECT COUNT(*) AS cnt FROM redemptions').get().cnt;
@@ -82,6 +84,9 @@ router.post('/merchants/status', (req, res) => {
 
   if (status === 'suspended') {
     db.prepare("UPDATE coupon_campaigns SET status = 'paused' WHERE merchant_id = ? AND status = 'active'").run(
+      merchant.id,
+    );
+    db.prepare("UPDATE offers SET status = 'paused' WHERE merchant_id = ? AND status = 'active'").run(
       merchant.id,
     );
   }
@@ -197,47 +202,57 @@ router.put('/brand-offers/:id', (req, res) => {
   const { brand_name, title, description, coupon_code, redemption_url, terms, status } =
     req.body || {};
   const db = getDb();
+  const existing = db.prepare('SELECT * FROM brand_offers WHERE id = ?').get(req.params.id);
+  if (!existing) {
+    return res.status(404).json({ success: 0, status: 'error', message: 'Brand offer not found' });
+  }
+  if (status !== undefined && !['active', 'inactive', 'expired'].includes(status)) {
+    return res.status(400).json({ success: 0, status: 'error', message: 'Invalid status' });
+  }
   db.prepare(
     `UPDATE brand_offers SET
-      brand_name = COALESCE(?, brand_name),
-      title = COALESCE(?, title),
-      description = COALESCE(?, description),
-      coupon_code = COALESCE(?, coupon_code),
-      redemption_url = COALESCE(?, redemption_url),
-      terms = COALESCE(?, terms),
-      status = COALESCE(?, status),
+      brand_name = ?,
+      title = ?,
+      description = ?,
+      coupon_code = ?,
+      redemption_url = ?,
+      terms = ?,
+      status = ?,
       last_verified_at = datetime('now')
      WHERE id = ?`,
   ).run(
-    brand_name || null,
-    title || null,
-    description || null,
-    coupon_code || null,
-    redemption_url || null,
-    terms || null,
-    status || null,
-    req.params.id,
+    brand_name !== undefined && String(brand_name).trim()
+      ? String(brand_name).trim()
+      : existing.brand_name,
+    title !== undefined && String(title).trim() ? String(title).trim() : existing.title,
+    description !== undefined ? String(description).trim() : existing.description,
+    coupon_code !== undefined ? String(coupon_code).trim() : existing.coupon_code,
+    redemption_url !== undefined ? String(redemption_url).trim() : existing.redemption_url,
+    terms !== undefined ? String(terms).trim() : existing.terms,
+    status !== undefined ? status : existing.status,
+    existing.id,
   );
-  recordAuditLog(db, req.user.id, 'BRAND_OFFER_UPDATED', 'brand_offer', Number(req.params.id));
-  const updated = db.prepare('SELECT * FROM brand_offers WHERE id = ?').get(req.params.id);
+  recordAuditLog(db, req.user.id, 'BRAND_OFFER_UPDATED', 'brand_offer', existing.id);
+  const updated = db.prepare('SELECT * FROM brand_offers WHERE id = ?').get(existing.id);
   return res.json({ success: 1, status: 'success', data: updated });
 });
 
 router.post('/categories', (req, res) => {
   const { name, icon = 'pricetag-outline' } = req.body || {};
-  if (!name) {
+  const trimmedName = String(name || '').trim();
+  if (!trimmedName) {
     return res.status(400).json({ success: 0, status: 'error', message: 'Name is required' });
   }
   const db = getDb();
   const existing = db
     .prepare('SELECT id FROM categories WHERE LOWER(name) = LOWER(?)')
-    .get(String(name).trim());
+    .get(trimmedName);
   if (existing) {
     return res.status(409).json({ success: 0, status: 'error', message: 'Category already exists' });
   }
   const info = db
     .prepare('INSERT INTO categories (name, icon) VALUES (?, ?)')
-    .run(String(name).trim(), icon);
+    .run(trimmedName, icon);
   recordAuditLog(db, req.user.id, 'CATEGORY_CREATED', 'category', Number(info.lastInsertRowid));
   return res.status(201).json({ success: 1, status: 'success', message: 'Category created' });
 });

@@ -172,7 +172,13 @@ const OfferDetailsScreen = props => {
             <View style={styles.locRow}>
               <Ionicons name="location-outline" size={18} color={t.gold} />
               <Text style={[styles.locText, { color: t.textSecondary }]}>
-                {offer.address}, {offer.city}
+                {offer.address}
+                {offer.city &&
+                !String(offer.address || '')
+                  .toLowerCase()
+                  .includes(String(offer.city).toLowerCase())
+                  ? `, ${offer.city}`
+                  : ''}
                 {offer.distance_km !== null ? ` (${offer.distance_km} km away)` : ''}
               </Text>
             </View>

@@ -127,9 +127,13 @@ const QRScannerScreen = props => {
   if (qr_validation_result && !Number.isNaN(billAmt) && billAmt >= minPurchase && billAmt > 0) {
     if (qr_validation_result.discount_type === 'percentage') {
       estimatedDiscount = (billAmt * Number(qr_validation_result.discount_value)) / 100;
-      if (qr_validation_result.max_discount) {
+      if (
+        qr_validation_result.max_discount !== null &&
+        qr_validation_result.max_discount !== undefined
+      ) {
         estimatedDiscount = Math.min(estimatedDiscount, Number(qr_validation_result.max_discount));
       }
+      estimatedDiscount = Math.min(estimatedDiscount, billAmt);
     } else {
       estimatedDiscount = Math.min(Number(qr_validation_result.discount_value), billAmt);
     }

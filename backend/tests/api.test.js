@@ -759,4 +759,146 @@ describe('Profile Enhancements, Merchant Photos & Password Change', () => {
       'https://example.com/p2.jpg',
     ]);
   });
+
+  test('Merchant detail returns distance_km when lat and lng are provided', async () => {
+    const listRes = await request(app).get('/api/v1/merchants');
+    expect(listRes.status).toBe(200);
+    const firstId = listRes.body.data[0].id;
+
+    const detailRes = await request(app)
+      .get(`/api/v1/merchants/${firstId}`)
+      .query({ lat: 12.9716, lng: 77.5946 });
+    expect(detailRes.status).toBe(200);
+    expect(typeof detailRes.body.data.distance_km).toBe('number');
+    expect(detailRes.body.data.landmark).toBeTruthy();
+  });
+
+  test('Manual merchant registration requires nearby landmark and places autocomplete handles missing key', async () => {
+    const placesRes = await request(app)
+      .get('/api/v1/places/autocomplete')
+      .query({ input: 'Indiranagar' });
+    expect(placesRes.status).toBe(200);
+    expect(placesRes.body.success).toBe(1);
+
+    const reg = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        name: 'Manual Store Owner',
+        email: 'manualstore@localji.in',
+        phone: '9555555551',
+        password: 'Password@123',
+      });
+    const token = reg.body.data.token;
+
+    const missingLandmark = await request(app)
+      .post('/api/v1/merchant/register')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        business_name: 'Corner Chai Shop',
+        category_id: 2,
+        address: 'Shop 4, 2nd Cross, Indiranagar',
+        address_source: 'manual',
+        contact_number: '9555555551',
+        email: 'manualstore@localji.in',
+        images: ['https://example.com/1.jpg', 'https://example.com/2.jpg'],
+      });
+    expect(missingLandmark.status).toBe(400);
+
+    const withLandmark = await request(app)
+      .post('/api/v1/merchant/register')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        business_name: 'Corner Chai Shop',
+        category_id: 2,
+        address: 'Shop 4, 2nd Cross, Indiranagar',
+        landmark: 'Opposite Metro Pillar 42',
+        address_source: 'manual',
+        city: 'Bengaluru',
+        contact_number: '9555555551',
+        email: 'manualstore@localji.in',
+        images: ['https://example.com/1.jpg', 'https://example.com/2.jpg'],
+      });
+    expect(withLandmark.status).toBe(201);
+    expect(withLandmark.body.data.landmark).toBe('Opposite Metro Pillar 42');
+    expect(withLandmark.body.data.address_source).toBe('manual');
+  });
+
+  test('PUT /merchant/profile preserves is_owner and failed merchant register does not corrupt role', async () => {
+    const loginRes = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'merchant@localji.in', password: 'Merchant@123' });
+    const updateRes = await request(app)
+      .put('/api/v1/merchant/profile')
+      .set('Authorization', `Bearer ${loginRes.body.data.token}`)
+      .send({ opening_hours: 'Mon-Sun: 11 AM - 11 PM' });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.data.is_owner).toBe(1);
+    expect(updateRes.body.data.can_edit_business).toBe(1);
+
+    const custReg = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        name: 'Rollback Tester',
+        email: 'rollback@localji.in',
+        phone: '9444444441',
+        password: 'Password@123',
+      });
+    const badMerch = await request(app)
+      .post('/api/v1/merchant/register')
+      .set('Authorization', `Bearer ${custReg.body.data.token}`)
+      .send({
+        business_name: 'Bad Category Store',
+        category_id: 999999,
+        address: 'Some Street',
+        landmark: 'Near Gate',
+        address_source: 'manual',
+        contact_number: '9444444441',
+        email: 'rollback@localji.in',
+        images: ['https://example.com/1.jpg', 'https://example.com/2.jpg'],
+      });
+    expect(badMerch.status).toBe(400);
+    const userRow = db
+      .prepare("SELECT role FROM users WHERE email = 'rollback@localji.in'")
+      .get();
+    expect(userRow.role).toBe('customer');
+  });
+
+  test('Removed offers return 404 and merchants cannot reactivate removed campaigns', async () => {
+    const merchLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'merchant@localji.in', password: 'Merchant@123' });
+    const merchToken = merchLogin.body.data.token;
+
+    const campRes = await request(app)
+      .post('/api/v1/merchant/campaigns')
+      .set('Authorization', `Bearer ${merchToken}`)
+      .send({
+        title: 'Temp Removed Offer',
+        description: 'To be moderated',
+        discount_type: 'percentage',
+        discount_value: 15,
+        total_limit: 10,
+        valid_from: new Date(Date.now() - 3600000).toISOString(),
+        valid_until: new Date(Date.now() + 86400000).toISOString(),
+      });
+    expect(campRes.status).toBe(201);
+    const { id: campId, offer_id: offerId } = campRes.body.data;
+
+    const adminLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'admin@localji.in', password: 'Admin@123' });
+    await request(app)
+      .post('/api/v1/admin/offers/moderate')
+      .set('Authorization', `Bearer ${adminLogin.body.data.token}`)
+      .send({ offer_id: offerId, action: 'remove_offer' });
+
+    const offerGet = await request(app).get(`/api/v1/offers/${offerId}`);
+    expect(offerGet.status).toBe(404);
+
+    const toggleRes = await request(app)
+      .post('/api/v1/merchant/campaigns/toggle-status')
+      .set('Authorization', `Bearer ${merchToken}`)
+      .send({ campaign_id: campId, status: 'active' });
+    expect(toggleRes.status).toBe(403);
+  });
 });

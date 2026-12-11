@@ -48,7 +48,13 @@ const CampaignListScreen = props => {
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Campaigns"
-        subtitle={canManageCampaigns ? 'MANAGE COUPONS' : 'VIEW COUPONS (READ-ONLY)'}
+        subtitle={
+          !merchant_profile
+            ? 'BUSINESS SETUP REQUIRED'
+            : canManageCampaigns
+            ? 'MANAGE COUPONS'
+            : 'VIEW COUPONS (READ-ONLY)'
+        }
         rightIcon={canManageCampaigns ? 'add' : undefined}
         onRightPress={
           canManageCampaigns

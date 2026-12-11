@@ -84,7 +84,9 @@ const MerchantDashboardScreen = props => {
     );
   }
 
-  const roleLabel = merchant_profile?.is_owner
+  const roleLabel = !merchant_profile
+    ? 'ONBOARDING'
+    : merchant_profile?.is_owner
     ? 'OWNER'
     : (merchant_profile?.role_title || merchant_profile?.role_tier || 'STAFF').toUpperCase();
   const canManageCampaigns = Boolean(

@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
   Image,
+  ScrollView,
   TouchableOpacity,
   StatusBar,
   StyleSheet,
@@ -19,20 +20,33 @@ import CustomHeader from '../../Component/CustomHeader';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
+import StoreAddressPicker from '../../Component/StoreAddressPicker';
 import colors from '../../Utils/colors';
 import { requestCameraPermission, requestStoragePermission } from '../../Utils/permissions';
 import { isNonEmpty, isValidEmail, isValidMobile } from '../../Utils/validation';
 
 const MerchantRegisterScreen = props => {
-  const { categories_array, FetchCategories, theme } = useBasicContext();
+  const {
+    categories_array,
+    cities_array,
+    FetchCategories,
+    FetchCities,
+    theme,
+  } = useBasicContext();
   const { RegisterMerchant, register_merchant_loading } = useMerchantContext();
   const { RefreshProfile } = useLoginContext();
   const t = theme || colors;
+  const citySearchTimerRef = useRef(null);
 
   const [businessName, setBusinessName] = useState('');
   const [categoryId, setCategoryId] = useState(1);
   const [address, setAddress] = useState('');
+  const [landmark, setLandmark] = useState('');
   const [city, setCity] = useState('');
+  const [latitude, setLatitude] = useState(null);
+  const [longitude, setLongitude] = useState(null);
+  const [googlePlaceId, setGooglePlaceId] = useState('');
+  const [addressSource, setAddressSource] = useState('openstreetmap');
   const [contactNumber, setContactNumber] = useState('');
   const [email, setEmail] = useState('');
   const [description, setDescription] = useState('');
@@ -41,7 +55,22 @@ const MerchantRegisterScreen = props => {
 
   useEffect(() => {
     FetchCategories();
+    FetchCities();
+    return () => {
+      if (citySearchTimerRef.current) {
+        clearTimeout(citySearchTimerRef.current);
+      }
+    };
   }, []);
+
+  const handleCitySearch = text => {
+    if (citySearchTimerRef.current) {
+      clearTimeout(citySearchTimerRef.current);
+    }
+    citySearchTimerRef.current = setTimeout(() => {
+      FetchCities(String(text || '').trim());
+    }, 150);
+  };
 
   const appendAssets = assets => {
     if (!assets?.length) return;
@@ -67,12 +96,20 @@ const MerchantRegisterScreen = props => {
     }
     const res = await launchImageLibrary({
       mediaType: 'photo',
-      quality: 0.7,
-      maxWidth: 800,
-      maxHeight: 800,
+      quality: 0.6,
+      maxWidth: 720,
+      maxHeight: 720,
       includeBase64: true,
       selectionLimit: 5,
     });
+    if (res?.errorCode) {
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Image Picker Error',
+        textBody: res.errorMessage || 'Unable to select photos from gallery.',
+      });
+      return;
+    }
     appendAssets(res?.assets);
   };
 
@@ -88,11 +125,19 @@ const MerchantRegisterScreen = props => {
     }
     const res = await launchCamera({
       mediaType: 'photo',
-      quality: 0.7,
-      maxWidth: 800,
-      maxHeight: 800,
+      quality: 0.6,
+      maxWidth: 720,
+      maxHeight: 720,
       includeBase64: true,
     });
+    if (res?.errorCode) {
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Camera Error',
+        textBody: res.errorMessage || 'Unable to capture photo.',
+      });
+      return;
+    }
     appendAssets(res?.assets);
   };
 
@@ -101,11 +146,35 @@ const MerchantRegisterScreen = props => {
   };
 
   const handleSubmit = async () => {
-    if (!isNonEmpty(businessName) || !isNonEmpty(address)) {
+    if (!isNonEmpty(businessName)) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
         title: 'Incomplete Information',
-        textBody: 'Business name and address are required.',
+        textBody: 'Please enter your business name.',
+      });
+      return;
+    }
+    if (!isNonEmpty(city)) {
+      Toast.show({
+        type: ALERT_TYPE.WARNING,
+        title: 'City Required',
+        textBody: 'Please select your store city from the dropdown.',
+      });
+      return;
+    }
+    if (!isNonEmpty(address)) {
+      Toast.show({
+        type: ALERT_TYPE.WARNING,
+        title: 'Address Required',
+        textBody: 'Please select your store on OpenStreetMap or enter address manually.',
+      });
+      return;
+    }
+    if (addressSource === 'manual' && !isNonEmpty(landmark)) {
+      Toast.show({
+        type: ALERT_TYPE.WARNING,
+        title: 'Landmark Required',
+        textBody: 'Please enter a nearby landmark when adding address manually.',
       });
       return;
     }
@@ -139,7 +208,11 @@ const MerchantRegisterScreen = props => {
         business_name: businessName.trim(),
         category_id: categoryId,
         address: address.trim(),
-        city: city.trim(),
+        landmark: landmark.trim(),
+        google_place_id: googlePlaceId,
+        address_source: addressSource,
+        city: city.trim() || 'Bengaluru',
+        ...(latitude !== null && longitude !== null ? { latitude, longitude } : {}),
         contact_number: contactNumber.trim(),
         email: email.trim().toLowerCase(),
         description: description.trim(),
@@ -159,99 +232,181 @@ const MerchantRegisterScreen = props => {
     value: c.id,
   }));
 
+  const cityOptions = (cities_array || []).map(c => ({
+    label: `${c.name}${c.state && c.state !== 'India' ? `, ${c.state}` : ''}`,
+    value: c.name,
+    cityObj: c,
+  }));
+
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
-        title="Merchant Onboarding"
+        title="Create Business"
         subtitle="PARTNER WITH LOCALJI"
         onBack={() => props.navigation.goBack()}
       />
       <KeyboardAwareContainer
         contentContainerStyle={styles.scroll}
         keyboardVerticalOffset={72}>
-          <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
-            <CustomInput
-              label="Business Name"
-              value={businessName}
-              onChangeText={setBusinessName}
-            />
-
-            <Text style={[styles.label, { color: t.gold }]}>BUSINESS CATEGORY</Text>
-            <Dropdown
-              style={[styles.dropdown, { backgroundColor: t.background, borderColor: t.border }]}
-              placeholderStyle={[styles.dropdownPlaceholder, { color: t.textMuted }]}
-              selectedTextStyle={[styles.dropdownText, { color: t.textWhite }]}
-              containerStyle={[styles.dropdownContainer, { backgroundColor: t.surface, borderColor: t.border }]}
-              itemTextStyle={[styles.dropdownItemText, { color: t.textWhite }]}
-              activeColor={t.goldFaint}
-              data={categoryOptions}
-              labelField="label"
-              valueField="value"
-              value={categoryId}
-              placeholder="Select Category"
-              onChange={item => setCategoryId(item.value)}
-            />
-
-            <CustomInput
-              label="Address"
-              value={address}
-              onChangeText={setAddress}
-            />
-            <CustomInput
-              label="City"
-              value={city}
-              onChangeText={setCity}
-            />
-            <CustomInput
-              label="Contact Number"
-              value={contactNumber}
-              onChangeText={setContactNumber}
-              keyboardType="phone-pad"
-              maxLength={10}
-            />
-            <CustomInput
-              label="Business Email"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-            <CustomInput
-              label="Description"
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              numberOfLines={3}
-            />
-            <CustomInput
-              label="Verification Info (GSTIN / Trade License)"
-              value={verificationInfo}
-              onChangeText={setVerificationInfo}
-            />
-
-            <View style={styles.photoHeader}>
-              <Text style={[styles.label, { color: t.gold }]}>BUSINESS PHOTOS (MIN 2 REQUIRED)</Text>
-              <Text
-                style={[
-                  styles.photoCount,
-                  { color: selectedImages.length >= 2 ? t.success : t.warning },
-                ]}>
-                {selectedImages.length} / 2 min
-              </Text>
+        {/* Section 1: Business Identity */}
+        <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
+          <View style={styles.sectionHeader}>
+            <View style={[styles.stepBadge, { backgroundColor: t.gold }]}>
+              <Text style={[styles.stepBadgeText, { color: t.onGold || '#101114' }]}>1</Text>
             </View>
+            <Text style={[styles.sectionTitle, { color: t.textWhite }]}>Business Identity</Text>
+          </View>
 
-            <View style={styles.photoBtnRow}>
-              <TouchableOpacity
-                style={[styles.uploadBtn, { borderColor: t.gold, backgroundColor: t.goldFaint }]}
-                onPress={handlePickFromGallery}>
-                <Ionicons name="images-outline" size={18} color={t.gold} />
-                <Text style={[styles.uploadText, { color: t.gold }]}>Gallery</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.uploadBtn, { borderColor: t.gold, backgroundColor: t.goldFaint }]}
-                onPress={handleTakePhoto}>
-                <Ionicons name="camera-outline" size={18} color={t.gold} />
+          <CustomInput
+            label="Business Name *"
+            placeholder="e.g., Domino's Pizza"
+            value={businessName}
+            onChangeText={setBusinessName}
+          />
+
+          <Text style={[styles.label, { color: t.gold }]}>BUSINESS CATEGORY *</Text>
+          <Dropdown
+            style={[styles.dropdown, { backgroundColor: t.background, borderColor: t.border }]}
+            placeholderStyle={[styles.dropdownPlaceholder, { color: t.textMuted }]}
+            selectedTextStyle={[styles.dropdownText, { color: t.textWhite }]}
+            containerStyle={[styles.dropdownContainer, { backgroundColor: t.surface, borderColor: t.border }]}
+            itemTextStyle={[styles.dropdownItemText, { color: t.textWhite }]}
+            activeColor={t.goldFaint}
+            data={categoryOptions}
+            labelField="label"
+            valueField="value"
+            value={categoryId}
+            placeholder="Select Category"
+            onChange={item => setCategoryId(item.value)}
+          />
+
+          <CustomInput
+            label="Description"
+            placeholder="Tell customers what makes your store special..."
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            numberOfLines={3}
+          />
+        </View>
+
+        {/* Section 2: Store Location (City First, then OSM / Landmark) */}
+        <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
+          <View style={styles.sectionHeader}>
+            <View style={[styles.stepBadge, { backgroundColor: t.gold }]}>
+              <Text style={[styles.stepBadgeText, { color: t.onGold || '#101114' }]}>2</Text>
+            </View>
+            <Text style={[styles.sectionTitle, { color: t.textWhite }]}>Store Location</Text>
+          </View>
+
+          <Text style={[styles.label, { color: t.gold }]}>CITY (ALL INDIAN CITIES) *</Text>
+          <Dropdown
+            style={[styles.dropdown, { backgroundColor: t.background, borderColor: t.border }]}
+            placeholderStyle={[styles.dropdownPlaceholder, { color: t.textMuted }]}
+            selectedTextStyle={[styles.dropdownText, { color: t.textWhite }]}
+            inputSearchStyle={[styles.dropdownSearch, { color: t.textWhite, borderColor: t.border }]}
+            containerStyle={[styles.dropdownContainer, { backgroundColor: t.surface, borderColor: t.border }]}
+            itemTextStyle={[styles.dropdownItemText, { color: t.textWhite }]}
+            activeColor={t.goldFaint}
+            search
+            searchPlaceholder="Search Indian city..."
+            onChangeText={handleCitySearch}
+            data={cityOptions}
+            labelField="label"
+            valueField="value"
+            value={city}
+            placeholder="Select your city first..."
+            onChange={item => {
+              setCity(item.value);
+              setAddress('');
+              setLandmark('');
+              setGooglePlaceId('');
+              setLatitude(item.cityObj?.latitude ?? null);
+              setLongitude(item.cityObj?.longitude ?? null);
+            }}
+          />
+
+          <StoreAddressPicker
+            address={address}
+            landmark={landmark}
+            city={city}
+            latitude={latitude}
+            longitude={longitude}
+            googlePlaceId={googlePlaceId}
+            addressSource={addressSource}
+            onChange={loc => {
+              setAddress(loc.address ?? '');
+              setLandmark(loc.landmark ?? '');
+              setCity(prev => prev || loc.city || '');
+              setLatitude(loc.latitude ?? null);
+              setLongitude(loc.longitude ?? null);
+              setGooglePlaceId(loc.google_place_id ?? '');
+              setAddressSource(loc.address_source ?? 'openstreetmap');
+            }}
+          />
+        </View>
+
+        {/* Section 3: Contact & Verification */}
+        <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
+          <View style={styles.sectionHeader}>
+            <View style={[styles.stepBadge, { backgroundColor: t.gold }]}>
+              <Text style={[styles.stepBadgeText, { color: t.onGold || '#101114' }]}>3</Text>
+            </View>
+            <Text style={[styles.sectionTitle, { color: t.textWhite }]}>Contact & Verification</Text>
+          </View>
+
+          <CustomInput
+            label="Contact Number *"
+            placeholder="10-digit mobile number"
+            value={contactNumber}
+            onChangeText={setContactNumber}
+            keyboardType="phone-pad"
+            maxLength={10}
+          />
+          <CustomInput
+            label="Business Email *"
+            placeholder="store@example.com"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+          <CustomInput
+            label="Verification Info (GSTIN / Trade License)"
+            placeholder="Optional GSTIN or license number"
+            value={verificationInfo}
+            onChangeText={setVerificationInfo}
+          />
+        </View>
+
+        {/* Section 4: Business Photos */}
+        <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
+          <View style={styles.sectionHeader}>
+            <View style={[styles.stepBadge, { backgroundColor: t.gold }]}>
+              <Text style={[styles.stepBadgeText, { color: t.onGold || '#101114' }]}>4</Text>
+            </View>
+            <Text style={[styles.sectionTitle, { color: t.textWhite, flex: 1 }]}>Business Photos</Text>
+            <Text
+              style={[
+                styles.photoCount,
+                { color: selectedImages.length >= 2 ? t.success : t.warning, marginBottom: 0 },
+              ]}>
+              {selectedImages.length} / 2 min
+            </Text>
+          </View>
+
+          <View style={styles.photoBtnRow}>
+            <TouchableOpacity
+              style={[styles.uploadBtn, { borderColor: t.gold, backgroundColor: t.goldFaint }]}
+              onPress={handlePickFromGallery}>
+              <Ionicons name="images-outline" size={18} color={t.gold} />
+              <Text style={[styles.uploadText, { color: t.gold }]}>Gallery</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.uploadBtn, { borderColor: t.gold, backgroundColor: t.goldFaint }]}
+              onPress={handleTakePhoto}>
+              <Ionicons name="camera-outline" size={18} color={t.gold} />
                 <Text style={[styles.uploadText, { color: t.gold }]}>Camera</Text>
               </TouchableOpacity>
             </View>
@@ -293,10 +448,36 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 40 },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 10,
+    borderRadius: 14,
     padding: 16,
     borderWidth: 1,
     borderColor: colors.border,
+    marginBottom: 14,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 14,
+  },
+  stepBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  stepBadgeText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  sectionTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  dropdownSearch: {
+    borderRadius: 8,
+    fontSize: 14,
   },
   label: {
     color: colors.gold,

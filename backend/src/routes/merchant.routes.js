@@ -38,6 +38,9 @@ router.post('/register', authenticate, (req, res) => {
     category_id = 1,
     description = '',
     address,
+    landmark = '',
+    google_place_id = '',
+    address_source = '',
     city = 'Bengaluru',
     latitude = 12.9716,
     longitude = 77.5946,
@@ -47,11 +50,31 @@ router.post('/register', authenticate, (req, res) => {
     images = [],
   } = req.body || {};
 
-  if (!business_name || !address || !contact_number || !email) {
+  if (
+    !String(business_name || '').trim() ||
+    !String(address || '').trim() ||
+    !String(contact_number || '').trim() ||
+    !String(email || '').trim()
+  ) {
     return res.status(400).json({
       success: 0,
       status: 'error',
       message: 'Business name, address, contact number, and email are required',
+    });
+  }
+
+  const resolvedSource =
+    address_source === 'openstreetmap' ||
+    address_source === 'google_maps' ||
+    String(google_place_id || '').trim()
+      ? 'openstreetmap'
+      : 'manual';
+
+  if (address_source === 'manual' && !String(landmark || '').trim()) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'Please provide a nearby landmark when entering address manually',
     });
   }
 
@@ -67,6 +90,13 @@ router.post('/register', authenticate, (req, res) => {
   }
 
   const db = getDb();
+  if (req.user.role === 'admin') {
+    return res.status(403).json({
+      success: 0,
+      status: 'error',
+      message: 'Admin accounts cannot register a merchant store',
+    });
+  }
   const existing = db
     .prepare('SELECT id FROM merchants WHERE owner_user_id = ?')
     .get(req.user.id);
@@ -79,36 +109,73 @@ router.post('/register', authenticate, (req, res) => {
     });
   }
 
-  db.prepare("UPDATE users SET role = 'merchant' WHERE id = ? AND role = 'customer'").run(
-    req.user.id,
-  );
-
-  const info = db
+  const activeStaff = db
     .prepare(
-      `INSERT INTO merchants (
-        owner_user_id, business_name, category_id, description, address, city,
-        latitude, longitude, contact_number, email, verification_info, images_json, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+      "SELECT id FROM merchant_staff WHERE user_id = ? AND is_active = 1 AND status = 'accepted'",
     )
-    .run(
-      req.user.id,
-      String(business_name).trim(),
-      Number(category_id),
-      String(description).trim(),
-      String(address).trim(),
-      String(city).trim(),
-      Number(latitude),
-      Number(longitude),
-      String(contact_number).trim(),
-      String(email).trim().toLowerCase(),
-      String(verification_info).trim(),
-      JSON.stringify(validImages),
-    );
+    .get(req.user.id);
+  if (activeStaff) {
+    return res.status(409).json({
+      success: 0,
+      status: 'error',
+      message: 'Active staff members cannot register a separate merchant business',
+    });
+  }
 
-  const merchantId = Number(info.lastInsertRowid);
+  const catExists = db.prepare('SELECT id FROM categories WHERE id = ?').get(Number(category_id));
+  if (!catExists) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'Selected business category does not exist',
+    });
+  }
+
+  const parsedLat =
+    latitude !== null && latitude !== '' && Number.isFinite(Number(latitude))
+      ? Number(latitude)
+      : 12.9716;
+  const parsedLng =
+    longitude !== null && longitude !== '' && Number.isFinite(Number(longitude))
+      ? Number(longitude)
+      : 77.5946;
+
+  const merchantId = withTransaction(txDb => {
+    txDb
+      .prepare("UPDATE users SET role = 'merchant' WHERE id = ? AND role = 'customer'")
+      .run(req.user.id);
+
+    const info = txDb
+      .prepare(
+        `INSERT INTO merchants (
+          owner_user_id, business_name, category_id, description, address, landmark,
+          google_place_id, address_source, city, latitude, longitude, contact_number,
+          email, verification_info, images_json, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+      )
+      .run(
+        req.user.id,
+        String(business_name).trim(),
+        Number(category_id),
+        String(description).trim(),
+        String(address).trim(),
+        String(landmark).trim(),
+        String(google_place_id).trim(),
+        resolvedSource,
+        String(city).trim(),
+        parsedLat,
+        parsedLng,
+        String(contact_number).trim(),
+        String(email).trim().toLowerCase(),
+        String(verification_info).trim(),
+        JSON.stringify(validImages),
+      );
+    return Number(info.lastInsertRowid);
+  }, db);
+
   recordAuditLog(db, req.user.id, 'MERCHANT_REGISTERED', 'merchant', merchantId);
 
-  const created = db.prepare('SELECT * FROM merchants WHERE id = ?').get(merchantId);
+  const created = resolveMerchantForActor(db, req.user.id);
   return res.status(201).json({
     success: 1,
     status: 'success',
@@ -199,6 +266,11 @@ router.put('/profile', authenticate, requireRole('merchant'), (req, res) => {
     business_name,
     description,
     address,
+    landmark,
+    google_place_id,
+    address_source,
+    latitude,
+    longitude,
     contact_number,
     city,
     opening_hours,
@@ -228,6 +300,11 @@ router.put('/profile', authenticate, requireRole('merchant'), (req, res) => {
       business_name = ?,
       description = ?,
       address = ?,
+      landmark = ?,
+      google_place_id = ?,
+      address_source = ?,
+      latitude = ?,
+      longitude = ?,
       contact_number = ?,
       city = ?,
       opening_hours = ?,
@@ -243,6 +320,11 @@ router.put('/profile', authenticate, requireRole('merchant'), (req, res) => {
       : merchant.business_name,
     description !== undefined ? String(description).trim() : merchant.description,
     address !== undefined && String(address).trim() ? String(address).trim() : merchant.address,
+    landmark !== undefined ? String(landmark).trim() : (merchant.landmark || ''),
+    google_place_id !== undefined ? String(google_place_id).trim() : (merchant.google_place_id || ''),
+    address_source !== undefined ? String(address_source).trim() : (merchant.address_source || 'manual'),
+    latitude !== undefined && Number.isFinite(Number(latitude)) ? Number(latitude) : merchant.latitude,
+    longitude !== undefined && Number.isFinite(Number(longitude)) ? Number(longitude) : merchant.longitude,
     contact_number !== undefined && String(contact_number).trim()
       ? String(contact_number).trim()
       : merchant.contact_number,
@@ -254,7 +336,7 @@ router.put('/profile', authenticate, requireRole('merchant'), (req, res) => {
     nextImagesJson,
     merchant.id,
   );
-  const updated = db.prepare('SELECT * FROM merchants WHERE id = ?').get(merchant.id);
+  const updated = resolveMerchantForActor(db, req.user.id);
   return res.json({ success: 1, status: 'success', data: updated });
 });
 
@@ -471,57 +553,131 @@ router.put('/campaigns/:id', authenticate, requireRole('merchant'), (req, res) =
     valid_until,
   } = req.body || {};
 
-  if (total_limit !== undefined && Number(total_limit) < existing.issued_count) {
+  const nextType = discount_type !== undefined ? discount_type : existing.discount_type;
+  if (!['percentage', 'fixed'].includes(nextType)) {
     return res.status(400).json({
       success: 0,
       status: 'error',
-      message: `Total limit cannot be less than already issued coupons (${existing.issued_count})`,
+      message: "discount_type must be 'percentage' or 'fixed'",
+    });
+  }
+  const nextVal = discount_value !== undefined ? Number(discount_value) : Number(existing.discount_value);
+  if (!Number.isFinite(nextVal) || nextVal <= 0 || (nextType === 'percentage' && nextVal > 100)) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message:
+        nextType === 'percentage'
+          ? 'Percentage discount must be between 1 and 100'
+          : 'Discount value must be greater than 0',
+    });
+  }
+  const nextMinPurchase =
+    min_purchase !== undefined ? Number(min_purchase) : Number(existing.min_purchase || 0);
+  if (!Number.isFinite(nextMinPurchase) || nextMinPurchase < 0) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'min_purchase must be 0 or greater',
+    });
+  }
+  const nextMaxDiscount =
+    max_discount !== undefined
+      ? max_discount === null || max_discount === ''
+        ? null
+        : Number(max_discount)
+      : existing.max_discount;
+  if (nextMaxDiscount !== null && (!Number.isFinite(nextMaxDiscount) || nextMaxDiscount < 0)) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'max_discount must be 0 or greater',
+    });
+  }
+  const nextTotalLimit =
+    total_limit !== undefined ? Number(total_limit) : Number(existing.total_limit);
+  if (!Number.isInteger(nextTotalLimit) || nextTotalLimit <= 0 || nextTotalLimit < existing.issued_count) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: `Total limit must be a positive integer >= issued coupons (${existing.issued_count})`,
+    });
+  }
+  const nextPerUser =
+    per_user_limit !== undefined ? Number(per_user_limit) : Number(existing.per_user_limit || 1);
+  if (!Number.isInteger(nextPerUser) || nextPerUser < 1) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'per_user_limit must be at least 1',
+    });
+  }
+  const nextValidFrom = valid_from !== undefined ? valid_from : existing.valid_from;
+  const nextValidUntil = valid_until !== undefined ? valid_until : existing.valid_until;
+  const vfMs = new Date(nextValidFrom).getTime();
+  const vuMs = new Date(nextValidUntil).getTime();
+  if (!Number.isFinite(vfMs) || !Number.isFinite(vuMs) || vuMs <= vfMs) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'valid_until must be a valid date after valid_from',
+    });
+  }
+  const nextTitle =
+    title !== undefined ? String(title).trim() : existing.title;
+  if (!nextTitle) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'Campaign title cannot be empty',
     });
   }
 
-  db.prepare(
-    `UPDATE coupon_campaigns SET
-      title = COALESCE(?, title),
-      description = COALESCE(?, description),
-      discount_type = COALESCE(?, discount_type),
-      discount_value = COALESCE(?, discount_value),
-      min_purchase = COALESCE(?, min_purchase),
-      max_discount = COALESCE(?, max_discount),
-      total_limit = COALESCE(?, total_limit),
-      per_user_limit = COALESCE(?, per_user_limit),
-      valid_from = COALESCE(?, valid_from),
-      valid_until = COALESCE(?, valid_until)
-     WHERE id = ?`,
-  ).run(
-    title || null,
-    description !== undefined ? description : null,
-    discount_type || null,
-    discount_value !== undefined ? Number(discount_value) : null,
-    min_purchase !== undefined ? Number(min_purchase) : null,
-    max_discount !== undefined ? (max_discount === null ? null : Number(max_discount)) : null,
-    total_limit !== undefined ? Number(total_limit) : null,
-    per_user_limit !== undefined ? Number(per_user_limit) : null,
-    valid_from || null,
-    valid_until || null,
-    existing.id,
-  );
-
-  if (existing.offer_id) {
-    db.prepare(
-      `UPDATE offers SET
-        title = COALESCE(?, title),
+  withTransaction(tx => {
+    tx.prepare(
+      `UPDATE coupon_campaigns SET
+        title = ?,
         description = COALESCE(?, description),
-        terms = COALESCE(?, terms),
-        image_url = COALESCE(?, image_url)
+        discount_type = ?,
+        discount_value = ?,
+        min_purchase = ?,
+        max_discount = ?,
+        total_limit = ?,
+        per_user_limit = ?,
+        valid_from = ?,
+        valid_until = ?
        WHERE id = ?`,
     ).run(
-      title || null,
-      description !== undefined ? description : null,
-      terms !== undefined ? terms : null,
-      image_url !== undefined ? image_url : null,
-      existing.offer_id,
+      nextTitle,
+      description !== undefined ? String(description).trim() : null,
+      nextType,
+      nextVal,
+      nextMinPurchase,
+      nextMaxDiscount,
+      nextTotalLimit,
+      nextPerUser,
+      nextValidFrom,
+      nextValidUntil,
+      existing.id,
     );
-  }
+
+    if (existing.offer_id) {
+      tx.prepare(
+        `UPDATE offers SET
+          title = ?,
+          description = COALESCE(?, description),
+          terms = COALESCE(?, terms),
+          image_url = COALESCE(?, image_url)
+         WHERE id = ?`,
+      ).run(
+        nextTitle,
+        description !== undefined ? String(description).trim() : null,
+        terms !== undefined ? String(terms).trim() : null,
+        image_url !== undefined ? image_url : null,
+        existing.offer_id,
+      );
+    }
+  }, db);
 
   const updated = db.prepare('SELECT * FROM coupon_campaigns WHERE id = ?').get(existing.id);
   return res.json({ success: 1, status: 'success', message: 'Campaign updated', data: updated });
@@ -550,11 +706,20 @@ router.post('/campaigns/toggle-status', authenticate, requireRole('merchant'), (
   if (!camp) {
     return res.status(404).json({ success: 0, status: 'error', message: 'Campaign not found' });
   }
-
-  db.prepare('UPDATE coupon_campaigns SET status = ? WHERE id = ?').run(status, camp.id);
-  if (camp.offer_id) {
-    db.prepare('UPDATE offers SET status = ? WHERE id = ?').run(status, camp.offer_id);
+  if (camp.status === 'removed') {
+    return res.status(403).json({
+      success: 0,
+      status: 'error',
+      message: 'Removed campaigns cannot be reactivated by merchants',
+    });
   }
+
+  withTransaction(txDb => {
+    txDb.prepare('UPDATE coupon_campaigns SET status = ? WHERE id = ?').run(status, camp.id);
+    if (camp.offer_id) {
+      txDb.prepare('UPDATE offers SET status = ? WHERE id = ?').run(status, camp.offer_id);
+    }
+  }, db);
 
   return res.json({ success: 1, status: 'success', message: `Campaign ${status}` });
 });
@@ -589,7 +754,8 @@ function validateCouponForMerchant(db, qrToken, actorUserId) {
     .prepare(
       `SELECT uc.*, cc.title AS campaign_title, cc.discount_type, cc.discount_value,
               cc.min_purchase, cc.max_discount, cc.status AS campaign_status,
-              cc.merchant_id, u.name AS customer_name, u.phone AS customer_phone
+              cc.valid_from, cc.valid_until, cc.merchant_id,
+              u.name AS customer_name, u.phone AS customer_phone, u.is_active AS customer_active
        FROM user_coupons uc
        JOIN coupon_campaigns cc ON cc.id = uc.campaign_id
        JOIN users u ON u.id = uc.user_id
@@ -607,18 +773,37 @@ function validateCouponForMerchant(db, qrToken, actorUserId) {
     err.statusCode = 403;
     throw err;
   }
+  if (!coupon.customer_active) {
+    const err = new Error('Customer account is inactive');
+    err.statusCode = 403;
+    throw err;
+  }
   if (coupon.status === 'redeemed') {
     const err = new Error('Coupon has already been redeemed');
     err.statusCode = 409;
     throw err;
   }
-  if (coupon.status === 'expired' || new Date(coupon.expires_at).getTime() < Date.now()) {
+  const expiresMs = new Date(coupon.expires_at).getTime();
+  if (coupon.status === 'expired' || !Number.isFinite(expiresMs) || expiresMs < Date.now()) {
     const err = new Error('Coupon has expired');
     err.statusCode = 400;
     throw err;
   }
   if (coupon.campaign_status !== 'active') {
     const err = new Error(`Campaign is ${coupon.campaign_status} and cannot be redeemed`);
+    err.statusCode = 400;
+    throw err;
+  }
+  const validFromMs = new Date(coupon.valid_from).getTime();
+  const validUntilMs = new Date(coupon.valid_until).getTime();
+  const nowMs = Date.now();
+  if (!Number.isFinite(validFromMs) || nowMs < validFromMs) {
+    const err = new Error('Campaign is not active yet');
+    err.statusCode = 400;
+    throw err;
+  }
+  if (!Number.isFinite(validUntilMs) || nowMs > validUntilMs) {
+    const err = new Error('Campaign has expired');
     err.statusCode = 400;
     throw err;
   }
@@ -661,7 +846,7 @@ router.post('/redemptions/validate', authenticate, requireRole('merchant'), (req
 router.post('/redemptions/confirm', authenticate, requireRole('merchant'), (req, res) => {
   const { qr_token, purchase_amount } = req.body || {};
   const amount = Number(purchase_amount);
-  if (Number.isNaN(amount) || amount <= 0) {
+  if (!Number.isFinite(amount) || amount <= 0) {
     return res.status(400).json({
       success: 0,
       status: 'error',
@@ -688,6 +873,7 @@ router.post('/redemptions/confirm', authenticate, requireRole('merchant'), (req,
         if (coupon.max_discount !== null && coupon.max_discount !== undefined) {
           actualDiscount = Math.min(actualDiscount, Number(coupon.max_discount));
         }
+        actualDiscount = Math.min(actualDiscount, amount);
       } else {
         actualDiscount = Math.min(Number(coupon.discount_value), amount);
       }
@@ -962,6 +1148,13 @@ router.put('/staff/:id', authenticate, requireRole('merchant'), (req, res) => {
   if (!staffRow) {
     return res.status(404).json({ success: 0, status: 'error', message: 'Staff member not found' });
   }
+  if (staffRow.status !== 'accepted') {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'Only accepted staff members can have their permissions updated',
+    });
+  }
 
   const { role_tier, role_title, can_scan_qr, can_manage_campaigns } = req.body || {};
   const nextTier =
@@ -1033,6 +1226,13 @@ router.delete('/staff/:id', authenticate, requireRole('merchant'), (req, res) =>
     .get(req.params.id, merchant.id);
   if (!staffRow) {
     return res.status(404).json({ success: 0, status: 'error', message: 'Staff member not found' });
+  }
+  if (staffRow.status !== 'accepted') {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'Only accepted staff members can have their permissions updated',
+    });
   }
 
   withTransaction(tx => {
@@ -1152,50 +1352,61 @@ router.post('/staff-invitations/:id/respond', authenticate, (req, res) => {
     });
   }
 
-  // Accept flow
-  const ownsMerchant = db
-    .prepare('SELECT id FROM merchants WHERE owner_user_id = ?')
-    .get(req.user.id);
-  if (ownsMerchant) {
-    return res.status(409).json({
+  // Accept flow (atomic inside transaction to prevent concurrent multi-business accept)
+  try {
+    withTransaction(tx => {
+      const ownsMerchant = tx
+        .prepare('SELECT id FROM merchants WHERE owner_user_id = ?')
+        .get(req.user.id);
+      if (ownsMerchant) {
+        const err = new Error('You already own a business and cannot join as staff');
+        err.statusCode = 409;
+        throw err;
+      }
+
+      const activeElsewhere = tx
+        .prepare(
+          "SELECT id FROM merchant_staff WHERE user_id = ? AND id != ? AND status = 'accepted' AND is_active = 1",
+        )
+        .get(req.user.id, invite.id);
+      if (activeElsewhere) {
+        const err = new Error('You are already an active staff member at another business');
+        err.statusCode = 409;
+        throw err;
+      }
+
+      const upd = tx
+        .prepare(
+          "UPDATE merchant_staff SET status = 'accepted', is_active = 1, responded_at = datetime('now') WHERE id = ? AND status = 'pending'",
+        )
+        .run(invite.id);
+      if (upd.changes !== 1) {
+        const err = new Error('Pending staff invitation not found');
+        err.statusCode = 404;
+        throw err;
+      }
+      tx.prepare("UPDATE users SET role = 'merchant' WHERE id = ? AND role = 'customer'").run(
+        req.user.id,
+      );
+      tx.prepare(
+        'INSERT INTO notifications (user_id, title, body, type) VALUES (?, ?, ?, ?)',
+      ).run(
+        invite.owner_user_id,
+        'Staff Invitation Accepted',
+        `${req.user.name} accepted your invitation and joined ${invite.business_name} as ${invite.role_title}.`,
+        'staff_invite_response',
+      );
+      recordAuditLog(tx, req.user.id, 'STAFF_INVITE_ACCEPTED', 'merchant_staff', invite.id, {
+        merchant_id: invite.merchant_id,
+      });
+    }, db);
+  } catch (err) {
+    return res.status(err.statusCode || 400).json({
       success: 0,
       status: 'error',
-      message: 'You already own a business and cannot join as staff',
+      message: err.message,
     });
   }
-
-  const activeElsewhere = db
-    .prepare(
-      "SELECT id FROM merchant_staff WHERE user_id = ? AND id != ? AND status = 'accepted' AND is_active = 1",
-    )
-    .get(req.user.id, invite.id);
-  if (activeElsewhere) {
-    return res.status(409).json({
-      success: 0,
-      status: 'error',
-      message: 'You are already an active staff member at another business',
-    });
-  }
-
-  withTransaction(tx => {
-    tx.prepare(
-      "UPDATE merchant_staff SET status = 'accepted', is_active = 1, responded_at = datetime('now') WHERE id = ?",
-    ).run(invite.id);
-    tx.prepare("UPDATE users SET role = 'merchant' WHERE id = ? AND role = 'customer'").run(
-      req.user.id,
-    );
-    tx.prepare(
-      'INSERT INTO notifications (user_id, title, body, type) VALUES (?, ?, ?, ?)',
-    ).run(
-      invite.owner_user_id,
-      'Staff Invitation Accepted',
-      `${req.user.name} accepted your invitation and joined ${invite.business_name} as ${invite.role_title}.`,
-      'staff_invite_response',
-    );
-    recordAuditLog(tx, req.user.id, 'STAFF_INVITE_ACCEPTED', 'merchant_staff', invite.id, {
-      merchant_id: invite.merchant_id,
-    });
-  }, db);
 
   return res.json({
     success: 1,

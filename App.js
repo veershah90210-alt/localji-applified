@@ -17,11 +17,12 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import DeviceInfo from 'react-native-device-info';
 import axios from 'axios';
 import Navigation from './src/Navigation';
+import LocationPermissionScreen from './src/Screens/LocationPermissionScreen';
 import colors from './src/Utils/colors';
 import { ACCEPT_HEADER, get_version_url } from './src/Utils/baseUrl';
 
 // Context Providers
-import { Loginprovider } from './src/context/login_context';
+import { Loginprovider, useLoginContext } from './src/context/login_context';
 import { Basicprovider, useBasicContext } from './src/context/basic_context';
 import { Offerprovider } from './src/context/offer_context';
 import { Couponprovider } from './src/context/coupon_context';
@@ -31,11 +32,13 @@ import { Adminprovider } from './src/context/admin_context';
 const { width } = Dimensions.get('window');
 
 const ThemedAppShell = ({ children }) => {
-  const { theme } = useBasicContext();
+  const { theme, location_status } = useBasicContext();
+  const { token } = useLoginContext();
   const bg = theme?.themecolor || colors.themecolor;
+  const showLocationGate = Boolean(token) && location_status !== 'granted';
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: bg }]} edges={['top', 'bottom']}>
-      {children}
+      {showLocationGate ? <LocationPermissionScreen /> : children}
     </SafeAreaView>
   );
 };

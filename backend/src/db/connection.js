@@ -73,6 +73,15 @@ function runMigrations(db = getDb()) {
   if (!merchantCols.includes('price_range')) {
     db.exec("ALTER TABLE merchants ADD COLUMN price_range TEXT NOT NULL DEFAULT ''");
   }
+  if (!merchantCols.includes('landmark')) {
+    db.exec("ALTER TABLE merchants ADD COLUMN landmark TEXT NOT NULL DEFAULT ''");
+  }
+  if (!merchantCols.includes('google_place_id')) {
+    db.exec("ALTER TABLE merchants ADD COLUMN google_place_id TEXT NOT NULL DEFAULT ''");
+  }
+  if (!merchantCols.includes('address_source')) {
+    db.exec("ALTER TABLE merchants ADD COLUMN address_source TEXT NOT NULL DEFAULT 'manual'");
+  }
 }
 
 function withTransaction(fn, db = getDb()) {

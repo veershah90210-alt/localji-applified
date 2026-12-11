@@ -23,21 +23,36 @@ export const requestCameraPermission = async () => {
 
 export const requestStoragePermission = async () => {
   if (Platform.OS === 'android') {
+    // Android 13+ (API 33+) uses the system Photo Picker and does not need storage permissions
+    if (Platform.Version >= 33) {
+      return true;
+    }
     try {
-      const permission =
-        Platform.Version >= 33
-          ? PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES
-          : PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE;
-
-      const granted = await PermissionsAndroid.request(permission, {
-        title: 'Storage Permission',
-        message: 'Localji needs access to your gallery/photos',
-        buttonPositive: 'OK',
-        buttonNegative: 'Cancel',
-      });
+      const granted = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE,
+        {
+          title: 'Storage Permission',
+          message: 'Localji needs access to your gallery/photos',
+          buttonPositive: 'OK',
+          buttonNegative: 'Cancel',
+        },
+      );
       return granted === PermissionsAndroid.RESULTS.GRANTED;
     } catch (err) {
       console.warn('Storage permission error:', err);
+      return false;
+    }
+  }
+  return true;
+};
+
+export const checkLocationPermission = async () => {
+  if (Platform.OS === 'android') {
+    try {
+      return await PermissionsAndroid.check(
+        PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+      );
+    } catch (_err) {
       return false;
     }
   }

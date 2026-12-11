@@ -1,4 +1,4 @@
-import React, { useContext, useReducer } from 'react';
+import React, { useContext, useEffect, useReducer, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
@@ -8,6 +8,7 @@ import {
   login_check_url,
   register_url,
   logout_url,
+  refresh_token_url,
   profile_url,
   change_password_url,
   update_interests_url,
@@ -47,6 +48,82 @@ const initialState = {
 
 export const Loginprovider = ({ children }) => {
   const [state, dispatch] = useReducer(login_reducer, initialState);
+  const refreshPromiseRef = useRef(null);
+  const loggingOutRef = useRef(false);
+
+  useEffect(() => {
+    const interceptorId = axios.interceptors.response.use(
+      res => res,
+      async err => {
+        const originalRequest = err?.config;
+        const status = err?.response?.status;
+        const apiStatus = err?.response?.data?.status;
+        if (
+          status === 401 &&
+          apiStatus === 'Token is Expired' &&
+          originalRequest &&
+          !originalRequest._retry &&
+          !String(originalRequest.url || '').includes('auth/refresh') &&
+          !String(originalRequest.url || '').includes('auth/logout')
+        ) {
+          originalRequest._retry = true;
+          try {
+            if (!refreshPromiseRef.current) {
+              refreshPromiseRef.current = (async () => {
+                const storedRefresh = await AsyncStorage.getItem('refresh_token');
+                if (!storedRefresh) return null;
+                const refreshRes = await axios.post(
+                  refresh_token_url,
+                  { refresh_token: storedRefresh },
+                  { headers: { Accept: ACCEPT_HEADER } },
+                );
+                const data = refreshRes.data?.data;
+                if (data?.token && data?.user) {
+                  await persistSession(data.token, data.refresh_token, data.user);
+                  dispatch({
+                    type: LOGIN_SUCCESS,
+                    payload: { user: data.user, token: data.token },
+                  });
+                  return data.token;
+                }
+                return null;
+              })().finally(() => {
+                refreshPromiseRef.current = null;
+              });
+            }
+            const nextToken = await refreshPromiseRef.current;
+            if (nextToken) {
+              originalRequest.headers = {
+                ...(originalRequest.headers || {}),
+                Authorization: `Bearer ${nextToken}`,
+              };
+              return axios(originalRequest);
+            }
+          } catch (_refreshErr) {
+            // Fall through to logout
+          }
+
+          if (!loggingOutRef.current) {
+            loggingOutRef.current = true;
+            await AsyncStorage.multiRemove(['token', 'refresh_token', 'user_info', 'islogin']);
+            dispatch({ type: LOGOUT_SUCCESS });
+            Toast.show({
+              type: ALERT_TYPE.WARNING,
+              title: 'Session Expired',
+              textBody: 'Please sign in again to continue.',
+            });
+            setTimeout(() => {
+              loggingOutRef.current = false;
+            }, 1500);
+          }
+        }
+        return Promise.reject(err);
+      },
+    );
+    return () => {
+      axios.interceptors.response.eject(interceptorId);
+    };
+  }, []);
 
   const persistSession = async (token, refreshToken, user) => {
     await AsyncStorage.setItem('token', token || '');

@@ -58,12 +58,14 @@ router.post('/coupons/claim', authenticate, (req, res) => {
       }
 
       const now = Date.now();
-      if (new Date(campaign.valid_from).getTime() > now) {
+      const validFromMs = new Date(campaign.valid_from).getTime();
+      const validUntilMs = new Date(campaign.valid_until).getTime();
+      if (!Number.isFinite(validFromMs) || validFromMs > now) {
         const err = new Error('Campaign has not started yet');
         err.statusCode = 400;
         throw err;
       }
-      if (new Date(campaign.valid_until).getTime() < now) {
+      if (!Number.isFinite(validUntilMs) || validUntilMs < now) {
         const err = new Error('Campaign has expired');
         err.statusCode = 400;
         throw err;

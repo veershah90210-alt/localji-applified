@@ -29,7 +29,7 @@ function issueTokens(db, user) {
 function getUserPayload(db, userId) {
   const user = db
     .prepare(
-      'SELECT id, name, email, phone, role, city, address, bio, avatar_url, latitude, longitude, created_at FROM users WHERE id = ?',
+      'SELECT id, name, email, phone, role, city, address, bio, avatar_url, latitude, longitude, created_at FROM users WHERE id = ? AND is_active = 1',
     )
     .get(userId);
   if (!user) return null;
@@ -127,9 +127,9 @@ router.post('/register', (req, res) => {
     phone,
     password,
     role = 'customer',
-    city = 'Bengaluru',
-    latitude = 12.9716,
-    longitude = 77.5946,
+    city = '',
+    latitude = null,
+    longitude = null,
   } = req.body || {};
   if (!name || !email || !phone || !password) {
     return res.status(400).json({
@@ -238,33 +238,49 @@ router.post('/refresh', (req, res) => {
   }
   const db = getDb();
   const tokenHash = sha256(refresh_token);
-  const row = db
-    .prepare('SELECT * FROM refresh_tokens WHERE token_hash = ? AND revoked = 0')
-    .get(tokenHash);
+  try {
+    const result = withTransaction(tx => {
+      const row = tx
+        .prepare('SELECT * FROM refresh_tokens WHERE token_hash = ? AND revoked = 0')
+        .get(tokenHash);
 
-  if (!row || new Date(row.expires_at).getTime() < Date.now()) {
-    return res.status(401).json({
+      if (!row || new Date(row.expires_at).getTime() < Date.now()) {
+        const err = new Error('Refresh token invalid or expired');
+        err.statusCode = 401;
+        throw err;
+      }
+
+      const upd = tx
+        .prepare('UPDATE refresh_tokens SET revoked = 1 WHERE id = ? AND revoked = 0')
+        .run(row.id);
+      if (upd.changes !== 1) {
+        const err = new Error('Refresh token invalid or expired');
+        err.statusCode = 401;
+        throw err;
+      }
+
+      const user = getUserPayload(tx, row.user_id);
+      if (!user) {
+        const err = new Error('User not found or inactive');
+        err.statusCode = 401;
+        throw err;
+      }
+      const tokens = issueTokens(tx, user);
+      return { ...tokens, user };
+    }, db);
+
+    return res.json({
+      success: 1,
+      status: 'success',
+      data: result,
+    });
+  } catch (err) {
+    return res.status(err.statusCode || 401).json({
       success: 0,
       status: 'Token is Expired',
-      message: 'Refresh token invalid or expired',
+      message: err.message,
     });
   }
-
-  db.prepare('UPDATE refresh_tokens SET revoked = 1 WHERE id = ?').run(row.id);
-  const user = getUserPayload(db, row.user_id);
-  if (!user) {
-    return res.status(401).json({
-      success: 0,
-      status: 'Token is Expired',
-      message: 'User not found',
-    });
-  }
-  const tokens = issueTokens(db, user);
-  return res.json({
-    success: 1,
-    status: 'success',
-    data: { ...tokens, user },
-  });
 });
 
 router.post('/logout', authenticate, (req, res) => {
@@ -378,14 +394,46 @@ router.post('/change-password', authenticate, (req, res) => {
 
 router.post('/interests', authenticate, (req, res) => {
   const { category_ids = [] } = req.body || {};
-  const db = getDb();
-  db.prepare('DELETE FROM user_interests WHERE user_id = ?').run(req.user.id);
-  const insert = db.prepare(
-    'INSERT OR IGNORE INTO user_interests (user_id, category_id) VALUES (?, ?)',
-  );
-  for (const catId of category_ids) {
-    insert.run(req.user.id, Number(catId));
+  if (!Array.isArray(category_ids)) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'category_ids must be an array',
+    });
   }
+  const normalizedIds = [...new Set(category_ids.map(id => Number(id)))];
+  if (normalizedIds.some(id => !Number.isInteger(id) || id <= 0)) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'All category_ids must be valid positive integers',
+    });
+  }
+
+  const db = getDb();
+  if (normalizedIds.length > 0) {
+    const placeholders = normalizedIds.map(() => '?').join(', ');
+    const found = db
+      .prepare(`SELECT id FROM categories WHERE id IN (${placeholders}) AND is_active = 1`)
+      .all(...normalizedIds);
+    if (found.length !== normalizedIds.length) {
+      return res.status(400).json({
+        success: 0,
+        status: 'error',
+        message: 'One or more selected categories do not exist',
+      });
+    }
+  }
+
+  withTransaction(tx => {
+    tx.prepare('DELETE FROM user_interests WHERE user_id = ?').run(req.user.id);
+    const insert = tx.prepare(
+      'INSERT OR IGNORE INTO user_interests (user_id, category_id) VALUES (?, ?)',
+    );
+    for (const catId of normalizedIds) {
+      insert.run(req.user.id, catId);
+    }
+  }, db);
   const interests = db
     .prepare(
       `SELECT c.id, c.name, c.icon FROM user_interests ui

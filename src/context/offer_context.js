@@ -150,11 +150,17 @@ export const Offerprovider = ({ children }) => {
     }
   };
 
-  const FetchMerchantDetail = async (merchantId, props) => {
+  const FetchMerchantDetail = async (merchantId, paramsOrProps = {}, maybeProps) => {
+    const isProps = paramsOrProps && paramsOrProps.navigation !== undefined;
+    const params = isProps ? {} : paramsOrProps || {};
+    const props = isProps ? paramsOrProps : maybeProps;
     dispatch({ type: GET_MERCHANT_DETAIL_BEGIN });
     try {
       const headers = await authHeaders();
-      const res = await axios.get(`${get_merchant_detail_url}${merchantId}`, { headers });
+      const res = await axios.get(`${get_merchant_detail_url}${merchantId}`, {
+        headers,
+        params,
+      });
       if (res.data?.status === 'Token is Expired') {
         setLogout(props);
         return;

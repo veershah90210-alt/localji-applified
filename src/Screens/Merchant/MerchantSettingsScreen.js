@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Dropdown } from 'react-native-element-dropdown';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useFocusEffect } from '@react-navigation/native';
@@ -20,6 +21,7 @@ import CustomHeader from '../../Component/CustomHeader';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
+import StoreAddressPicker from '../../Component/StoreAddressPicker';
 import colors from '../../Utils/colors';
 import { parseMerchantImages } from '../../Utils/media';
 import { requestCameraPermission, requestStoragePermission } from '../../Utils/permissions';
@@ -39,14 +41,36 @@ const MerchantSettingsScreen = props => {
     update_staff_loading,
     remove_staff_loading,
   } = useMerchantContext();
-  const { theme } = useBasicContext();
+  const { theme, cities_array, FetchCities } = useBasicContext();
   const t = theme || colors;
+  const citySearchTimerRef = useRef(null);
+
+  useEffect(() => {
+    FetchCities();
+    return () => {
+      if (citySearchTimerRef.current) clearTimeout(citySearchTimerRef.current);
+    };
+  }, []);
+
+  const handleCitySearch = text => {
+    if (citySearchTimerRef.current) clearTimeout(citySearchTimerRef.current);
+    citySearchTimerRef.current = setTimeout(() => {
+      FetchCities(String(text || '').trim());
+    }, 150);
+  };
 
   const [businessName, setBusinessName] = useState(
     merchant_profile?.business_name || '',
   );
   const [city, setCity] = useState(merchant_profile?.city || '');
   const [address, setAddress] = useState(merchant_profile?.address || '');
+  const [landmark, setLandmark] = useState(merchant_profile?.landmark || '');
+  const [latitude, setLatitude] = useState(merchant_profile?.latitude ?? null);
+  const [longitude, setLongitude] = useState(merchant_profile?.longitude ?? null);
+  const [googlePlaceId, setGooglePlaceId] = useState(merchant_profile?.google_place_id || '');
+  const [addressSource, setAddressSource] = useState(
+    merchant_profile?.address_source || 'openstreetmap',
+  );
   const [contactNumber, setContactNumber] = useState(
     merchant_profile?.contact_number || '',
   );
@@ -68,7 +92,9 @@ const MerchantSettingsScreen = props => {
   const [removeTarget, setRemoveTarget] = useState(null);
 
   const isOwner = Boolean(merchant_profile?.is_owner);
-  const roleLabel = isOwner
+  const roleLabel = !merchant_profile
+    ? 'ONBOARDING'
+    : isOwner
     ? 'OWNER'
     : (merchant_profile?.role_title || merchant_profile?.role_tier || 'STAFF').toUpperCase();
 
@@ -76,6 +102,11 @@ const MerchantSettingsScreen = props => {
     setBusinessName(merchant_profile?.business_name || '');
     setCity(merchant_profile?.city || '');
     setAddress(merchant_profile?.address || '');
+    setLandmark(merchant_profile?.landmark || '');
+    setLatitude(merchant_profile?.latitude ?? null);
+    setLongitude(merchant_profile?.longitude ?? null);
+    setGooglePlaceId(merchant_profile?.google_place_id || '');
+    setAddressSource(merchant_profile?.address_source || 'openstreetmap');
     setContactNumber(merchant_profile?.contact_number || '');
     setOpeningHours(merchant_profile?.opening_hours || '');
     setPriceRange(merchant_profile?.price_range || '');
@@ -112,12 +143,20 @@ const MerchantSettingsScreen = props => {
     }
     const res = await launchImageLibrary({
       mediaType: 'photo',
-      quality: 0.7,
-      maxWidth: 900,
-      maxHeight: 900,
+      quality: 0.6,
+      maxWidth: 720,
+      maxHeight: 720,
       includeBase64: true,
       selectionLimit: 5,
     });
+    if (res?.errorCode) {
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Image Picker Error',
+        textBody: res.errorMessage || 'Unable to select photos from gallery.',
+      });
+      return;
+    }
     appendAssets(res?.assets);
   };
 
@@ -134,11 +173,19 @@ const MerchantSettingsScreen = props => {
     }
     const res = await launchCamera({
       mediaType: 'photo',
-      quality: 0.7,
-      maxWidth: 900,
-      maxHeight: 900,
+      quality: 0.6,
+      maxWidth: 720,
+      maxHeight: 720,
       includeBase64: true,
     });
+    if (res?.errorCode) {
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Camera Error',
+        textBody: res.errorMessage || 'Unable to capture photo.',
+      });
+      return;
+    }
     appendAssets(res?.assets);
   };
 
@@ -156,11 +203,23 @@ const MerchantSettingsScreen = props => {
 
   const handleSaveProfile = () => {
     if (!isOwner) return;
+    if (addressSource === 'manual' && !landmark.trim()) {
+      Toast.show({
+        type: ALERT_TYPE.WARNING,
+        title: 'Landmark Required',
+        textBody: 'Please enter a nearby landmark when adding address manually.',
+      });
+      return;
+    }
     UpdateMerchantProfile(
       {
         business_name: businessName.trim(),
         city: city.trim(),
         address: address.trim(),
+        landmark: landmark.trim(),
+        google_place_id: googlePlaceId,
+        address_source: addressSource,
+        ...(latitude !== null && longitude !== null ? { latitude, longitude } : {}),
         contact_number: contactNumber.trim(),
         opening_hours: openingHours.trim(),
         price_range: priceRange.trim(),
@@ -323,18 +382,55 @@ const MerchantSettingsScreen = props => {
                 onChangeText={setBusinessName}
                 editable={isOwner}
               />
-              <CustomInput
-                label="City"
+              <Text style={[styles.cityLabel, { color: t.gold }]}>CITY (ALL INDIAN CITIES)</Text>
+              <Dropdown
+                disable={!isOwner}
+                style={[styles.cityDropdown, { backgroundColor: t.background, borderColor: t.border }]}
+                placeholderStyle={{ color: t.textMuted, fontSize: 14 }}
+                selectedTextStyle={{ color: t.textWhite, fontSize: 14 }}
+                inputSearchStyle={{ color: t.textWhite, borderColor: t.border, borderRadius: 8, fontSize: 14 }}
+                containerStyle={{ backgroundColor: t.surface, borderColor: t.border }}
+                itemTextStyle={{ color: t.textWhite, fontSize: 14 }}
+                activeColor={t.goldFaint}
+                search
+                searchPlaceholder="Search Indian city..."
+                onChangeText={handleCitySearch}
+                data={(cities_array || []).map(c => ({
+                  label: `${c.name}${c.state && c.state !== 'India' ? `, ${c.state}` : ''}`,
+                  value: c.name,
+                  cityObj: c,
+                }))}
+                labelField="label"
+                valueField="value"
                 value={city}
-                onChangeText={setCity}
-                placeholder="e.g. Bengaluru"
-                editable={isOwner}
+                placeholder="Select city..."
+                onChange={item => {
+                  setCity(item.value);
+                  setAddress('');
+                  setLandmark('');
+                  setGooglePlaceId('');
+                  setLatitude(item.cityObj?.latitude ?? null);
+                  setLongitude(item.cityObj?.longitude ?? null);
+                }}
               />
-              <CustomInput
-                label="Address"
-                value={address}
-                onChangeText={setAddress}
-                editable={isOwner}
+              <StoreAddressPicker
+                address={address}
+                landmark={landmark}
+                city={city}
+                latitude={latitude}
+                longitude={longitude}
+                googlePlaceId={googlePlaceId}
+                addressSource={addressSource}
+                disabled={!isOwner}
+                onChange={loc => {
+                  setAddress(loc.address ?? '');
+                  setLandmark(loc.landmark ?? '');
+                  setCity(loc.city ?? '');
+                  setLatitude(loc.latitude ?? null);
+                  setLongitude(loc.longitude ?? null);
+                  setGooglePlaceId(loc.google_place_id ?? '');
+                  setAddressSource(loc.address_source ?? 'openstreetmap');
+                }}
               />
               <CustomInput
                 label="Contact Number"
@@ -721,6 +817,19 @@ const styles = StyleSheet.create({
   inviteHeading: { fontSize: 15, fontWeight: '800' },
   inviteSub: { fontSize: 12, marginTop: 3, marginBottom: 6, lineHeight: 17 },
   staffInput: { marginTop: 8 },
+  cityLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.7,
+    marginBottom: 6,
+  },
+  cityDropdown: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    height: 48,
+    marginBottom: 14,
+  },
   roleSelectLabel: { fontSize: 12, fontWeight: '700', marginBottom: 8 },
   roleSelectorRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
   roleOption: {
