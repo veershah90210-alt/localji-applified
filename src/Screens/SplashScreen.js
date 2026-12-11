@@ -35,7 +35,7 @@ const SplashScreen = props => {
       if (user) {
         props.navigation.replace('MainTab');
       } else {
-        props.navigation.replace('LoginScreen');
+        props.navigation.replace('WelcomeScreen');
       }
     }, 900);
 

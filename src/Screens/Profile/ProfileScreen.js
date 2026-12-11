@@ -149,6 +149,10 @@ const ProfileScreen = props => {
 
       <ScrollView
         contentContainerStyle={styles.scroll}
+        bounces
+        overScrollMode="always"
+        decelerationRate="normal"
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}>
         {/* Profile Summary Card */}
         <View style={[styles.summaryCard, { backgroundColor: t.surface, borderColor: t.border }]}>
@@ -599,7 +603,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  scroll: { padding: 16, paddingBottom: 40 },
+  scroll: { padding: 16, paddingBottom: 96 },
   summaryCard: {
     borderRadius: 16,
     padding: 18,

@@ -33,9 +33,9 @@ const CustomInput = ({
       <View
         style={[
           styles.inputBox,
-          { backgroundColor: t.surface, borderColor: t.border },
+          { backgroundColor: '#FFF9F4', borderColor: 'rgba(255, 130, 40, 0.22)' },
           multiline && styles.multilineBox,
-          isFocused && { borderColor: t.gold, borderWidth: 1.5 },
+          isFocused && { borderColor: '#FF6200', borderWidth: 1.5, backgroundColor: '#FFFFFF' },
           !editable && styles.disabledBox,
         ]}>
         {icon ? (
@@ -50,7 +50,7 @@ const CustomInput = ({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={t.textMuted}
+          placeholderTextColor="#8C7F75"
           secureTextEntry={hidePassword}
           keyboardType={keyboardType}
           multiline={multiline}
@@ -63,7 +63,7 @@ const CustomInput = ({
             keyboardAware?.registerFocusedInput?.(wrapperRef.current);
           }}
           onBlur={() => setIsFocused(false)}
-          style={[styles.input, { color: t.textWhite }, multiline && styles.multilineInput]}
+          style={[styles.input, { color: '#1A1512' }, multiline && styles.multilineInput]}
         />
         {secureTextEntry ? (
           <TouchableOpacity onPress={() => setHidePassword(prev => !prev)}>
@@ -96,12 +96,12 @@ const styles = StyleSheet.create({
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: 10,
+    backgroundColor: '#FFF9F4',
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 130, 40, 0.22)',
     paddingHorizontal: 14,
-    minHeight: 48,
+    minHeight: 50,
   },
   multilineBox: {
     alignItems: 'flex-start',

@@ -3,6 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import SplashScreen from './Screens/SplashScreen';
+import WelcomeScreen from './Screens/WelcomeScreen';
 import LoginScreen from './Screens/LoginScreen';
 import RegisterScreen from './Screens/Auth/RegisterScreen';
 import OnboardingInterestsScreen from './Screens/Auth/OnboardingInterestsScreen';
@@ -35,7 +36,12 @@ const Navigation = () => {
         initialRouteName="SplashScreen"
         screenOptions={{ headerShown: false }}>
         <Stack.Screen name="SplashScreen" component={SplashScreen} />
-        <Stack.Screen name="LoginScreen" component={LoginScreen} />
+        <Stack.Screen name="WelcomeScreen" component={WelcomeScreen} />
+        <Stack.Screen
+          name="LoginScreen"
+          component={LoginScreen}
+          options={{ animation: 'fade', animationDuration: 220 }}
+        />
         <Stack.Screen name="RegisterScreen" component={RegisterScreen} />
         <Stack.Screen name="OnboardingInterests" component={OnboardingInterestsScreen} />
         <Stack.Screen name="MainTab" component={MainTab} />

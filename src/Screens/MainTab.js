@@ -1,4 +1,5 @@
 import React from 'react';
+import { View, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useLoginContext } from '../context/login_context';
@@ -38,18 +39,39 @@ const MainTab = () => {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: t.surface,
-          borderTopColor: t.border,
+          position: 'absolute',
+          left: 14,
+          right: 14,
+          bottom: 12,
+          backgroundColor: 'rgba(255, 255, 255, 0.96)',
+          borderColor: 'rgba(255, 130, 40, 0.22)',
+          borderWidth: 1,
           borderTopWidth: 1,
-          height: 64,
+          borderRadius: 26,
+          height: 70,
           paddingBottom: 8,
-          paddingTop: 8,
+          paddingTop: 6,
+          shadowColor: '#FF6B00',
+          shadowOffset: { width: 0, height: 8 },
+          shadowOpacity: 0.14,
+          shadowRadius: 16,
+          elevation: 8,
+        },
+        tabBarItemStyle: {
+          justifyContent: 'center',
+          alignItems: 'center',
+          paddingVertical: 2,
+        },
+        tabBarIconStyle: {
+          width: 46,
+          height: 30,
         },
         tabBarActiveTintColor: t.gold,
         tabBarInactiveTintColor: t.textMuted,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '700',
+          marginTop: 2,
         },
         tabBarIcon: ({ focused, color, size }) => {
           let iconName = 'home-outline';
@@ -76,7 +98,15 @@ const MainTab = () => {
             iconName = focused ? 'globe' : 'globe-outline';
           else if (route.name === 'ProfileTab')
             iconName = focused ? 'person' : 'person-outline';
-          return <Ionicons name={iconName} size={size} color={color} />;
+          return (
+            <View
+              style={[
+                tabStyles.iconPill,
+                focused && { backgroundColor: 'rgba(255, 98, 0, 0.12)' },
+              ]}>
+              <Ionicons name={iconName} size={20} color={color} />
+            </View>
+          );
         },
       })}>
       {role === 'admin' ? (
@@ -164,3 +194,13 @@ const MainTab = () => {
 };
 
 export default MainTab;
+
+const tabStyles = StyleSheet.create({
+  iconPill: {
+    width: 42,
+    height: 28,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

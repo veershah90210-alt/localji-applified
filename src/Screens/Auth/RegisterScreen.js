@@ -13,6 +13,7 @@ import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
+import GlassCard from '../../Component/GlassCard';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import colors from '../../Utils/colors';
 import { isValidEmail, isValidMobile, isNonEmpty } from '../../Utils/validation';
@@ -92,8 +93,8 @@ const RegisterScreen = props => {
   };
 
   return (
-    <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
+    <LinearGradient colors={['#FFFFFF', '#FFFBF6', '#FFF5EB']} style={styles.container}>
+      <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
       <CustomHeader
         title="Create Account"
         subtitle="JOIN LOCALJI"
@@ -128,7 +129,7 @@ const RegisterScreen = props => {
             ))}
           </View>
 
-          <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
+          <GlassCard style={styles.card}>
             <CustomInput
               label="Full Name"
               value={name}
@@ -167,7 +168,7 @@ const RegisterScreen = props => {
               icon="checkmark-circle-outline"
               style={styles.submitBtn}
             />
-          </View>
+          </GlassCard>
       </KeyboardAwareContainer>
     </LinearGradient>
   );
@@ -214,13 +215,14 @@ const styles = StyleSheet.create({
     color: colors.themecolor,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    padding: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: 20,
+    padding: 20,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 130, 40, 0.25)',
   },
   submitBtn: {
     marginTop: 8,
+    borderRadius: 28,
   },
 });

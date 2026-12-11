@@ -208,6 +208,9 @@ const ExploreScreen = props => {
             <FlatList
               data={search_results}
               keyExtractor={item => String(item.id)}
+              bounces
+              overScrollMode="always"
+              decelerationRate="normal"
               contentContainerStyle={styles.listContent}
               refreshControl={
                 <RefreshControl
@@ -263,6 +266,9 @@ const ExploreScreen = props => {
             <FlatList
               data={merchants_list_array}
               keyExtractor={item => `m-${item.id}`}
+              bounces
+              overScrollMode="always"
+              decelerationRate="normal"
               contentContainerStyle={styles.listContent}
               refreshControl={
                 <RefreshControl
@@ -298,6 +304,9 @@ const ExploreScreen = props => {
         <FlatList
           data={brand_offers_array}
           keyExtractor={item => String(item.id)}
+          bounces
+          overScrollMode="always"
+          decelerationRate="normal"
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl

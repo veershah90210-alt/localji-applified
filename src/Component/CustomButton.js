@@ -26,7 +26,7 @@ const CustomButton = ({
     ? { backgroundColor: t.dangerDark }
     : isSuccess
     ? { backgroundColor: t.success }
-    : { backgroundColor: t.gold };
+    : [styles.primaryShadow, { backgroundColor: t.gold }];
 
   const labelColor = isOutline
     ? t.gold
@@ -65,12 +65,19 @@ export default CustomButton;
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: 12,
+    borderRadius: 14,
     minHeight: 48,
     paddingVertical: 13,
     paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  primaryShadow: {
+    shadowColor: '#FF6B00',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 4,
   },
   outlineBtn: {
     borderWidth: 1.25,

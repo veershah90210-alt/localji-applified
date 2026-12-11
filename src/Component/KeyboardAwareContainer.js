@@ -143,6 +143,9 @@ const KeyboardAwareContainer = ({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         automaticallyAdjustKeyboardInsets
+        bounces
+        overScrollMode="always"
+        decelerationRate="normal"
         scrollEnabled={scrollEnabled}
         scrollEventThrottle={16}
         onScroll={handleScroll}
