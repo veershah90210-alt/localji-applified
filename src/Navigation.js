@@ -17,6 +17,7 @@ import CouponQRScreen from './Screens/Wallet/CouponQRScreen';
 import SavingsScreen from './Screens/Wallet/SavingsScreen';
 
 import EditProfileScreen from './Screens/Profile/EditProfileScreen';
+import ProfileScreen from './Screens/Profile/ProfileScreen';
 import ChangePasswordScreen from './Screens/Profile/ChangePasswordScreen';
 import FollowingMerchantsScreen from './Screens/Profile/FollowingMerchantsScreen';
 import NotificationsScreen from './Screens/Profile/NotificationsScreen';
@@ -55,6 +56,7 @@ const Navigation = () => {
         <Stack.Screen name="SavingsScreen" component={SavingsScreen} />
 
         <Stack.Screen name="EditProfileScreen" component={EditProfileScreen} />
+        <Stack.Screen name="ProfileScreen" component={ProfileScreen} />
         <Stack.Screen name="ChangePasswordScreen" component={ChangePasswordScreen} />
         <Stack.Screen name="FollowingMerchantsScreen" component={FollowingMerchantsScreen} />
         <Stack.Screen name="NotificationsScreen" component={NotificationsScreen} />

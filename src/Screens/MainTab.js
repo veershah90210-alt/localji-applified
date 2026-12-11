@@ -166,11 +166,6 @@ const MainTab = () => {
             component={WalletScreen}
             options={{ tabBarLabel: 'Wallet' }}
           />
-          <Tab.Screen
-            name="ProfileTab"
-            component={ProfileScreen}
-            options={{ tabBarLabel: 'Profile' }}
-          />
         </>
       )}
     </Tab.Navigator>

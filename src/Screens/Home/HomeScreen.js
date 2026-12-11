@@ -115,15 +115,30 @@ const HomeScreen = props => {
     setLocationModal(false);
   };
 
+  const FLUID_COLLAPSE = {
+    duration: 240,
+    create: {
+      type: LayoutAnimation.Types.easeInEaseOut,
+      property: LayoutAnimation.Properties.opacity,
+    },
+    update: {
+      type: LayoutAnimation.Types.easeInEaseOut,
+    },
+    delete: {
+      type: LayoutAnimation.Types.easeInEaseOut,
+      property: LayoutAnimation.Properties.opacity,
+    },
+  };
+
   const handleFeedScroll = e => {
     const y = e?.nativeEvent?.contentOffset?.y || 0;
-    if (y > 44 && !collapsedRef.current) {
+    if (y > 40 && !collapsedRef.current) {
       collapsedRef.current = true;
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      LayoutAnimation.configureNext(FLUID_COLLAPSE);
       setIsCollapsed(true);
-    } else if (y < 10 && collapsedRef.current) {
+    } else if (y < 8 && collapsedRef.current) {
       collapsedRef.current = false;
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      LayoutAnimation.configureNext(FLUID_COLLAPSE);
       setIsCollapsed(false);
     }
   };
@@ -194,7 +209,20 @@ const HomeScreen = props => {
             activeOpacity={0.8}
             style={styles.notifBtn}
             onPress={() => props.navigation.navigate('NotificationsScreen')}>
-            <Ionicons name="notifications-outline" size={20} color="#1A1512" />
+            <Ionicons name="notifications-outline" size={19} color="#1A1512" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={styles.profileBtn}
+            onPress={() => props.navigation.navigate('ProfileScreen')}>
+            {user_info?.avatar_url ? (
+              <Image source={{ uri: user_info.avatar_url }} style={styles.profileAvatarImg} />
+            ) : (
+              <Text style={styles.profileAvatarText}>
+                {(user_info?.name || 'U').charAt(0).toUpperCase()}
+              </Text>
+            )}
           </TouchableOpacity>
         </View>
 
@@ -512,14 +540,32 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   notifBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+    width: 36,
+    height: 36,
+    borderRadius: 11,
     backgroundColor: '#F5F6F8',
     borderWidth: 1,
     borderColor: '#EAECEF',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  profileBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FF6200',
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  profileAvatarImg: {
+    width: 36,
+    height: 36,
+  },
+  profileAvatarText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
   },
   searchBar: {
     flexDirection: 'row',

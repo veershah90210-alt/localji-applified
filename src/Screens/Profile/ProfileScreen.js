@@ -1,27 +1,70 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View,
   Text,
   Image,
   ScrollView,
   TouchableOpacity,
-  Switch,
+  Animated,
   Modal,
+  Dimensions,
   StatusBar,
   StyleSheet,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
+import Svg, { Defs, RadialGradient, Stop, Circle } from 'react-native-svg';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useLoginContext } from '../../context/login_context';
 import { useBasicContext } from '../../context/basic_context';
 import { useMerchantContext } from '../../context/merchant_context';
+import GlassCard from '../../Component/GlassCard';
 import CustomButton from '../../Component/CustomButton';
 import colors from '../../Utils/colors';
 
+const { width: SCREEN_W } = Dimensions.get('window');
+
+const ScaleRow = ({ children, onPress, style, disabled = false }) => {
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const handlePressIn = () => {
+    if (disabled) return;
+    Animated.spring(scale, {
+      toValue: 0.98,
+      tension: 120,
+      friction: 10,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    if (disabled) return;
+    Animated.spring(scale, {
+      toValue: 1,
+      tension: 120,
+      friction: 10,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  return (
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <TouchableOpacity
+        activeOpacity={0.85}
+        disabled={disabled}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        onPress={onPress}
+        style={style}>
+        {children}
+      </TouchableOpacity>
+    </Animated.View>
+  );
+};
+
 const ProfileScreen = props => {
   const { user_info, setLogout, DeleteAccount, RefreshProfile } = useLoginContext();
-  const { theme_mode, theme, ToggleThemeMode } = useBasicContext();
+  const { theme } = useBasicContext();
   const {
     staff_invitations,
     dashboard,
@@ -37,6 +80,7 @@ const ProfileScreen = props => {
   const [supportModal, setSupportModal] = useState(false);
 
   const isMerchant = user_info?.role === 'merchant';
+  const canGoBack = Boolean(props?.navigation?.canGoBack?.());
 
   useFocusEffect(
     useCallback(() => {
@@ -72,79 +116,77 @@ const ProfileScreen = props => {
     subtitle,
     onPress,
     danger = false,
-    rightElement = null,
     isLast = false,
   }) => (
-    <TouchableOpacity
-      activeOpacity={rightElement ? 1 : 0.72}
-      disabled={Boolean(rightElement)}
+    <ScaleRow
+      onPress={onPress}
       style={[
         styles.settingRow,
-        !isLast && { borderBottomWidth: 1, borderBottomColor: t.border },
-      ]}
-      onPress={onPress}>
+        !isLast && styles.settingDivider,
+      ]}>
       <View
         style={[
           styles.settingIconWrap,
-          {
-            backgroundColor: danger ? 'rgba(231, 76, 60, 0.12)' : t.goldFaint,
-          },
+          { backgroundColor: danger ? 'rgba(220, 38, 38, 0.10)' : '#FFF1E6' },
         ]}>
         <Ionicons
           name={icon}
           size={18}
-          color={danger ? t.danger : t.gold}
+          color={danger ? '#DC2626' : '#FF6200'}
         />
       </View>
       <View style={styles.settingTextWrap}>
-        <Text style={[styles.settingLabel, { color: danger ? t.danger : t.textWhite }]}>
+        <Text
+          style={[styles.settingLabel, danger && { color: '#DC2626' }]}
+          numberOfLines={1}>
           {label}
         </Text>
         {subtitle ? (
-          <Text style={[styles.settingSub, { color: t.textMuted }]} numberOfLines={1}>
+          <Text style={styles.settingSub} numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
       </View>
-      {rightElement || <Ionicons name="chevron-forward" size={18} color={t.textMuted} />}
-    </TouchableOpacity>
+      <Ionicons name="chevron-forward" size={18} color="#8C7E74" />
+    </ScaleRow>
   );
 
   return (
-    <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
+    <LinearGradient
+      colors={['#FFFFFF', '#FFFBF6', '#FFF5EB']}
+      style={styles.container}>
+      <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
 
       {/* Sticky Top Navigation Bar */}
-      <View
-        style={[
-          styles.stickyNav,
-          { backgroundColor: t.themecolor, borderBottomColor: t.border },
-        ]}>
+      <View style={styles.stickyNav}>
         <View style={styles.navLeftRow}>
-          <Image
-            source={require('../../assets/images/logo.png')}
-            style={styles.navLogo}
-            resizeMode="contain"
-          />
+          {canGoBack ? (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={styles.navIconBtn}
+              onPress={() => props.navigation.goBack()}>
+              <Ionicons name="arrow-back" size={20} color="#FF6200" />
+            </TouchableOpacity>
+          ) : (
+            <Image
+              source={require('../../assets/images/logo.png')}
+              style={styles.navLogo}
+              resizeMode="contain"
+            />
+          )}
           <View style={styles.navLeft}>
-            <Text style={[styles.navEyebrow, { color: t.gold }]}>LOCALJI ACCOUNT</Text>
-            <Text style={[styles.navTitle, { color: t.textWhite }]}>My Profile</Text>
+            <Text style={styles.navEyebrow}>ACCOUNT</Text>
+            <Text style={styles.navTitle} numberOfLines={1}>
+              My Profile
+            </Text>
           </View>
         </View>
-        <View style={styles.navActions}>
-          <TouchableOpacity
-            activeOpacity={0.75}
-            style={[styles.navIconBtn, { backgroundColor: t.surface, borderColor: t.border }]}
-            onPress={() => props.navigation.navigate('NotificationsScreen')}>
-            <Ionicons name="notifications-outline" size={20} color={t.gold} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.75}
-            style={[styles.navIconBtn, { backgroundColor: t.surface, borderColor: t.border }]}
-            onPress={() => props.navigation.navigate('EditProfileScreen')}>
-            <Ionicons name="create-outline" size={20} color={t.gold} />
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity
+          activeOpacity={0.75}
+          style={styles.navIconBtn}
+          onPress={() => props.navigation.navigate('NotificationsScreen')}>
+          <Ionicons name="notifications-outline" size={20} color="#FF6200" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -154,165 +196,177 @@ const ProfileScreen = props => {
         decelerationRate="normal"
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}>
-        {/* Profile Summary Card */}
-        <View style={[styles.summaryCard, { backgroundColor: t.surface, borderColor: t.border }]}>
-          <View style={styles.summaryTopRow}>
-            {user_info?.avatar_url ? (
-              <Image
-                source={{ uri: user_info.avatar_url }}
-                style={[styles.avatarImg, { borderColor: t.gold }]}
-              />
-            ) : (
-              <View style={[styles.avatar, { backgroundColor: t.gold }]}>
-                <Text style={[styles.avatarText, { color: t.onGold || '#101114' }]}>
-                  {displayName.charAt(0).toUpperCase()}
-                </Text>
-              </View>
-            )}
-
-            <View style={styles.identityBlock}>
-              <Text style={[styles.name, { color: t.textWhite }]} numberOfLines={1}>
-                {displayName}
-              </Text>
-              <Text style={[styles.email, { color: t.textMuted }]} numberOfLines={1}>
-                {displayEmail}
-              </Text>
-            </View>
+        {/* Signature Liquid-Glass Profile Header */}
+        <View style={styles.heroHeaderWrap}>
+          {/* Centered Radial Tangerine Glow behind Avatar */}
+          <View pointerEvents="none" style={styles.avatarGlowWrap}>
+            <Svg width={220} height={220}>
+              <Defs>
+                <RadialGradient id="avatarGlow" cx="50%" cy="50%" rx="50%" ry="50%">
+                  <Stop offset="0%" stopColor="#FF6B00" stopOpacity="0.22" />
+                  <Stop offset="55%" stopColor="#FF9E44" stopOpacity="0.10" />
+                  <Stop offset="100%" stopColor="#FFF5EB" stopOpacity="0" />
+                </RadialGradient>
+              </Defs>
+              <Circle cx={110} cy={110} r={100} fill="url(#avatarGlow)" />
+            </Svg>
           </View>
 
+          {/* Sculpted Glass Avatar Ring */}
+          <View style={styles.avatarHaloOuter}>
+            <LinearGradient
+              colors={['#FF6200', '#FF9E44', '#FFE4C4']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.avatarRing}>
+              <View style={styles.avatarInner}>
+                {user_info?.avatar_url ? (
+                  <Image
+                    source={{ uri: user_info.avatar_url }}
+                    style={styles.avatarImg}
+                  />
+                ) : (
+                  <Text style={styles.avatarText}>
+                    {displayName.charAt(0).toUpperCase()}
+                  </Text>
+                )}
+              </View>
+            </LinearGradient>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.editBadgeBtn}
+              onPress={() => props.navigation.navigate('EditProfileScreen')}>
+              <Ionicons name="camera-outline" size={14} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.name} numberOfLines={1}>
+            {displayName}
+          </Text>
+          <Text style={styles.email} numberOfLines={1}>
+            {displayEmail}
+          </Text>
           {user_info?.bio ? (
-            <Text style={[styles.bioText, { color: t.textSecondary }]}>
+            <Text style={styles.bioText} numberOfLines={2}>
               {user_info.bio}
             </Text>
           ) : null}
 
-          <View style={styles.summaryMetaRow}>
-            <View style={[styles.metaPill, { backgroundColor: t.background, borderColor: t.border }]}>
-              <Ionicons name="location-outline" size={13} color={t.gold} />
-              <Text style={[styles.metaPillText, { color: t.textSecondary }]} numberOfLines={1}>
+          <View style={styles.identityPills}>
+            <View style={styles.cityPill}>
+              <Ionicons name="location-outline" size={13} color="#FF6200" />
+              <Text style={styles.cityPillText} numberOfLines={1}>
                 {displayCity}
               </Text>
             </View>
             {user_info?.role !== 'customer' ? (
-              <View style={[styles.metaPill, { backgroundColor: t.goldFaint, borderColor: t.goldMuted }]}>
-                <Text style={[styles.rolePillText, { color: t.gold }]}>{roleLabel}</Text>
+              <View style={styles.rolePill}>
+                <Text style={styles.rolePillText} numberOfLines={1}>
+                  {roleLabel}
+                </Text>
               </View>
             ) : null}
             {isMerchant && (merchant_profile?.business_name || user_info?.merchant?.business_name) ? (
-              <View style={[styles.metaPill, { backgroundColor: t.background, borderColor: t.border }]}>
-                <Ionicons name="storefront-outline" size={13} color={t.gold} />
-                <Text style={[styles.metaPillText, { color: t.textWhite }]} numberOfLines={1}>
+              <View style={styles.cityPill}>
+                <Ionicons name="storefront-outline" size={13} color="#FF6200" />
+                <Text style={styles.cityPillText} numberOfLines={1}>
                   {merchant_profile?.business_name || user_info?.merchant?.business_name}
                 </Text>
               </View>
             ) : null}
           </View>
-
-          <TouchableOpacity
-            activeOpacity={0.82}
-            style={[styles.editProfileBtn, { backgroundColor: t.gold }]}
-            onPress={() => props.navigation.navigate('EditProfileScreen')}>
-            <Ionicons name="person-outline" size={16} color={t.onGold || '#101114'} />
-            <Text style={[styles.editProfileBtnText, { color: t.onGold || '#101114' }]}>
-              Edit Profile
-            </Text>
-          </TouchableOpacity>
         </View>
 
-        {/* 3-Item Summary Strip */}
+        {/* Frosted Stats Row */}
         {isMerchant ? (
-          <View style={[styles.stripCard, { backgroundColor: t.surface, borderColor: t.border }]}>
-            <TouchableOpacity
-              activeOpacity={0.75}
-              style={styles.stripItem}
+          <View style={styles.statsRow}>
+            <ScaleRow
+              style={styles.statCol}
               onPress={() => props.navigation.navigate('CampaignsTab')}>
-              <Text style={[styles.stripValue, { color: t.gold }]}>
-                {dashboard?.active_campaigns ?? 0}
-              </Text>
-              <Text style={[styles.stripLabel, { color: t.textMuted }]}>Active Deals</Text>
-            </TouchableOpacity>
-
-            <View style={[styles.stripDivider, { backgroundColor: t.border }]} />
-
-            <TouchableOpacity
-              activeOpacity={0.75}
-              style={styles.stripItem}
+              <GlassCard style={styles.statCard}>
+                <Text style={[styles.statValue, { color: '#FF6200' }]}>
+                  {dashboard?.active_campaigns ?? 0}
+                </Text>
+                <Text style={styles.statLabel} numberOfLines={1}>
+                  Active Deals
+                </Text>
+              </GlassCard>
+            </ScaleRow>
+            <ScaleRow
+              style={styles.statCol}
               onPress={() => props.navigation.navigate('MerchantDashTab')}>
-              <Text style={[styles.stripValue, { color: t.textWhite }]}>
-                {dashboard?.total_redeemed ?? 0}
-              </Text>
-              <Text style={[styles.stripLabel, { color: t.textMuted }]}>Redeemed</Text>
-            </TouchableOpacity>
-
-            <View style={[styles.stripDivider, { backgroundColor: t.border }]} />
-
-            <TouchableOpacity
-              activeOpacity={0.75}
-              style={styles.stripItem}
+              <GlassCard style={styles.statCard}>
+                <Text style={styles.statValue}>
+                  {dashboard?.total_redeemed ?? 0}
+                </Text>
+                <Text style={styles.statLabel} numberOfLines={1}>
+                  Redeemed
+                </Text>
+              </GlassCard>
+            </ScaleRow>
+            <ScaleRow
+              style={styles.statCol}
               onPress={() => props.navigation.navigate('MerchantDashTab')}>
-              <Text style={[styles.stripValue, { color: t.textWhite }]}>
-                {dashboard?.total_views ?? 0}
-              </Text>
-              <Text style={[styles.stripLabel, { color: t.textMuted }]}>Store Views</Text>
-            </TouchableOpacity>
+              <GlassCard style={styles.statCard}>
+                <Text style={styles.statValue}>
+                  {dashboard?.total_views ?? 0}
+                </Text>
+                <Text style={styles.statLabel} numberOfLines={1}>
+                  Store Views
+                </Text>
+              </GlassCard>
+            </ScaleRow>
           </View>
         ) : (
-          <View style={[styles.stripCard, { backgroundColor: t.surface, borderColor: t.border }]}>
-            <TouchableOpacity
-              activeOpacity={0.75}
-              style={styles.stripItem}
-              onPress={() =>
-                props.navigation.navigate(
-                  user_info?.role === 'customer' ? 'SavingsScreen' : 'ProfileTab',
-                )
-              }>
-              <Text style={[styles.stripValue, { color: t.gold }]}>₹{totalSaved}</Text>
-              <Text style={[styles.stripLabel, { color: t.textMuted }]}>Total Saved</Text>
-            </TouchableOpacity>
-
-            <View style={[styles.stripDivider, { backgroundColor: t.border }]} />
-
-            <TouchableOpacity
-              activeOpacity={0.75}
-              style={styles.stripItem}
-              onPress={() =>
-                props.navigation.navigate(
-                  user_info?.role === 'customer' ? 'WalletTab' : 'ProfileTab',
-                )
-              }>
-              <Text style={[styles.stripValue, { color: t.textWhite }]}>{couponsClaimed}</Text>
-              <Text style={[styles.stripLabel, { color: t.textMuted }]}>Vouchers</Text>
-            </TouchableOpacity>
-
-            <View style={[styles.stripDivider, { backgroundColor: t.border }]} />
-
-            <TouchableOpacity
-              activeOpacity={0.75}
-              style={styles.stripItem}
-              onPress={() =>
-                props.navigation.navigate(
-                  user_info?.role === 'customer' ? 'FollowingMerchantsScreen' : 'ProfileTab',
-                )
-              }>
-              <Text style={[styles.stripValue, { color: t.textWhite }]}>{followedMerchants}</Text>
-              <Text style={[styles.stripLabel, { color: t.textMuted }]}>Following</Text>
-            </TouchableOpacity>
+          <View style={styles.statsRow}>
+            <ScaleRow
+              style={styles.statCol}
+              onPress={() => props.navigation.navigate('SavingsScreen')}>
+              <GlassCard style={styles.statCard}>
+                <Text style={[styles.statValue, { color: '#FF6200' }]}>
+                  ₹{totalSaved}
+                </Text>
+                <Text style={styles.statLabel} numberOfLines={1}>
+                  Total Saved
+                </Text>
+              </GlassCard>
+            </ScaleRow>
+            <ScaleRow
+              style={styles.statCol}
+              onPress={() => props.navigation.navigate('WalletTab')}>
+              <GlassCard style={styles.statCard}>
+                <Text style={styles.statValue}>{couponsClaimed}</Text>
+                <Text style={styles.statLabel} numberOfLines={1}>
+                  Vouchers
+                </Text>
+              </GlassCard>
+            </ScaleRow>
+            <ScaleRow
+              style={styles.statCol}
+              onPress={() => props.navigation.navigate('FollowingMerchantsScreen')}>
+              <GlassCard style={styles.statCard}>
+                <Text style={styles.statValue}>{followedMerchants}</Text>
+                <Text style={styles.statLabel} numberOfLines={1}>
+                  Following
+                </Text>
+              </GlassCard>
+            </ScaleRow>
           </View>
         )}
 
         {/* Pending Staff Invitations (if any) */}
         {(staff_invitations || []).length > 0 ? (
-          <View style={[styles.inviteCard, { backgroundColor: t.surface, borderColor: t.gold }]}>
+          <GlassCard peach style={styles.inviteCard}>
             <View style={styles.inviteHeader}>
-              <Ionicons name="briefcase-outline" size={18} color={t.gold} />
-              <Text style={[styles.inviteHeading, { color: t.gold }]}>
+              <Ionicons name="briefcase-outline" size={18} color="#FF6200" />
+              <Text style={styles.inviteHeading}>
                 PENDING STAFF INVITATIONS ({staff_invitations.length})
               </Text>
             </View>
             {staff_invitations.map(inv => (
-              <View key={inv.id} style={[styles.inviteItem, { borderTopColor: t.border }]}>
-                <Text style={[styles.inviteBiz, { color: t.textWhite }]}>{inv.business_name}</Text>
-                <Text style={[styles.inviteMeta, { color: t.textSecondary }]}>
+              <View key={inv.id} style={styles.inviteItem}>
+                <Text style={styles.inviteBiz}>{inv.business_name}</Text>
+                <Text style={styles.inviteMeta}>
                   Role: {inv.role_title} ({inv.role_tier === 'manager' ? 'Manager' : 'Staff'}) • Invited by{' '}
                   {inv.invited_by_name || 'Owner'}
                 </Text>
@@ -333,77 +387,12 @@ const ProfileScreen = props => {
                 </View>
               </View>
             ))}
-          </View>
+          </GlassCard>
         ) : null}
 
-        {/* Quick-Access Cards */}
-        <Text style={[styles.sectionTitle, { color: t.textMuted }]}>QUICK ACCESS</Text>
-        {isMerchant ? (
-          <View style={styles.quickGrid}>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={[styles.quickCard, { backgroundColor: t.surface, borderColor: t.border }]}
-              onPress={() => props.navigation.navigate('CampaignsTab')}>
-              <View style={[styles.quickIconCircle, { backgroundColor: t.goldFaint }]}>
-                <Ionicons name="pricetags-outline" size={20} color={t.gold} />
-              </View>
-              <Text style={[styles.quickTitle, { color: t.textWhite }]}>Campaigns</Text>
-              <Text style={[styles.quickSub, { color: t.textMuted }]}>
-                {dashboard?.total_issued ?? 0} issued • {dashboard?.active_campaigns ?? 0} active
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={[styles.quickCard, { backgroundColor: t.surface, borderColor: t.border }]}
-              onPress={() => props.navigation.navigate('ScannerTab')}>
-              <View style={[styles.quickIconCircle, { backgroundColor: t.goldFaint }]}>
-                <Ionicons name="qr-code-outline" size={20} color={t.gold} />
-              </View>
-              <Text style={[styles.quickTitle, { color: t.textWhite }]}>Scan & Redeem</Text>
-              <Text style={[styles.quickSub, { color: t.textMuted }]}>
-                {dashboard?.redemption_rate ?? 0}% rate • ₹
-                {Math.round(dashboard?.total_discount_given ?? 0)} given
-              </Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View style={styles.quickGrid}>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={[styles.quickCard, { backgroundColor: t.surface, borderColor: t.border }]}
-              onPress={() => props.navigation.navigate('FollowingMerchantsScreen')}>
-              <View style={[styles.quickIconCircle, { backgroundColor: t.goldFaint }]}>
-                <Ionicons name="storefront-outline" size={20} color={t.gold} />
-              </View>
-              <Text style={[styles.quickTitle, { color: t.textWhite }]}>Following</Text>
-              <Text style={[styles.quickSub, { color: t.textMuted }]}>
-                {followedMerchants} followed {followedMerchants === 1 ? 'store' : 'stores'}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={[styles.quickCard, { backgroundColor: t.surface, borderColor: t.border }]}
-              onPress={() =>
-                props.navigation.navigate(
-                  user_info?.role === 'customer' ? 'WalletTab' : 'NotificationsScreen',
-                )
-              }>
-              <View style={[styles.quickIconCircle, { backgroundColor: t.goldFaint }]}>
-                <Ionicons name="time-outline" size={20} color={t.gold} />
-              </View>
-              <Text style={[styles.quickTitle, { color: t.textWhite }]}>Recent Activity</Text>
-              <Text style={[styles.quickSub, { color: t.textMuted }]}>
-                {couponsRedeemed} redeemed • {reviewsWritten} reviews
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* Categorized Settings: Account */}
-        <Text style={[styles.sectionTitle, { color: t.textMuted }]}>ACCOUNT</Text>
-        <View style={[styles.groupCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+        {/* Grouped Settings: Account */}
+        <Text style={styles.sectionTitle}>ACCOUNT</Text>
+        <GlassCard style={styles.groupCard}>
           {renderSettingRow({
             icon: 'person-outline',
             label: 'Edit Profile & Bio',
@@ -434,11 +423,11 @@ const ProfileScreen = props => {
                 isLast: true,
               })
             : null}
-        </View>
+        </GlassCard>
 
-        {/* Categorized Settings: Preferences */}
-        <Text style={[styles.sectionTitle, { color: t.textMuted }]}>PREFERENCES</Text>
-        <View style={[styles.groupCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+        {/* Grouped Settings: Activity & Preferences */}
+        <Text style={styles.sectionTitle}>PREFERENCES &amp; ACTIVITY</Text>
+        <GlassCard style={styles.groupCard}>
           {user_info?.role === 'customer'
             ? renderSettingRow({
                 icon: 'heart-outline',
@@ -451,6 +440,14 @@ const ProfileScreen = props => {
                   props.navigation.navigate('OnboardingInterests', { fromProfile: true }),
               })
             : null}
+          {user_info?.role === 'customer'
+            ? renderSettingRow({
+                icon: 'storefront-outline',
+                label: 'Followed Stores',
+                subtitle: `${followedMerchants} followed • ${couponsRedeemed} redeemed • ${reviewsWritten} reviews`,
+                onPress: () => props.navigation.navigate('FollowingMerchantsScreen'),
+              })
+            : null}
           {renderSettingRow({
             icon: 'notifications-outline',
             label: 'Notifications',
@@ -458,11 +455,11 @@ const ProfileScreen = props => {
             onPress: () => props.navigation.navigate('NotificationsScreen'),
             isLast: true,
           })}
-        </View>
+        </GlassCard>
 
-        {/* Categorized Settings: Support */}
-        <Text style={[styles.sectionTitle, { color: t.textMuted }]}>SUPPORT</Text>
-        <View style={[styles.groupCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+        {/* Grouped Settings: Support */}
+        <Text style={styles.sectionTitle}>SUPPORT</Text>
+        <GlassCard style={styles.groupCard}>
           {renderSettingRow({
             icon: 'help-circle-outline',
             label: 'Help & Support',
@@ -477,41 +474,38 @@ const ProfileScreen = props => {
             danger: true,
             isLast: true,
           })}
-        </View>
+        </GlassCard>
 
-        {/* Log Out */}
-        <TouchableOpacity
-          activeOpacity={0.8}
-          style={[styles.logoutCard, { backgroundColor: t.surface, borderColor: t.border }]}
-          onPress={() => setLogoutModal(true)}>
-          <Ionicons name="log-out-outline" size={20} color={t.danger} />
-          <Text style={[styles.logoutText, { color: t.danger }]}>Log Out</Text>
-        </TouchableOpacity>
+        {/* Dedicated Logout Pill Card */}
+        <ScaleRow onPress={() => setLogoutModal(true)}>
+          <GlassCard style={styles.logoutCard}>
+            <Ionicons name="log-out-outline" size={20} color="#DC2626" />
+            <Text style={styles.logoutText}>Log Out</Text>
+          </GlassCard>
+        </ScaleRow>
 
-        <Text style={[styles.versionText, { color: t.textMuted }]}>
-          Localji • Version 1.0.0
-        </Text>
+        <Text style={styles.versionText}>Localji • Version 1.0.0</Text>
       </ScrollView>
 
       {/* Support Modal */}
       <Modal visible={supportModal} transparent animationType="fade">
         <View style={[styles.modalOverlay, { backgroundColor: t.overlay }]}>
-          <View style={[styles.modalCard, { backgroundColor: t.surface, borderColor: t.border }]}>
-            <Text style={[styles.modalTitle, { color: t.textWhite }]}>Localji Help & Support</Text>
-            <Text style={[styles.modalSub, { color: t.textSecondary }]}>
+          <GlassCard style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Localji Help &amp; Support</Text>
+            <Text style={styles.modalSub}>
               Need help redeeming a voucher or managing your account? Show your active QR code from the Wallet tab at checkout. For support, contact support@localji.in.
             </Text>
             <CustomButton title="Got It" onPress={() => setSupportModal(false)} />
-          </View>
+          </GlassCard>
         </View>
       </Modal>
 
       {/* Logout Modal */}
       <Modal visible={logoutModal} transparent animationType="fade">
         <View style={[styles.modalOverlay, { backgroundColor: t.overlay }]}>
-          <View style={[styles.modalCard, { backgroundColor: t.surface, borderColor: t.border }]}>
-            <Text style={[styles.modalTitle, { color: t.textWhite }]}>Log Out</Text>
-            <Text style={[styles.modalSub, { color: t.textSecondary }]}>
+          <GlassCard style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Log Out</Text>
+            <Text style={styles.modalSub}>
               Are you sure you want to sign out of Localji?
             </Text>
             <View style={styles.modalActions}>
@@ -531,16 +525,18 @@ const ProfileScreen = props => {
                 style={styles.modalBtn}
               />
             </View>
-          </View>
+          </GlassCard>
         </View>
       </Modal>
 
       {/* Delete Account Modal */}
       <Modal visible={deleteModal} transparent animationType="fade">
         <View style={[styles.modalOverlay, { backgroundColor: t.overlay }]}>
-          <View style={[styles.modalCard, { backgroundColor: t.surface, borderColor: t.border }]}>
-            <Text style={[styles.modalTitle, { color: t.danger }]}>Permanently Delete Account?</Text>
-            <Text style={[styles.modalSub, { color: t.textSecondary }]}>
+          <GlassCard style={styles.modalCard}>
+            <Text style={[styles.modalTitle, { color: '#DC2626' }]}>
+              Permanently Delete Account?
+            </Text>
+            <Text style={styles.modalSub}>
               This will permanently remove your account, coupons, and history from the database. This action cannot be undone.
             </Text>
             <View style={styles.modalActions}>
@@ -560,7 +556,7 @@ const ProfileScreen = props => {
                 style={styles.modalBtn}
               />
             </View>
-          </View>
+          </GlassCard>
         </View>
       </Modal>
     </LinearGradient>
@@ -578,185 +574,249 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
     borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 130, 40, 0.16)',
   },
   navLeftRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  navLogo: { width: 42, height: 32 },
+  navLogo: { width: 40, height: 30 },
   navLeft: { flex: 1 },
   navEyebrow: {
     fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 1.5,
+    letterSpacing: 1.4,
+    color: '#FF6200',
   },
   navTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    marginTop: 1,
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#1A1512',
     letterSpacing: -0.3,
   },
-  navActions: { flexDirection: 'row', gap: 10 },
   navIconBtn: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderWidth: 1,
+    borderColor: 'rgba(255, 130, 40, 0.22)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  scroll: { padding: 16, paddingBottom: 96 },
-  summaryCard: {
-    borderRadius: 16,
-    padding: 18,
-    borderWidth: 1,
-    marginBottom: 14,
+  scroll: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 120,
   },
-  summaryTopRow: {
-    flexDirection: 'row',
+  heroHeaderWrap: {
     alignItems: 'center',
-    gap: 14,
+    paddingVertical: 14,
+    marginBottom: 8,
   },
-  avatar: {
-    width: 68,
-    height: 68,
-    borderRadius: 20,
+  avatarGlowWrap: {
+    position: 'absolute',
+    top: -28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarHaloOuter: {
+    position: 'relative',
+    marginBottom: 12,
+  },
+  avatarRing: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    padding: 3.5,
+    shadowColor: '#FF6B00',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.20,
+    shadowRadius: 16,
+    elevation: 5,
+  },
+  avatarInner: {
+    flex: 1,
+    borderRadius: 45,
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden',
   },
   avatarImg: {
-    width: 68,
-    height: 68,
-    borderRadius: 20,
-    borderWidth: 2,
+    width: '100%',
+    height: '100%',
   },
   avatarText: {
-    fontSize: 28,
+    fontSize: 34,
     fontWeight: '900',
+    color: '#FF6200',
   },
-  identityBlock: { flex: 1 },
-  name: { fontSize: 19, fontWeight: '800', letterSpacing: -0.2 },
-  handle: { fontSize: 13, fontWeight: '700', marginTop: 2 },
-  email: { fontSize: 12, marginTop: 2 },
+  editBadgeBtn: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#FF6200',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  name: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#1A1512',
+    letterSpacing: -0.3,
+  },
+  email: {
+    fontSize: 13,
+    color: '#6E6259',
+    marginTop: 3,
+  },
   bioText: {
     fontSize: 13,
+    color: '#4B5563',
+    textAlign: 'center',
+    marginTop: 8,
     lineHeight: 19,
-    marginTop: 12,
+    paddingHorizontal: 16,
   },
-  summaryMetaRow: {
+  identityPills: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    justifyContent: 'center',
     gap: 8,
     marginTop: 12,
   },
-  metaPill: {
+  cityPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 130, 40, 0.22)',
+    paddingHorizontal: 11,
     paddingVertical: 5,
-    borderRadius: 20,
+    borderRadius: 18,
+    maxWidth: SCREEN_W * 0.6,
+  },
+  cityPillText: {
+    flexShrink: 1,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#1A1512',
+  },
+  rolePill: {
+    backgroundColor: 'rgba(255, 98, 0, 0.12)',
     borderWidth: 1,
-    maxWidth: '65%',
+    borderColor: 'rgba(255, 98, 0, 0.28)',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 18,
   },
-  metaPillText: { fontSize: 12, fontWeight: '600' },
-  rolePillText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
-  editProfileBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 14,
-    paddingVertical: 11,
-    borderRadius: 12,
-  },
-  editProfileBtnText: { fontSize: 14, fontWeight: '800' },
-  stripCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 14,
-    marginBottom: 18,
-  },
-  stripItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-  },
-  stripValue: { fontSize: 18, fontWeight: '900' },
-  stripLabel: { fontSize: 11, fontWeight: '600', marginTop: 3 },
-  stripDivider: { width: 1, height: 32 },
-  sectionTitle: {
-    fontSize: 11,
+  rolePillText: {
+    fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 1.4,
-    marginBottom: 8,
-    marginLeft: 4,
+    color: '#FF6200',
+    letterSpacing: 0.7,
   },
-  quickGrid: {
+  statsRow: {
     flexDirection: 'row',
     gap: 12,
     marginBottom: 20,
   },
-  quickCard: {
-    flex: 1,
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-  },
-  quickIconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    justifyContent: 'center',
+  statCol: { flex: 1 },
+  statCard: {
+    borderRadius: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
     alignItems: 'center',
-    marginBottom: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
   },
-  quickTitle: { fontSize: 15, fontWeight: '800' },
-  quickSub: { fontSize: 12, marginTop: 3, lineHeight: 16 },
+  statValue: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#1A1512',
+  },
+  statLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#6E6259',
+    marginTop: 3,
+  },
+  sectionTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+    color: '#6E6259',
+    marginBottom: 8,
+    marginLeft: 4,
+  },
   groupCard: {
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 24,
+    padding: 0,
     overflow: 'hidden',
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     marginBottom: 18,
   },
   settingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 13,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     gap: 12,
   },
+  settingDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 130, 40, 0.12)',
+  },
   settingIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  settingTextWrap: { flex: 1 },
-  settingLabel: { fontSize: 15, fontWeight: '700' },
-  settingSub: { fontSize: 12, marginTop: 1 },
+  settingTextWrap: {
+    flex: 1,
+    flexShrink: 1,
+  },
+  settingLabel: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1A1512',
+  },
+  settingSub: {
+    fontSize: 12,
+    color: '#6E6259',
+    marginTop: 2,
+  },
   logoutCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 14,
-    marginTop: 2,
+    borderRadius: 24,
+    paddingVertical: 15,
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
+    borderColor: 'rgba(220, 38, 38, 0.22)',
   },
-  logoutText: { fontSize: 15, fontWeight: '800' },
+  logoutText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#DC2626',
+  },
   versionText: {
     textAlign: 'center',
     fontSize: 11,
+    color: '#8C7E74',
     marginTop: 16,
   },
   inviteCard: {
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 16,
-    borderWidth: 1,
     marginBottom: 18,
   },
   inviteHeader: {
@@ -765,14 +825,20 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 4,
   },
-  inviteHeading: { fontSize: 12, fontWeight: '800', letterSpacing: 1 },
+  inviteHeading: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1,
+    color: '#FF6200',
+  },
   inviteItem: {
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 130, 40, 0.15)',
   },
-  inviteBiz: { fontSize: 16, fontWeight: '800' },
-  inviteMeta: { fontSize: 12, marginTop: 3 },
+  inviteBiz: { fontSize: 16, fontWeight: '800', color: '#1A1512' },
+  inviteMeta: { fontSize: 12, color: '#6E6259', marginTop: 3 },
   inviteActions: { flexDirection: 'row', gap: 10, marginTop: 12 },
   inviteBtn: { flex: 1 },
   modalOverlay: {
@@ -781,12 +847,11 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   modalCard: {
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
+    borderRadius: 24,
+    padding: 22,
   },
-  modalTitle: { fontSize: 18, fontWeight: '800', marginBottom: 8 },
-  modalSub: { fontSize: 14, marginBottom: 18, lineHeight: 20 },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: '#1A1512', marginBottom: 8 },
+  modalSub: { fontSize: 14, color: '#6E6259', marginBottom: 18, lineHeight: 20 },
   modalActions: { flexDirection: 'row', gap: 10 },
   modalBtn: { flex: 1 },
 });
