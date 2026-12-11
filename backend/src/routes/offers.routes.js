@@ -274,6 +274,23 @@ router.get('/merchants', optionalAuth, (req, res) => {
   });
 });
 
+router.get('/merchants/following', authenticate, (req, res) => {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT m.*, c.name AS category_name,
+              (SELECT COUNT(*) FROM coupon_campaigns cc WHERE cc.merchant_id = m.id AND cc.status = 'active' AND cc.valid_until >= datetime('now')) AS active_campaigns_count
+       FROM followed_merchants fm
+       JOIN merchants m ON m.id = fm.merchant_id
+       JOIN users u ON u.id = m.owner_user_id
+       LEFT JOIN categories c ON c.id = m.category_id
+       WHERE fm.user_id = ? AND m.status = 'approved' AND u.is_active = 1
+       ORDER BY fm.created_at DESC`,
+    )
+    .all(req.user.id);
+  return res.json({ success: 1, status: 'success', data: rows });
+});
+
 router.get('/merchants/:id', optionalAuth, (req, res) => {
   const db = getDb();
   const merchant = db

@@ -126,38 +126,53 @@ const MerchantProfileScreen = props => {
               </View>
             ) : null}
 
-            <View style={styles.infoRow}>
-              <Ionicons name="location-outline" size={16} color={t.gold} />
-              <Text style={[styles.infoText, { color: t.textSecondary }]}>{merchant.address}</Text>
-            </View>
-            <View style={styles.infoRow}>
-              <Ionicons name="call-outline" size={16} color={t.gold} />
-              <Text style={[styles.infoText, { color: t.textSecondary }]}>{merchant.contact_number}</Text>
-            </View>
-            {merchant.opening_hours ? (
-              <View style={styles.infoRow}>
-                <Ionicons name="time-outline" size={16} color={t.gold} />
-                <Text style={[styles.infoText, { color: t.textSecondary }]}>{merchant.opening_hours}</Text>
-              </View>
-            ) : null}
-            {merchant.website ? (
-              <View style={styles.infoRow}>
-                <Ionicons name="globe-outline" size={16} color={t.gold} />
-                <Text style={[styles.infoText, { color: t.gold }]}>{merchant.website}</Text>
-              </View>
-            ) : null}
-
             <View style={[styles.followRow, { borderTopColor: t.border }]}>
-              <Text style={[styles.followers, { color: t.gold }]}>
-                {merchant.followers_count || 0} Followers
-              </Text>
+              <View>
+                <Text style={[styles.followersCount, { color: t.textWhite }]}>
+                  {merchant.followers_count || 0}
+                </Text>
+                <Text style={[styles.followersLabel, { color: t.textMuted }]}>Followers</Text>
+              </View>
               <CustomButton
-                title={merchant.is_following ? 'Following' : 'Follow'}
+                title={merchant.is_following ? 'Following' : 'Follow Store'}
+                icon={merchant.is_following ? 'checkmark' : 'add'}
                 variant={merchant.is_following ? 'outline' : 'primary'}
                 onPress={() => ToggleFollowMerchant(merchant.id, props)}
                 style={styles.followBtn}
               />
             </View>
+          </View>
+
+          <View style={[styles.detailsCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <Text style={[styles.detailsHeading, { color: t.gold }]}>STORE DETAILS &amp; HOURS</Text>
+            <View style={styles.detailItem}>
+              <View style={[styles.detailIconCircle, { backgroundColor: t.goldFaint }]}>
+                <Ionicons name="location-outline" size={16} color={t.gold} />
+              </View>
+              <Text style={[styles.infoText, { color: t.textSecondary }]}>{merchant.address}</Text>
+            </View>
+            <View style={styles.detailItem}>
+              <View style={[styles.detailIconCircle, { backgroundColor: t.goldFaint }]}>
+                <Ionicons name="call-outline" size={16} color={t.gold} />
+              </View>
+              <Text style={[styles.infoText, { color: t.textSecondary }]}>{merchant.contact_number}</Text>
+            </View>
+            {merchant.opening_hours ? (
+              <View style={styles.detailItem}>
+                <View style={[styles.detailIconCircle, { backgroundColor: t.goldFaint }]}>
+                  <Ionicons name="time-outline" size={16} color={t.gold} />
+                </View>
+                <Text style={[styles.infoText, { color: t.textSecondary }]}>{merchant.opening_hours}</Text>
+              </View>
+            ) : null}
+            {merchant.website ? (
+              <View style={styles.detailItem}>
+                <View style={[styles.detailIconCircle, { backgroundColor: t.goldFaint }]}>
+                  <Ionicons name="globe-outline" size={16} color={t.gold} />
+                </View>
+                <Text style={[styles.infoText, { color: t.gold }]}>{merchant.website}</Text>
+              </View>
+            ) : null}
           </View>
 
           <Text style={[styles.sectionTitle, { color: t.gold }]}>Active Deals</Text>
@@ -271,13 +286,36 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   scroll: { paddingBottom: 40 },
   card: {
-    backgroundColor: colors.surface,
     margin: 16,
-    borderRadius: 10,
+    marginBottom: 12,
+    borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: colors.border,
   },
+  detailsCard: {
+    marginHorizontal: 16,
+    marginBottom: 12,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    gap: 10,
+  },
+  detailsHeading: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+    marginBottom: 2,
+  },
+  detailItem: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  detailIconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  followersCount: { fontSize: 18, fontWeight: '900' },
+  followersLabel: { fontSize: 11, fontWeight: '600' },
   galleryWrap: { position: 'relative', marginBottom: 12 },
   galleryRow: { gap: 10 },
   bannerImg: {

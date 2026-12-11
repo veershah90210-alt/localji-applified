@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
@@ -25,7 +25,11 @@ const CustomHeader = ({
             <Ionicons name="arrow-back" size={22} color={t.gold} />
           </TouchableOpacity>
         ) : (
-          <View style={styles.placeholderBtn} />
+          <Image
+            source={require('../assets/images/logo.png')}
+            style={styles.headerLogo}
+            resizeMode="contain"
+          />
         )}
 
         <View style={styles.titleBlock}>
@@ -81,6 +85,10 @@ const styles = StyleSheet.create({
   placeholderBtn: {
     width: 40,
     height: 40,
+  },
+  headerLogo: {
+    width: 42,
+    height: 32,
   },
   titleBlock: {
     flex: 1,

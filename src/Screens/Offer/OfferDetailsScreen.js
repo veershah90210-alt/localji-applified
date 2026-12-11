@@ -31,7 +31,6 @@ const OfferDetailsScreen = props => {
     FetchOfferDetail,
     selected_offer,
     detail_loading,
-    ToggleFavorite,
     ReportOffer,
     report_loading,
   } = useOfferContext();
@@ -40,6 +39,7 @@ const OfferDetailsScreen = props => {
   const [reportModal, setReportModal] = useState(false);
   const [reportReason, setReportReason] = useState('Misleading offer details');
   const [reportDetails, setReportDetails] = useState('');
+  const [justClaimed, setJustClaimed] = useState(false);
 
   useEffect(() => {
     if (offerId) {
@@ -57,6 +57,7 @@ const OfferDetailsScreen = props => {
     if (!offer?.campaign_id) return;
     const claimed = await ClaimCoupon(offer.campaign_id, props);
     if (claimed) {
+      setJustClaimed(true);
       props.navigation.navigate('CouponQRScreen', { couponId: claimed.id, coupon: claimed });
     }
   };
@@ -85,7 +86,7 @@ const OfferDetailsScreen = props => {
       : 'SPECIAL OFFER';
 
   const alreadyClaimed =
-    offer?.user_claimed_count >= (offer?.per_user_limit || 1);
+    justClaimed || offer?.user_claimed_count >= (offer?.per_user_limit || 1);
   const soldOut = (offer?.remaining_coupons || 0) <= 0;
 
   return (
@@ -95,8 +96,6 @@ const OfferDetailsScreen = props => {
         title="Offer Details"
         subtitle="LOCALJI COUPON"
         onBack={() => props.navigation.goBack()}
-        rightIcon={offer?.is_favorite ? 'heart' : 'heart-outline'}
-        onRightPress={() => offer && ToggleFavorite(offer.id, props)}
       />
 
       {detail_loading || !offer ? (
@@ -112,7 +111,9 @@ const OfferDetailsScreen = props => {
               />
               <View style={styles.badgeRow}>
                 <View style={[styles.discountBadge, { backgroundColor: t.gold }]}>
-                  <Text style={[styles.discountText, { color: t.white }]}>{discountLabel}</Text>
+                  <Text style={[styles.discountText, { color: t.onGold || '#101114' }]}>
+                    {discountLabel}
+                  </Text>
                 </View>
                 <View style={styles.typeBadge}>
                   <Text style={styles.typeText}>LOCALJI IN-STORE</Text>

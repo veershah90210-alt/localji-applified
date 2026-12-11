@@ -55,14 +55,6 @@ export const Basicprovider = ({ children }) => {
   const { setLogout } = useLoginContext();
 
   useEffect(() => {
-    AsyncStorage.getItem('theme_mode')
-      .then(saved => {
-        if (saved === 'light' || saved === 'dark') {
-          dispatch({ type: SET_THEME_MODE, payload: saved });
-        }
-      })
-      .catch(() => {});
-
     AsyncStorage.getItem('selected_location')
       .then(raw => {
         if (raw) {

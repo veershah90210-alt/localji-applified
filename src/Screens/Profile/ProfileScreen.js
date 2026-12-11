@@ -53,12 +53,10 @@ const ProfileScreen = props => {
   const couponsClaimed = stats.coupons_claimed ?? 0;
   const couponsRedeemed = stats.coupons_redeemed ?? 0;
   const followedMerchants = stats.followed_merchants ?? 0;
-  const favoriteOffers = stats.favorite_offers ?? 0;
   const reviewsWritten = stats.reviews_written ?? 0;
 
   const displayName = user_info?.name || 'Aarav Sharma';
   const displayEmail = user_info?.email || 'aarav.sharma@localji.in';
-  const displayHandle = `@${displayEmail.split('@')[0]}`;
   const displayCity = user_info?.address || user_info?.city || 'Bengaluru';
 
   const roleLabel =
@@ -122,9 +120,16 @@ const ProfileScreen = props => {
           styles.stickyNav,
           { backgroundColor: t.themecolor, borderBottomColor: t.border },
         ]}>
-        <View style={styles.navLeft}>
-          <Text style={[styles.navEyebrow, { color: t.gold }]}>LOCALJI ACCOUNT</Text>
-          <Text style={[styles.navTitle, { color: t.textWhite }]}>My Profile</Text>
+        <View style={styles.navLeftRow}>
+          <Image
+            source={require('../../assets/images/logo.png')}
+            style={styles.navLogo}
+            resizeMode="contain"
+          />
+          <View style={styles.navLeft}>
+            <Text style={[styles.navEyebrow, { color: t.gold }]}>LOCALJI ACCOUNT</Text>
+            <Text style={[styles.navTitle, { color: t.textWhite }]}>My Profile</Text>
+          </View>
         </View>
         <View style={styles.navActions}>
           <TouchableOpacity
@@ -165,9 +170,6 @@ const ProfileScreen = props => {
               <Text style={[styles.name, { color: t.textWhite }]} numberOfLines={1}>
                 {displayName}
               </Text>
-              <Text style={[styles.handle, { color: t.gold }]} numberOfLines={1}>
-                {displayHandle}
-              </Text>
               <Text style={[styles.email, { color: t.textMuted }]} numberOfLines={1}>
                 {displayEmail}
               </Text>
@@ -187,9 +189,11 @@ const ProfileScreen = props => {
                 {displayCity}
               </Text>
             </View>
-            <View style={[styles.metaPill, { backgroundColor: t.goldFaint, borderColor: t.goldMuted }]}>
-              <Text style={[styles.rolePillText, { color: t.gold }]}>{roleLabel}</Text>
-            </View>
+            {user_info?.role !== 'customer' ? (
+              <View style={[styles.metaPill, { backgroundColor: t.goldFaint, borderColor: t.goldMuted }]}>
+                <Text style={[styles.rolePillText, { color: t.gold }]}>{roleLabel}</Text>
+              </View>
+            ) : null}
             {isMerchant && (merchant_profile?.business_name || user_info?.merchant?.business_name) ? (
               <View style={[styles.metaPill, { backgroundColor: t.background, borderColor: t.border }]}>
                 <Ionicons name="storefront-outline" size={13} color={t.gold} />
@@ -283,7 +287,7 @@ const ProfileScreen = props => {
               style={styles.stripItem}
               onPress={() =>
                 props.navigation.navigate(
-                  user_info?.role === 'customer' ? 'ExploreTab' : 'ProfileTab',
+                  user_info?.role === 'customer' ? 'FollowingMerchantsScreen' : 'ProfileTab',
                 )
               }>
               <Text style={[styles.stripValue, { color: t.textWhite }]}>{followedMerchants}</Text>
@@ -364,17 +368,13 @@ const ProfileScreen = props => {
             <TouchableOpacity
               activeOpacity={0.8}
               style={[styles.quickCard, { backgroundColor: t.surface, borderColor: t.border }]}
-              onPress={() =>
-                props.navigation.navigate(
-                  user_info?.role === 'customer' ? 'ExploreTab' : 'NotificationsScreen',
-                )
-              }>
+              onPress={() => props.navigation.navigate('FollowingMerchantsScreen')}>
               <View style={[styles.quickIconCircle, { backgroundColor: t.goldFaint }]}>
-                <Ionicons name="bookmark-outline" size={20} color={t.gold} />
+                <Ionicons name="storefront-outline" size={20} color={t.gold} />
               </View>
-              <Text style={[styles.quickTitle, { color: t.textWhite }]}>Saved Items</Text>
+              <Text style={[styles.quickTitle, { color: t.textWhite }]}>Following</Text>
               <Text style={[styles.quickSub, { color: t.textMuted }]}>
-                {favoriteOffers} saved deals • {followedMerchants} stores
+                {followedMerchants} followed {followedMerchants === 1 ? 'store' : 'stores'}
               </Text>
             </TouchableOpacity>
 
@@ -435,19 +435,6 @@ const ProfileScreen = props => {
         {/* Categorized Settings: Preferences */}
         <Text style={[styles.sectionTitle, { color: t.textMuted }]}>PREFERENCES</Text>
         <View style={[styles.groupCard, { backgroundColor: t.surface, borderColor: t.border }]}>
-          {renderSettingRow({
-            icon: theme_mode === 'light' ? 'sunny-outline' : 'moon-outline',
-            label: 'Light Mode',
-            subtitle: theme_mode === 'light' ? 'Warm daylight theme active' : 'Dark luxury theme active',
-            rightElement: (
-              <Switch
-                value={theme_mode === 'light'}
-                onValueChange={val => ToggleThemeMode(val ? 'light' : 'dark')}
-                trackColor={{ false: '#4B4E5C', true: t.gold }}
-                thumbColor="#FFFFFF"
-              />
-            ),
-          })}
           {user_info?.role === 'customer'
             ? renderSettingRow({
                 icon: 'heart-outline',
@@ -589,6 +576,8 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     borderBottomWidth: 1,
   },
+  navLeftRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  navLogo: { width: 42, height: 32 },
   navLeft: { flex: 1 },
   navEyebrow: {
     fontSize: 10,

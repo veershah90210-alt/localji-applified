@@ -59,7 +59,7 @@ const RegisterScreen = props => {
       });
       return;
     }
-    if (password.length < 6) {
+    if (password.trim().length < 6) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
         title: 'Weak Password',
@@ -81,7 +81,7 @@ const RegisterScreen = props => {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         phone: phone.trim(),
-        password,
+        password: password.trim(),
         role,
         city: loc?.city || 'Bengaluru',
         latitude: loc?.latitude,

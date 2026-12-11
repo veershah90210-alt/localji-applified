@@ -5,7 +5,7 @@ import {
   TextInput,
   FlatList,
   TouchableOpacity,
-  ScrollView,
+  Modal,
   RefreshControl,
   StatusBar,
   StyleSheet,
@@ -47,6 +47,7 @@ const ExploreScreen = props => {
   const [minDiscount, setMinDiscount] = useState(null);
   const [tabMode, setTabMode] = useState('local'); // 'local' | 'brands'
   const [refreshing, setRefreshing] = useState(false);
+  const [sheetMode, setSheetMode] = useState(null); // 'filter' | 'sort' | null
 
   useEffect(() => {
     if (props?.route?.params?.categoryId !== undefined) {
@@ -173,101 +174,32 @@ const ExploreScreen = props => {
                 <Ionicons name="close-circle" size={18} color={t.textMuted} />
               </TouchableOpacity>
             ) : null}
-          </View>
-
-          {/* Filter Pills */}
-          <View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filterRow}>
-              <TouchableOpacity
-                style={[
-                  styles.filterPill,
-                  { backgroundColor: t.surface, borderColor: t.border },
-                  !selectedCategory && { backgroundColor: t.gold, borderColor: t.gold },
-                ]}
-                onPress={() => setSelectedCategory(null)}>
-                <Text
-                  style={[
-                    styles.filterText,
-                    { color: t.textSecondary },
-                    !selectedCategory && { color: t.onGold || '#101114', fontWeight: '800' },
-                  ]}>
-                  All Categories
-                </Text>
-              </TouchableOpacity>
-              {(categories_array || []).map(cat => (
-                <TouchableOpacity
-                  key={cat.id}
-                  style={[
-                    styles.filterPill,
-                    { backgroundColor: t.surface, borderColor: t.border },
-                    selectedCategory === cat.id && { backgroundColor: t.gold, borderColor: t.gold },
-                  ]}
-                  onPress={() =>
-                    setSelectedCategory(selectedCategory === cat.id ? null : cat.id)
-                  }>
-                  <Text
-                    style={[
-                      styles.filterText,
-                      { color: t.textSecondary },
-                      selectedCategory === cat.id && {
-                        color: t.onGold || '#101114',
-                        fontWeight: '800',
-                      },
-                    ]}>
-                    {cat.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filterRow}>
-              {[
-                { key: 'recent', label: 'Newest' },
-                { key: 'distance', label: 'Nearest' },
-                { key: 'discount', label: 'Highest %' },
-                { key: 'popular', label: 'Popular' },
-              ].map(s => (
-                <TouchableOpacity
-                  key={s.key}
-                  style={[
-                    styles.filterPill,
-                    { backgroundColor: t.surface, borderColor: t.border },
-                    sortBy === s.key && { backgroundColor: t.gold, borderColor: t.gold },
-                  ]}
-                  onPress={() => setSortBy(s.key)}>
-                  <Text
-                    style={[
-                      styles.filterText,
-                      { color: t.textSecondary },
-                      sortBy === s.key && { color: t.onGold || '#101114', fontWeight: '800' },
-                    ]}>
-                    Sort: {s.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-              <TouchableOpacity
-                style={[
-                  styles.filterPill,
-                  { backgroundColor: t.surface, borderColor: t.border },
-                  minDiscount === 20 && { backgroundColor: t.gold, borderColor: t.gold },
-                ]}
-                onPress={() => setMinDiscount(minDiscount === 20 ? null : 20)}>
-                <Text
-                  style={[
-                    styles.filterText,
-                    { color: t.textSecondary },
-                    minDiscount === 20 && { color: t.onGold || '#101114', fontWeight: '800' },
-                  ]}>
-                  20%+ Off
-                </Text>
-              </TouchableOpacity>
-            </ScrollView>
+            <TouchableOpacity
+              style={[
+                styles.barActionBtn,
+                { borderColor: t.border, backgroundColor: t.background },
+                (selectedCategory || minDiscount) && { borderColor: t.gold, backgroundColor: t.goldFaint },
+              ]}
+              onPress={() => setSheetMode('filter')}>
+              <Ionicons
+                name="options-outline"
+                size={16}
+                color={selectedCategory || minDiscount ? t.gold : t.textSecondary}
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.barActionBtn,
+                { borderColor: t.border, backgroundColor: t.background },
+                sortBy !== 'recent' && { borderColor: t.gold, backgroundColor: t.goldFaint },
+              ]}
+              onPress={() => setSheetMode('sort')}>
+              <Ionicons
+                name="swap-vertical-outline"
+                size={16}
+                color={sortBy !== 'recent' ? t.gold : t.textSecondary}
+              />
+            </TouchableOpacity>
           </View>
 
           {search_loading && !refreshing ? (
@@ -392,6 +324,132 @@ const ExploreScreen = props => {
           )}
         />
       )}
+
+      {/* Filter / Sort Modal Sheet */}
+      <Modal visible={Boolean(sheetMode)} transparent animationType="fade">
+        <TouchableOpacity
+          activeOpacity={1}
+          style={[styles.sheetOverlay, { backgroundColor: t.overlay }]}
+          onPress={() => setSheetMode(null)}>
+          <TouchableOpacity
+            activeOpacity={1}
+            style={[styles.sheetCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <View style={styles.sheetHeader}>
+              <Text style={[styles.sheetTitle, { color: t.textWhite }]}>
+                {sheetMode === 'filter' ? 'Filter Deals' : 'Sort Deals By'}
+              </Text>
+              <TouchableOpacity onPress={() => setSheetMode(null)}>
+                <Ionicons name="close" size={22} color={t.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            {sheetMode === 'filter' ? (
+              <>
+                <Text style={[styles.sheetLabel, { color: t.gold }]}>CATEGORY</Text>
+                <View style={styles.sheetChips}>
+                  <TouchableOpacity
+                    style={[
+                      styles.filterPill,
+                      { backgroundColor: t.background, borderColor: t.border },
+                      !selectedCategory && { backgroundColor: t.gold, borderColor: t.gold },
+                    ]}
+                    onPress={() => {
+                      setSelectedCategory(null);
+                      setSheetMode(null);
+                    }}>
+                    <Text
+                      style={[
+                        styles.filterText,
+                        { color: t.textSecondary },
+                        !selectedCategory && { color: t.onGold || '#101114', fontWeight: '800' },
+                      ]}>
+                      All Categories
+                    </Text>
+                  </TouchableOpacity>
+                  {(categories_array || []).map(cat => (
+                    <TouchableOpacity
+                      key={cat.id}
+                      style={[
+                        styles.filterPill,
+                        { backgroundColor: t.background, borderColor: t.border },
+                        selectedCategory === cat.id && { backgroundColor: t.gold, borderColor: t.gold },
+                      ]}
+                      onPress={() => {
+                        setSelectedCategory(selectedCategory === cat.id ? null : cat.id);
+                        setSheetMode(null);
+                      }}>
+                      <Text
+                        style={[
+                          styles.filterText,
+                          { color: t.textSecondary },
+                          selectedCategory === cat.id && {
+                            color: t.onGold || '#101114',
+                            fontWeight: '800',
+                          },
+                        ]}>
+                        {cat.name}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <Text style={[styles.sheetLabel, { color: t.gold, marginTop: 14 }]}>MINIMUM DISCOUNT</Text>
+                <View style={styles.sheetChips}>
+                  <TouchableOpacity
+                    style={[
+                      styles.filterPill,
+                      { backgroundColor: t.background, borderColor: t.border },
+                      minDiscount === 20 && { backgroundColor: t.gold, borderColor: t.gold },
+                    ]}
+                    onPress={() => {
+                      setMinDiscount(minDiscount === 20 ? null : 20);
+                      setSheetMode(null);
+                    }}>
+                    <Text
+                      style={[
+                        styles.filterText,
+                        { color: t.textSecondary },
+                        minDiscount === 20 && { color: t.onGold || '#101114', fontWeight: '800' },
+                      ]}>
+                      20%+ Off Only
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            ) : (
+              <View style={styles.sheetChips}>
+                {[
+                  { key: 'recent', label: 'Newest First' },
+                  { key: 'distance', label: 'Nearest to Me' },
+                  { key: 'discount', label: 'Highest Discount %' },
+                  { key: 'popular', label: 'Most Popular' },
+                ].map(s => (
+                  <TouchableOpacity
+                    key={s.key}
+                    style={[
+                      styles.filterPill,
+                      { backgroundColor: t.background, borderColor: t.border },
+                      sortBy === s.key && { backgroundColor: t.gold, borderColor: t.gold },
+                    ]}
+                    onPress={() => {
+                      setSortBy(s.key);
+                      setSheetMode(null);
+                    }}>
+                    <Text
+                      style={[
+                        styles.filterText,
+                        { color: t.textSecondary },
+                        sortBy === s.key && { color: t.onGold || '#101114', fontWeight: '800' },
+                      ]}>
+                      {s.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </LinearGradient>
   );
 };
@@ -470,6 +528,43 @@ const styles = StyleSheet.create({
   filterTextActive: {
     color: colors.themecolor,
     fontWeight: '800',
+  },
+  barActionBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  sheetOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  sheetCard: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 28,
+    borderTopWidth: 1,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  sheetTitle: { fontSize: 17, fontWeight: '800' },
+  sheetLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    marginBottom: 8,
+  },
+  sheetChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   listContent: {
     paddingBottom: 100,

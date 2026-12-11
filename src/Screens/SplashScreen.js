@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, Animated, Easing, StatusBar, StyleSheet } from 'react-native';
+import { View, Text, Image, Animated, Easing, StatusBar, StyleSheet } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useLoginContext } from '../context/login_context';
@@ -50,10 +50,11 @@ const SplashScreen = props => {
           styles.logoWrap,
           { opacity: fadeAnim, transform: [{ translateY }] },
         ]}>
-        <View style={[styles.iconCircle, { backgroundColor: t.gold }]}>
-          <Ionicons name="pricetags" size={38} color={t.white} />
-        </View>
-        <Text style={[styles.brand, { color: t.textWhite }]}>LOCALJI</Text>
+        <Image
+          source={require('../assets/images/logo.png')}
+          style={styles.logoImg}
+          resizeMode="contain"
+        />
         <Text style={[styles.tagline, { color: t.gold }]}>
           NEIGHBORHOOD DEALS &amp; DIGITAL COUPONS
         </Text>
@@ -74,12 +75,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
   },
-  iconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+  logoImg: {
+    width: 170,
+    height: 110,
     marginBottom: spacing.md,
   },
   brand: {

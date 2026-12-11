@@ -22,7 +22,9 @@ const ChangePasswordScreen = props => {
   const [confirmPassword, setConfirmPassword] = useState('');
 
   const handleSubmit = () => {
-    if (!isNonEmpty(currentPassword)) {
+    const trimmedNew = newPassword.trim();
+    const trimmedCurrent = currentPassword.trim();
+    if (!isNonEmpty(trimmedCurrent)) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
         title: 'Incomplete Information',
@@ -30,7 +32,7 @@ const ChangePasswordScreen = props => {
       });
       return;
     }
-    if (newPassword.length < 6) {
+    if (trimmedNew.length < 6) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
         title: 'Weak Password',
@@ -38,7 +40,7 @@ const ChangePasswordScreen = props => {
       });
       return;
     }
-    if (newPassword !== confirmPassword) {
+    if (trimmedNew !== confirmPassword.trim()) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
         title: 'Mismatch',
@@ -46,7 +48,7 @@ const ChangePasswordScreen = props => {
       });
       return;
     }
-    if (newPassword === currentPassword) {
+    if (trimmedNew === trimmedCurrent) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
         title: 'Invalid Password',
@@ -56,8 +58,8 @@ const ChangePasswordScreen = props => {
     }
     ChangePassword(
       {
-        current_password: currentPassword,
-        new_password: newPassword,
+        current_password: trimmedCurrent,
+        new_password: trimmedNew,
       },
       props,
     );

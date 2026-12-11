@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
+  Image,
   TouchableOpacity,
   StatusBar,
   StyleSheet,
@@ -41,7 +42,7 @@ const LoginScreen = props => {
       });
       return;
     }
-    LoginUser({ email: email.trim().toLowerCase(), password }, props);
+    LoginUser({ email: email.trim().toLowerCase(), password: password.trim() }, props);
   };
 
   const isDark = t.mode !== 'light';
@@ -51,20 +52,11 @@ const LoginScreen = props => {
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <KeyboardAwareContainer contentContainerStyle={styles.scroll}>
           <View style={styles.header}>
-            <View
-              style={[
-                styles.badgeOuter,
-                { backgroundColor: t.goldFaint, borderColor: t.goldMuted },
-              ]}>
-              <View style={[styles.badge, { backgroundColor: t.gold }]}>
-                <Ionicons
-                  name="pricetags"
-                  size={30}
-                  color={isDark ? t.themecolor : '#FFFFFF'}
-                />
-              </View>
-            </View>
-            <Text style={[styles.title, { color: t.textWhite }]}>LOCALJI</Text>
+            <Image
+              source={require('../assets/images/logo.png')}
+              style={styles.logoImg}
+              resizeMode="contain"
+            />
             <Text style={[styles.subtitle, { color: t.gold }]}>
               Discover hyperlocal deals &amp; rewards
             </Text>
@@ -141,11 +133,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 28,
   },
-  badgeOuter: {
-    padding: 8,
-    borderRadius: 22,
-    borderWidth: 1,
-    marginBottom: 16,
+  logoImg: {
+    width: 150,
+    height: 96,
+    marginBottom: 10,
   },
   badge: {
     width: 64,

@@ -153,7 +153,7 @@ router.post('/register', (req, res) => {
     });
   }
 
-  const passwordHash = bcrypt.hashSync(String(password), 10);
+  const passwordHash = bcrypt.hashSync(String(password).trim(), 10);
   const userId = withTransaction(tx => {
     if (existing && !existing.is_active) {
       permanentlyDeleteUser(tx, existing.id);
@@ -204,7 +204,7 @@ router.post('/login', (req, res) => {
     .prepare('SELECT * FROM users WHERE email = ?')
     .get(String(email).trim().toLowerCase());
 
-  if (!userRow || !userRow.is_active || !bcrypt.compareSync(String(password), userRow.password_hash)) {
+  if (!userRow || !userRow.is_active || !bcrypt.compareSync(String(password).trim(), userRow.password_hash)) {
     return res.status(401).json({
       success: 0,
       status: 'error',
@@ -331,14 +331,16 @@ router.post('/change-password', authenticate, (req, res) => {
       message: 'Current password and new password are required',
     });
   }
-  if (String(new_password).length < 6) {
+  const trimmedCurrent = String(current_password).trim();
+  const trimmedNew = String(new_password).trim();
+  if (trimmedNew.length < 6) {
     return res.status(400).json({
       success: 0,
       status: 'error',
       message: 'New password must be at least 6 characters',
     });
   }
-  if (String(new_password) === String(current_password)) {
+  if (trimmedNew === trimmedCurrent) {
     return res.status(400).json({
       success: 0,
       status: 'error',
@@ -356,14 +358,14 @@ router.post('/change-password', authenticate, (req, res) => {
       message: 'Account not found',
     });
   }
-  if (!bcrypt.compareSync(String(current_password), userRow.password_hash)) {
+  if (!bcrypt.compareSync(trimmedCurrent, userRow.password_hash)) {
     return res.status(401).json({
       success: 0,
       status: 'error',
       message: 'Current password is incorrect',
     });
   }
-  const newHash = bcrypt.hashSync(String(new_password), 10);
+  const newHash = bcrypt.hashSync(trimmedNew, 10);
   db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(newHash, req.user.id);
   recordAuditLog(db, req.user.id, 'USER_PASSWORD_CHANGED', 'user', req.user.id);
 

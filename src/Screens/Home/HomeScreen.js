@@ -54,7 +54,7 @@ const HomeScreen = props => {
     }
     citySearchTimerRef.current = setTimeout(() => {
       FetchCities(String(text || '').trim());
-    }, 350);
+    }, 120);
   };
 
   useEffect(() => {
@@ -137,6 +137,11 @@ const HomeScreen = props => {
 
       {/* Top Greeting & Location Bar */}
       <View style={styles.topBar}>
+        <Image
+          source={require('../../assets/images/logo.png')}
+          style={styles.topLogo}
+          resizeMode="contain"
+        />
         <View style={styles.greetingWrap}>
           <Text style={[styles.greeting, { color: t.textWhite }]}>
             Hello, {user_info?.name?.split(' ')[0] || 'Explorer'}
@@ -211,135 +216,37 @@ const HomeScreen = props => {
           ) : null}
 
           {/* Editorial Hero Spotlight Deal */}
-          {home_feed?.featured?.[0] ? (
+          {(home_feed?.featured?.[0] || home_feed?.nearby?.[0]) ? (
             <OfferCard
-              item={home_feed.featured[0]}
+              item={home_feed?.featured?.[0] || home_feed?.nearby?.[0]}
               hero
               onPress={openOffer}
-            />
-          ) : null}
-
-          {/* Featured Offers */}
-          {home_feed?.featured?.length > 1 ? (
-            <>
-              {renderSectionHeader('More Featured Offers', () =>
-                props.navigation.navigate('ExploreTab'),
-              )}
-              <FlatList
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                data={home_feed.featured.slice(1)}
-                keyExtractor={item => `feat-${item.id}`}
-                contentContainerStyle={styles.horizontalList}
-                renderItem={({ item }) => (
-                  <OfferCard item={item} compact onPress={openOffer} />
-                )}
-              />
-            </>
-          ) : null}
-
-          {/* Nearby Deals */}
-          {renderSectionHeader('Nearby Deals', () =>
-            props.navigation.navigate('ExploreTab', { sort: 'distance' }),
-          )}
-          {home_feed?.nearby?.length > 0 ? (
-            <FlatList
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              data={home_feed.nearby}
-              keyExtractor={item => `near-${item.id}`}
-              contentContainerStyle={styles.horizontalList}
-              renderItem={({ item }) => (
-                <OfferCard item={item} compact onPress={openOffer} />
-              )}
             />
           ) : (
             <EmptyState
               icon="location-outline"
-              title="No Nearby Deals Yet"
-              subtitle="Try switching cities or check back soon."
+              title="No Deals in This Area Yet"
+              subtitle="Try switching cities or explore all local businesses."
             />
           )}
 
-          {/* Trending Offers */}
-          {home_feed?.trending?.length > 0 ? (
-            <>
-              {renderSectionHeader('Trending Offers', () =>
-                props.navigation.navigate('ExploreTab', { sort: 'popular' }),
-              )}
-              <FlatList
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                data={home_feed.trending}
-                keyExtractor={item => `trend-${item.id}`}
-                contentContainerStyle={styles.horizontalList}
-                renderItem={({ item }) => (
-                  <OfferCard item={item} compact onPress={openOffer} />
-                )}
-              />
-            </>
-          ) : null}
-
-          {/* Popular Local Businesses */}
-          {home_feed?.popular_merchants?.length > 0 ? (
-            <>
-              {renderSectionHeader('Popular Local Businesses')}
-              <FlatList
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                data={home_feed.popular_merchants}
-                keyExtractor={item => `merch-${item.id}`}
-                contentContainerStyle={styles.horizontalList}
-                renderItem={({ item }) => (
-                  <MerchantCard item={item} compact onPress={openMerchant} />
-                )}
-              />
-            </>
-          ) : null}
-
-          {/* Recommended Coupons */}
-          {home_feed?.recommended?.length > 0 ? (
-            <>
-              {renderSectionHeader('Recommended For You')}
-              <FlatList
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                data={home_feed.recommended}
-                keyExtractor={item => `rec-${item.id}`}
-                contentContainerStyle={styles.horizontalList}
-                renderItem={({ item }) => (
-                  <OfferCard item={item} compact onPress={openOffer} />
-                )}
-              />
-            </>
-          ) : null}
-
-          {/* Recently Added Offers */}
-          {home_feed?.recent?.length > 0 ? (
-            <>
-              {renderSectionHeader('Recently Added')}
-              {home_feed.recent.slice(0, 5).map(item => (
-                <OfferCard key={`recent-${item.id}`} item={item} onPress={openOffer} />
-              ))}
-            </>
-          ) : null}
-
-          {/* External Brand Offers */}
-          {home_feed?.brand_offers?.length > 0 ? (
-            <>
-              {renderSectionHeader('Official Brand Offers')}
-              <FlatList
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                data={home_feed.brand_offers}
-                keyExtractor={item => `brand-${item.id}`}
-                contentContainerStyle={styles.horizontalList}
-                renderItem={({ item }) => (
-                  <BrandOfferCard item={item} compact onPress={openBrandOffer} />
-                )}
-              />
-            </>
-          ) : null}
+          {/* Minimalistic Explore CTA */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={[styles.exploreCta, { backgroundColor: t.surface, borderColor: t.border }]}
+            onPress={() => props.navigation.navigate('ExploreTab')}>
+            <View style={styles.exploreCtaLeft}>
+              <Text style={[styles.exploreCtaTitle, { color: t.textWhite }]}>
+                Browse All Deals &amp; Merchants
+              </Text>
+              <Text style={[styles.exploreCtaSub, { color: t.textMuted }]}>
+                Filter by category, distance, discount, or brand offers
+              </Text>
+            </View>
+            <View style={[styles.exploreCtaIcon, { backgroundColor: t.gold }]}>
+              <Ionicons name="arrow-forward" size={18} color={t.onGold || '#101114'} />
+            </View>
+          </TouchableOpacity>
         </ScrollView>
       )}
 
@@ -408,6 +315,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 18,
     paddingBottom: 10,
+    gap: 10,
+  },
+  topLogo: {
+    width: 44,
+    height: 34,
   },
   greetingWrap: { flex: 1 },
   greeting: {
@@ -498,6 +410,27 @@ const styles = StyleSheet.create({
   },
   horizontalList: {
     paddingHorizontal: 16,
+  },
+  exploreCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: 16,
+    marginTop: 14,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 12,
+  },
+  exploreCtaLeft: { flex: 1 },
+  exploreCtaTitle: { fontSize: 15, fontWeight: '800' },
+  exploreCtaSub: { fontSize: 12, marginTop: 3, lineHeight: 17 },
+  exploreCtaIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   modalOverlay: {
     flex: 1,
