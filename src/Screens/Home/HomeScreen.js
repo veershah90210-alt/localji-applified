@@ -6,22 +6,20 @@ import {
   ScrollView,
   FlatList,
   TouchableOpacity,
-  Animated,
+  LayoutAnimation,
+  Platform,
+  UIManager,
   Modal,
   RefreshControl,
-  Dimensions,
   StatusBar,
   StyleSheet,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
-import Svg, { Defs, RadialGradient, Stop, Ellipse } from 'react-native-svg';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useFocusEffect } from '@react-navigation/native';
 import { useLoginContext } from '../../context/login_context';
 import { useBasicContext } from '../../context/basic_context';
 import { useOfferContext } from '../../context/offer_context';
-import GlassCard from '../../Component/GlassCard';
 import OfferCard from '../../Component/OfferCard';
 import MerchantCard from '../../Component/MerchantCard';
 import Loader from '../../Component/Loader';
@@ -30,42 +28,9 @@ import colors from '../../Utils/colors';
 import { getOfferImageUri } from '../../Utils/media';
 import { formatCurrency } from '../../Utils/validation';
 
-const { width: SCREEN_W } = Dimensions.get('window');
-
-const ScalePressable = ({ children, onPress, style }) => {
-  const scale = useRef(new Animated.Value(1)).current;
-
-  const handlePressIn = () => {
-    Animated.spring(scale, {
-      toValue: 0.97,
-      tension: 120,
-      friction: 10,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const handlePressOut = () => {
-    Animated.spring(scale, {
-      toValue: 1,
-      tension: 120,
-      friction: 10,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  return (
-    <Animated.View style={{ transform: [{ scale }] }}>
-      <TouchableOpacity
-        activeOpacity={0.9}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        onPress={onPress}
-        style={style}>
-        {children}
-      </TouchableOpacity>
-    </Animated.View>
-  );
-};
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 const HomeScreen = props => {
   const { user_info } = useLoginContext();
@@ -85,6 +50,8 @@ const HomeScreen = props => {
 
   const [refreshing, setRefreshing] = useState(false);
   const [locationModal, setLocationModal] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const collapsedRef = useRef(false);
   const didAutoDetectRef = useRef(false);
   const citySearchTimerRef = useRef(null);
 
@@ -148,6 +115,19 @@ const HomeScreen = props => {
     setLocationModal(false);
   };
 
+  const handleFeedScroll = e => {
+    const y = e?.nativeEvent?.contentOffset?.y || 0;
+    if (y > 44 && !collapsedRef.current) {
+      collapsedRef.current = true;
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      setIsCollapsed(true);
+    } else if (y < 10 && collapsedRef.current) {
+      collapsedRef.current = false;
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      setIsCollapsed(false);
+    }
+  };
+
   const openOffer = item => {
     props.navigation.navigate('OfferDetailsScreen', { offerId: item.id, offer: item });
   };
@@ -162,79 +142,114 @@ const HomeScreen = props => {
       ? `${spotlight.discount_value}% OFF`
       : spotlight?.discount_value
       ? `${formatCurrency(spotlight.discount_value)} OFF`
-      : 'FEATURED DEAL';
+      : 'DEAL';
 
   const hotDeals = (home_feed?.nearby || home_feed?.featured || []).filter(
     d => !spotlight || d.id !== spotlight.id,
   );
   const topMerchants = home_feed?.popular_merchants || [];
   const topCategories = (categories_array || []).slice(0, 8);
+  const totalSaved = Math.round(user_info?.stats?.total_saved || 0);
+  const redeemedCount = user_info?.stats?.coupons_redeemed || 0;
 
   return (
-    <LinearGradient
-      colors={['#FFFFFF', '#FFFBF6', '#FFF5EB']}
-      style={styles.container}>
+    <View style={styles.container}>
       <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
 
-      {/* Subtle Ambient Radial Glow Behind Top Hero */}
-      <View pointerEvents="none" style={styles.glowWrap}>
-        <Svg width={SCREEN_W} height={280}>
-          <Defs>
-            <RadialGradient id="homeGlow" cx="50%" cy="45%" rx="52%" ry="50%">
-              <Stop offset="0%" stopColor="#FF6B00" stopOpacity="0.14" />
-              <Stop offset="60%" stopColor="#FF9E44" stopOpacity="0.06" />
-              <Stop offset="100%" stopColor="#FFF5EB" stopOpacity="0" />
-            </RadialGradient>
-          </Defs>
-          <Ellipse
-            cx={SCREEN_W / 2}
-            cy={135}
-            rx={SCREEN_W * 0.48}
-            ry={125}
-            fill="url(#homeGlow)"
+      {/* Sticky Top Header + Search + Collapsing Categories */}
+      <View style={styles.stickyTop}>
+        <View style={styles.headerRow}>
+          <Image
+            source={require('../../assets/images/logo.png')}
+            style={styles.topLogo}
+            resizeMode="contain"
           />
-        </Svg>
-      </View>
-
-      {/* Sticky Frosted Header */}
-      <View style={styles.stickyHeader}>
-        <Image
-          source={require('../../assets/images/logo.png')}
-          style={styles.topLogo}
-          resizeMode="contain"
-        />
-        <View style={styles.greetingWrap}>
-          <Text style={styles.greeting} numberOfLines={1}>
-            Hello, {user_info?.name?.split(' ')[0] || 'Explorer'}
-          </Text>
-          <TouchableOpacity
-            activeOpacity={0.75}
-            style={styles.locationPill}
-            onPress={() => setLocationModal(true)}>
-            <Ionicons name="location" size={13} color="#FF6200" />
-            <Text style={styles.locationText} numberOfLines={1}>
-              {selected_location?.city || 'Bengaluru'}
+          <View style={styles.greetingWrap}>
+            <Text style={styles.greeting} numberOfLines={1}>
+              Hello, {user_info?.name?.split(' ')[0] || 'Explorer'}
             </Text>
-            <Ionicons name="chevron-down" size={13} color="#FF6200" />
+            <TouchableOpacity
+              activeOpacity={0.75}
+              style={styles.locationPill}
+              onPress={() => setLocationModal(true)}>
+              <Ionicons name="location" size={13} color="#FF6200" />
+              <Text style={styles.locationText} numberOfLines={1}>
+                {selected_location?.city || 'Bengaluru'}
+              </Text>
+              <Ionicons name="chevron-down" size={13} color="#FF6200" />
+            </TouchableOpacity>
+          </View>
+
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={styles.savedPill}
+            onPress={() => props.navigation.navigate('SavingsScreen')}>
+            <Ionicons name="wallet-outline" size={14} color="#FF6200" />
+            <Text style={styles.savedPillText} numberOfLines={1}>
+              ₹{totalSaved}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={styles.notifBtn}
+            onPress={() => props.navigation.navigate('NotificationsScreen')}>
+            <Ionicons name="notifications-outline" size={20} color="#1A1512" />
           </TouchableOpacity>
         </View>
 
+        {/* Sticky Search Bar */}
         <TouchableOpacity
-          activeOpacity={0.8}
-          style={styles.savedPill}
-          onPress={() => props.navigation.navigate('SavingsTab')}>
-          <Ionicons name="wallet-outline" size={14} color="#FF6200" />
-          <Text style={styles.savedPillText} numberOfLines={1}>
-            Saved ₹{Math.round(user_info?.stats?.total_saved || 0)}
+          activeOpacity={0.85}
+          style={styles.searchBar}
+          onPress={() => props.navigation.navigate('ExploreTab')}>
+          <Ionicons name="search" size={18} color="#FF6200" />
+          <Text style={styles.searchPlaceholder} numberOfLines={1}>
+            Search deals, stores, cafes...
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          activeOpacity={0.8}
-          style={styles.notifBtn}
-          onPress={() => props.navigation.navigate('NotificationsScreen')}>
-          <Ionicons name="notifications-outline" size={20} color="#FF6200" />
-        </TouchableOpacity>
+        {/* Sticky Categories: 2x4 Large Icons -> 1 Compact Row on Scroll */}
+        {topCategories.length > 0 ? (
+          isCollapsed ? (
+            <View style={styles.categoryRowCompact}>
+              {topCategories.map(cat => (
+                <TouchableOpacity
+                  key={cat.id}
+                  activeOpacity={0.8}
+                  style={styles.categoryTileCompact}
+                  onPress={() =>
+                    props.navigation.navigate('ExploreTab', { categoryId: cat.id })
+                  }>
+                  <Ionicons
+                    name={cat.icon || 'pricetag-outline'}
+                    size={19}
+                    color="#FF6200"
+                  />
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : (
+            <View style={styles.categoryGrid}>
+              {topCategories.map(cat => (
+                <View key={cat.id} style={styles.categoryCell}>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    style={styles.categoryTile}
+                    onPress={() =>
+                      props.navigation.navigate('ExploreTab', { categoryId: cat.id })
+                    }>
+                    <Ionicons
+                      name={cat.icon || 'pricetag-outline'}
+                      size={26}
+                      color="#FF6200"
+                    />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+          )
+        ) : null}
       </View>
 
       {home_loading && !refreshing ? (
@@ -247,6 +262,7 @@ const HomeScreen = props => {
           decelerationRate="normal"
           scrollEventThrottle={16}
           nestedScrollEnabled
+          onScroll={handleFeedScroll}
           contentContainerStyle={styles.scrollContent}
           refreshControl={
             <RefreshControl
@@ -256,95 +272,72 @@ const HomeScreen = props => {
               tintColor="#FF6200"
             />
           }>
-          {/* Search Shortcut Glass Pill */}
-          <ScalePressable
-            style={styles.searchBar}
-            onPress={() => props.navigation.navigate('ExploreTab')}>
-            <Ionicons name="search" size={18} color="#FF6200" />
-            <Text style={styles.searchPlaceholder} numberOfLines={1}>
-              Search shops, restaurants, deals or brands...
-            </Text>
-          </ScalePressable>
-
-          {/* 2 Rows x 4 Columns Large Icon-Only Category Grid */}
-          {topCategories.length > 0 ? (
-            <View style={styles.categoryGrid}>
-              {topCategories.map(cat => (
-                <View key={cat.id} style={styles.categoryCell}>
-                  <ScalePressable
-                    style={styles.categoryTile}
-                    onPress={() =>
-                      props.navigation.navigate('ExploreTab', { categoryId: cat.id })
-                    }>
-                    <View style={styles.categoryIconCircle}>
-                      <Ionicons
-                        name={cat.icon || 'pricetag-outline'}
-                        size={26}
-                        color="#FF6200"
-                      />
-                    </View>
-                  </ScalePressable>
-                </View>
-              ))}
+          {/* Savings Summary Card (Replaces removed Savings Tab) */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={styles.savingsBanner}
+            onPress={() => props.navigation.navigate('SavingsScreen')}>
+            <View style={styles.savingsIconBox}>
+              <Ionicons name="cash-outline" size={20} color="#FF6200" />
             </View>
-          ) : null}
+            <View style={styles.savingsTextWrap}>
+              <Text style={styles.savingsTitle}>
+                Total Saved: {formatCurrency(totalSaved)}
+              </Text>
+              <Text style={styles.savingsSub}>
+                {redeemedCount} {redeemedCount === 1 ? 'coupon' : 'coupons'} redeemed • Tap for breakdown
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#6E6259" />
+          </TouchableOpacity>
 
-          {/* Sculpted Hero Spotlight Card with Cover Image */}
+          {/* Clean White Spotlight Deal Card */}
           {spotlight ? (
-            <ScalePressable
-              style={styles.heroShadowWrap}
+            <TouchableOpacity
+              activeOpacity={0.9}
+              style={styles.spotlightCard}
               onPress={() => openOffer(spotlight)}>
-              <View style={styles.heroCardWrap}>
-                <View style={styles.heroImageWrap}>
-                  <Image
-                    source={{ uri: getOfferImageUri(spotlight) }}
-                    style={styles.heroImage}
-                    resizeMode="cover"
-                  />
-                  <LinearGradient
-                    colors={['rgba(26, 21, 18, 0.05)', 'rgba(26, 21, 18, 0.55)']}
-                    style={styles.heroImageOverlay}
-                  />
-                  <View style={styles.heroTopBadges}>
-                    <View style={styles.heroEyebrowPill}>
-                      <Ionicons name="sparkles" size={11} color="#FFFFFF" />
-                      <Text style={styles.heroEyebrowText}>SPOTLIGHT NEAR YOU</Text>
-                    </View>
-                    <View style={styles.heroDiscountBadge}>
-                      <Text style={styles.heroDiscountText}>{spotlightDiscount}</Text>
-                    </View>
-                  </View>
+              <View style={styles.spotlightImgWrap}>
+                <Image
+                  source={{ uri: getOfferImageUri(spotlight) }}
+                  style={styles.spotlightImg}
+                  resizeMode="cover"
+                />
+                <View style={styles.spotlightTag}>
+                  <Text style={styles.spotlightTagText}>SPOTLIGHT</Text>
                 </View>
+                <View style={styles.spotlightDiscount}>
+                  <Text style={styles.spotlightDiscountText}>{spotlightDiscount}</Text>
+                </View>
+              </View>
 
-                <View style={styles.heroBody}>
-                  <Text style={styles.heroTitle} numberOfLines={2}>
-                    {spotlight.title}
-                  </Text>
-                  <Text style={styles.heroMerchant} numberOfLines={1}>
-                    {spotlight.business_name}
-                    {spotlight.distance_km !== null && spotlight.distance_km !== undefined
-                      ? ` • ${spotlight.distance_km} km away`
-                      : ''}
-                  </Text>
-                  <View style={styles.heroDetailsRow}>
-                    <Text style={styles.heroMetaText}>
-                      Min Spend: {formatCurrency(spotlight.min_purchase || 0)}
+              <View style={styles.spotlightBody}>
+                <Text style={styles.spotlightTitle} numberOfLines={2}>
+                  {spotlight.title}
+                </Text>
+                <Text style={styles.spotlightMerchant} numberOfLines={1}>
+                  {spotlight.business_name}
+                  {spotlight.distance_km !== null && spotlight.distance_km !== undefined
+                    ? ` • ${spotlight.distance_km} km away`
+                    : ''}
+                </Text>
+                <View style={styles.spotlightFooter}>
+                  <View>
+                    <Text style={styles.spotlightMeta}>
+                      Min spend {formatCurrency(spotlight.min_purchase || 0)}
                     </Text>
                     {spotlight.remaining_coupons !== undefined ? (
-                      <Text style={styles.heroRemaining}>
-                        {spotlight.remaining_coupons} coupons left
+                      <Text style={styles.spotlightLeft}>
+                        {spotlight.remaining_coupons} left
                       </Text>
                     ) : null}
                   </View>
-                  <View style={styles.heroFooter}>
-                    <View style={styles.heroCtaPill}>
-                      <Text style={styles.heroCtaText}>Claim Deal Now</Text>
-                      <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
-                    </View>
+                  <View style={styles.claimBtn}>
+                    <Text style={styles.claimBtnText}>CLAIM</Text>
                   </View>
                 </View>
               </View>
-            </ScalePressable>
+            </TouchableOpacity>
           ) : (
             <EmptyState
               icon="location-outline"
@@ -359,7 +352,7 @@ const HomeScreen = props => {
               <View style={styles.sectionHeader}>
                 <Text style={styles.sectionTitle}>Hot Deals Near You</Text>
                 <TouchableOpacity onPress={() => props.navigation.navigate('ExploreTab')}>
-                  <Text style={styles.seeAll}>See All</Text>
+                  <Text style={styles.seeAll}>See all</Text>
                 </TouchableOpacity>
               </View>
               <FlatList
@@ -384,7 +377,7 @@ const HomeScreen = props => {
               <View style={styles.sectionHeader}>
                 <Text style={styles.sectionTitle}>Popular Local Stores</Text>
                 <TouchableOpacity onPress={() => props.navigation.navigate('ExploreTab')}>
-                  <Text style={styles.seeAll}>Browse</Text>
+                  <Text style={styles.seeAll}>See all</Text>
                 </TouchableOpacity>
               </View>
               <FlatList
@@ -402,41 +395,6 @@ const HomeScreen = props => {
               />
             </View>
           ) : null}
-
-          {/* Bento Glass Quick-Action Tiles */}
-          <View style={styles.bentoGrid}>
-            <View style={styles.bentoCol}>
-              <ScalePressable onPress={() => props.navigation.navigate('ExploreTab')}>
-                <GlassCard style={styles.bentoCard}>
-                  <View style={styles.bentoIconWrap}>
-                    <Ionicons name="compass-outline" size={20} color="#FF6200" />
-                  </View>
-                  <Text style={styles.bentoTitle} numberOfLines={1}>
-                    Explore Deals
-                  </Text>
-                  <Text style={styles.bentoSub} numberOfLines={2}>
-                    Filter by category, distance &amp; discount
-                  </Text>
-                </GlassCard>
-              </ScalePressable>
-            </View>
-
-            <View style={styles.bentoCol}>
-              <ScalePressable onPress={() => props.navigation.navigate('WalletTab')}>
-                <GlassCard peach style={styles.bentoCard}>
-                  <View style={styles.bentoIconWrap}>
-                    <Ionicons name="qr-code-outline" size={20} color="#FF6200" />
-                  </View>
-                  <Text style={styles.bentoTitle} numberOfLines={1}>
-                    My Wallet
-                  </Text>
-                  <Text style={styles.bentoSub} numberOfLines={2}>
-                    Open claimed QR vouchers in-store
-                  </Text>
-                </GlassCard>
-              </ScalePressable>
-            </View>
-          </View>
         </ScrollView>
       )}
 
@@ -488,47 +446,48 @@ const HomeScreen = props => {
           </View>
         </View>
       </Modal>
-    </LinearGradient>
+    </View>
   );
 };
 
 export default HomeScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  glowWrap: {
-    position: 'absolute',
-    top: 40,
-    left: 0,
-    right: 0,
+  container: {
+    flex: 1,
+    backgroundColor: '#F5F6F8',
   },
-  stickyHeader: {
+  stickyTop: {
+    backgroundColor: '#FFFFFF',
+    paddingTop: 12,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EAECEF',
+    zIndex: 10,
+  },
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 12,
     gap: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.90)',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 130, 40, 0.16)',
+    marginBottom: 10,
   },
   topLogo: {
-    width: 42,
-    height: 32,
+    width: 40,
+    height: 30,
   },
   greetingWrap: { flex: 1 },
   greeting: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '900',
-    color: '#1A1512',
+    color: '#14151A',
     letterSpacing: -0.3,
   },
   locationPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    marginTop: 2,
+    gap: 3,
+    marginTop: 1,
   },
   locationText: {
     flexShrink: 1,
@@ -539,13 +498,13 @@ const styles = StyleSheet.create({
   savedPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: '#FFF1E6',
+    gap: 4,
+    backgroundColor: '#FFF3EB',
     borderWidth: 1,
-    borderColor: 'rgba(255, 130, 40, 0.28)',
+    borderColor: '#FFD8BF',
     paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 18,
+    paddingVertical: 6,
+    borderRadius: 16,
   },
   savedPillText: {
     color: '#FF6200',
@@ -553,193 +512,201 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   notifBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#F5F6F8',
     borderWidth: 1,
-    borderColor: 'rgba(255, 130, 40, 0.25)',
+    borderColor: '#EAECEF',
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  scrollContent: {
-    paddingTop: 14,
-    paddingBottom: 120,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    backgroundColor: '#F5F6F8',
     marginHorizontal: 16,
-    marginBottom: 14,
-    paddingHorizontal: 16,
-    height: 50,
-    borderRadius: 16,
+    marginBottom: 12,
+    paddingHorizontal: 14,
+    height: 44,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 130, 40, 0.22)',
-    shadowColor: '#FF6B00',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.07,
-    shadowRadius: 10,
-    elevation: 2,
+    borderColor: '#E5E7EB',
   },
   searchPlaceholder: {
     flexShrink: 1,
-    color: '#6E6259',
+    color: '#6B7280',
     fontSize: 14,
   },
   categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     paddingHorizontal: 16,
-    marginBottom: 14,
     justifyContent: 'space-between',
-    rowGap: 10,
+    rowGap: 8,
   },
   categoryCell: {
-    width: '23%',
+    width: '23.5%',
   },
   categoryTile: {
-    height: 76,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    height: 62,
+    borderRadius: 14,
+    backgroundColor: '#FFF7F2',
     borderWidth: 1,
-    borderColor: 'rgba(255, 130, 40, 0.22)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#FF6B00',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 2,
-  },
-  categoryIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 98, 0, 0.10)',
+    borderColor: '#FFE0CC',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  heroShadowWrap: {
+  categoryRowCompact: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    gap: 6,
+    justifyContent: 'space-between',
+  },
+  categoryTileCompact: {
+    flex: 1,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: '#FFF7F2',
+    borderWidth: 1,
+    borderColor: '#FFE0CC',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scrollContent: {
+    paddingTop: 14,
+    paddingBottom: 110,
+  },
+  savingsBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
     marginHorizontal: 16,
-    borderRadius: 24,
-    shadowColor: '#FF6200',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.22,
-    shadowRadius: 18,
-    elevation: 7,
+    marginBottom: 14,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#EAECEF',
   },
-  heroCardWrap: {
-    borderRadius: 24,
-    overflow: 'hidden',
+  savingsIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: '#FFF3EB',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  savingsTextWrap: { flex: 1 },
+  savingsTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#14151A',
+  },
+  savingsSub: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  spotlightCard: {
+    marginHorizontal: 16,
+    borderRadius: 16,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(255, 130, 40, 0.22)',
+    borderColor: '#EAECEF',
+    overflow: 'hidden',
   },
-  heroImageWrap: {
-    height: 152,
+  spotlightImgWrap: {
+    height: 156,
     width: '100%',
-    position: 'relative',
+    backgroundColor: '#F3F4F6',
   },
-  heroImage: {
+  spotlightImg: {
     width: '100%',
     height: '100%',
   },
-  heroImageOverlay: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  heroTopBadges: {
+  spotlightTag: {
     position: 'absolute',
-    top: 12,
-    left: 14,
-    right: 14,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
+    top: 10,
+    left: 10,
+    backgroundColor: 'rgba(20, 21, 26, 0.78)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
-  heroEyebrowPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(26, 21, 18, 0.65)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
-  },
-  heroEyebrowText: {
+  spotlightTagText: {
     color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
-  heroDiscountBadge: {
+  spotlightDiscount: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
     backgroundColor: '#FF6200',
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
-  heroDiscountText: {
+  spotlightDiscountText: {
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '900',
   },
-  heroBody: {
-    padding: 18,
+  spotlightBody: {
+    padding: 14,
     backgroundColor: '#FFFFFF',
   },
-  heroTitle: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#1A1512',
-    lineHeight: 26,
-    letterSpacing: -0.3,
+  spotlightTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#14151A',
+    lineHeight: 24,
   },
-  heroMerchant: {
+  spotlightMerchant: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#FF6200',
-    marginTop: 5,
+    fontWeight: '600',
+    color: '#6B7280',
+    marginTop: 3,
   },
-  heroDetailsRow: {
+  spotlightFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F3F5',
   },
-  heroMetaText: {
-    color: '#6E6259',
+  spotlightMeta: {
     fontSize: 12,
+    color: '#6B7280',
     fontWeight: '600',
   },
-  heroRemaining: {
-    color: '#16A34A',
+  spotlightLeft: {
     fontSize: 12,
-    fontWeight: '800',
+    color: '#16A34A',
+    fontWeight: '700',
+    marginTop: 2,
   },
-  heroFooter: {
-    marginTop: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
+  claimBtn: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#FF6200',
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: 10,
   },
-  heroCtaPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#FF6200',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
-  },
-  heroCtaText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '800',
+  claimBtnText: {
+    color: '#FF6200',
+    fontSize: 12,
+    fontWeight: '900',
+    letterSpacing: 0.5,
   },
   sectionBlock: {
-    marginTop: 22,
+    marginTop: 20,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -749,10 +716,9 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
-    color: '#1A1512',
-    letterSpacing: -0.2,
+    color: '#14151A',
   },
   seeAll: {
     fontSize: 13,
@@ -762,50 +728,16 @@ const styles = StyleSheet.create({
   horizontalList: {
     paddingHorizontal: 16,
   },
-  bentoGrid: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    marginTop: 20,
-    gap: 12,
-  },
-  bentoCol: { flex: 1 },
-  bentoCard: {
-    borderRadius: 24,
-    padding: 18,
-    minHeight: 132,
-  },
-  bentoIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 98, 0, 0.12)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  bentoTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#1A1512',
-  },
-  bentoSub: {
-    fontSize: 12,
-    color: '#6E6259',
-    marginTop: 4,
-    lineHeight: 17,
-  },
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
   },
   modalCard: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     padding: 20,
     paddingBottom: 34,
-    borderTopWidth: 1,
-    borderColor: 'rgba(255, 130, 40, 0.22)',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -814,7 +746,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   modalTitle: {
-    color: '#1A1512',
+    color: '#14151A',
     fontSize: 18,
     fontWeight: '800',
   },
@@ -825,7 +757,7 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: '#FF6200',
     paddingVertical: 14,
-    borderRadius: 14,
+    borderRadius: 12,
   },
   gpsBtnText: {
     color: '#FFFFFF',
@@ -833,7 +765,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   orLabel: {
-    color: '#6E6259',
+    color: '#6B7280',
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1,
@@ -841,20 +773,20 @@ const styles = StyleSheet.create({
     marginVertical: 14,
   },
   dropdown: {
-    height: 50,
-    borderColor: 'rgba(255, 130, 40, 0.25)',
+    height: 48,
+    borderColor: '#E5E7EB',
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: 12,
     paddingHorizontal: 14,
-    backgroundColor: '#FFF9F4',
+    backgroundColor: '#F9FAFB',
   },
-  dropdownPlaceholder: { color: '#8C7F75', fontSize: 14 },
-  dropdownSelected: { color: '#1A1512', fontSize: 14, fontWeight: '600' },
-  dropdownSearch: { color: '#1A1512', fontSize: 14, borderRadius: 10 },
+  dropdownPlaceholder: { color: '#9CA3AF', fontSize: 14 },
+  dropdownSelected: { color: '#14151A', fontSize: 14, fontWeight: '600' },
+  dropdownSearch: { color: '#14151A', fontSize: 14, borderRadius: 10 },
   dropdownContainer: {
     backgroundColor: '#FFFFFF',
-    borderColor: 'rgba(255, 130, 40, 0.25)',
-    borderRadius: 14,
+    borderColor: '#E5E7EB',
+    borderRadius: 12,
   },
-  dropdownItem: { color: '#1A1512', fontSize: 14 },
+  dropdownItem: { color: '#14151A', fontSize: 14 },
 });

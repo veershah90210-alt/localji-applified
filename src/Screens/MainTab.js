@@ -10,7 +10,6 @@ import colors from '../Utils/colors';
 import HomeScreen from './Home/HomeScreen';
 import ExploreScreen from './Home/ExploreScreen';
 import WalletScreen from './Wallet/WalletScreen';
-import SavingsScreen from './Wallet/SavingsScreen';
 
 // Merchant Tabs
 import MerchantDashboardScreen from './Merchant/MerchantDashboardScreen';
@@ -39,23 +38,13 @@ const MainTab = () => {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarStyle: {
-          position: 'absolute',
-          left: 14,
-          right: 14,
-          bottom: 12,
-          backgroundColor: 'rgba(255, 255, 255, 0.96)',
-          borderColor: 'rgba(255, 130, 40, 0.22)',
-          borderWidth: 1,
+          backgroundColor: '#FFFFFF',
+          borderTopColor: '#EAECEF',
           borderTopWidth: 1,
-          borderRadius: 26,
-          height: 70,
+          height: 64,
           paddingBottom: 8,
           paddingTop: 6,
-          shadowColor: '#FF6B00',
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.14,
-          shadowRadius: 16,
-          elevation: 8,
+          elevation: 4,
         },
         tabBarItemStyle: {
           justifyContent: 'center',
@@ -176,11 +165,6 @@ const MainTab = () => {
             name="WalletTab"
             component={WalletScreen}
             options={{ tabBarLabel: 'Wallet' }}
-          />
-          <Tab.Screen
-            name="SavingsTab"
-            component={SavingsScreen}
-            options={{ tabBarLabel: 'Savings' }}
           />
           <Tab.Screen
             name="ProfileTab"

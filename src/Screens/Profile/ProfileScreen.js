@@ -263,7 +263,7 @@ const ProfileScreen = props => {
               style={styles.stripItem}
               onPress={() =>
                 props.navigation.navigate(
-                  user_info?.role === 'customer' ? 'SavingsTab' : 'ProfileTab',
+                  user_info?.role === 'customer' ? 'SavingsScreen' : 'ProfileTab',
                 )
               }>
               <Text style={[styles.stripValue, { color: t.gold }]}>₹{totalSaved}</Text>
