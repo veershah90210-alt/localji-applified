@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import offer_reducer from '../reducer/offer_reducer';
+import { triggerLightImpact } from '../Utils/haptics';
 import { useLoginContext } from './login_context';
 import {
   ACCEPT_HEADER,
@@ -177,6 +178,12 @@ export const Offerprovider = ({ children }) => {
   };
 
   const ToggleFavorite = async (offerId, props) => {
+    const prevFav = Boolean(state.selected_offer?.is_favorite);
+    triggerLightImpact();
+    dispatch({
+      type: TOGGLE_FAVORITE_SUCCESS,
+      payload: { offer_id: offerId, is_favorite: !prevFav },
+    });
     try {
       const headers = await authHeaders();
       const res = await axios.post(
@@ -184,22 +191,40 @@ export const Offerprovider = ({ children }) => {
         { offer_id: offerId },
         { headers },
       );
-      if (res.data?.status === 'Token is Expired') {
-        setLogout(props);
-        return;
-      }
       if (res.data?.success === 1 || res.data?.status === 'success') {
         dispatch({
           type: TOGGLE_FAVORITE_SUCCESS,
           payload: { offer_id: offerId, is_favorite: res.data.data.is_favorite },
         });
+      } else {
+        dispatch({
+          type: TOGGLE_FAVORITE_SUCCESS,
+          payload: { offer_id: offerId, is_favorite: prevFav },
+        });
       }
     } catch (err) {
       console.log('toggle_favorite error:', err);
+      dispatch({
+        type: TOGGLE_FAVORITE_SUCCESS,
+        payload: { offer_id: offerId, is_favorite: prevFav },
+      });
     }
   };
 
   const ToggleFollowMerchant = async (merchantId, props) => {
+    const prevFollowing = Boolean(state.selected_merchant?.is_following);
+    const prevCount = Number(state.selected_merchant?.followers_count || 0);
+    const nextFollowing = !prevFollowing;
+    const optimisticCount = Math.max(0, prevCount + (nextFollowing ? 1 : -1));
+    triggerLightImpact();
+    dispatch({
+      type: TOGGLE_FOLLOW_SUCCESS,
+      payload: {
+        merchant_id: merchantId,
+        is_following: nextFollowing,
+        followers_count: optimisticCount,
+      },
+    });
     try {
       const headers = await authHeaders();
       const res = await axios.post(
@@ -207,10 +232,6 @@ export const Offerprovider = ({ children }) => {
         { merchant_id: merchantId },
         { headers },
       );
-      if (res.data?.status === 'Token is Expired') {
-        setLogout(props);
-        return;
-      }
       if (res.data?.success === 1 || res.data?.status === 'success') {
         dispatch({
           type: TOGGLE_FOLLOW_SUCCESS,
@@ -220,9 +241,26 @@ export const Offerprovider = ({ children }) => {
             followers_count: res.data.data.followers_count,
           },
         });
+      } else {
+        dispatch({
+          type: TOGGLE_FOLLOW_SUCCESS,
+          payload: {
+            merchant_id: merchantId,
+            is_following: prevFollowing,
+            followers_count: prevCount,
+          },
+        });
       }
     } catch (err) {
       console.log('toggle_follow error:', err);
+      dispatch({
+        type: TOGGLE_FOLLOW_SUCCESS,
+        payload: {
+          merchant_id: merchantId,
+          is_following: prevFollowing,
+          followers_count: prevCount,
+        },
+      });
     }
   };
 

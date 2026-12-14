@@ -1,7 +1,9 @@
 import React from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
+import ScalePressable from './ScalePressable';
+import FadeImage from './FadeImage';
 import colors from '../Utils/colors';
 import { getOfferImageUri } from '../Utils/media';
 import { typography, spacing } from '../Utils/typography';
@@ -19,7 +21,7 @@ const OfferCard = ({ item, onPress, compact = false, hero = false }) => {
       : 'DEAL';
 
   return (
-    <TouchableOpacity
+    <ScalePressable
       style={[
         styles.card,
         { backgroundColor: t.surface, borderColor: t.border },
@@ -27,9 +29,9 @@ const OfferCard = ({ item, onPress, compact = false, hero = false }) => {
         hero && styles.heroCard,
       ]}
       onPress={() => onPress && onPress(item)}
-      activeOpacity={0.88}>
+      scaleTo={0.98}>
       <View style={[styles.imageWrap, hero && styles.heroImageWrap]}>
-        <Image
+        <FadeImage
           source={{ uri: getOfferImageUri(item) }}
           style={styles.coverImage}
           resizeMode="cover"
@@ -67,11 +69,11 @@ const OfferCard = ({ item, onPress, compact = false, hero = false }) => {
           ) : null}
         </View>
       </View>
-    </TouchableOpacity>
+    </ScalePressable>
   );
 };
 
-export default OfferCard;
+export default React.memo(OfferCard);
 
 const styles = StyleSheet.create({
   card: {

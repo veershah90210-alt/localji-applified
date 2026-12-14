@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Animated,
   RefreshControl,
+  Dimensions,
   StatusBar,
   StyleSheet,
 } from 'react-native';
@@ -19,7 +20,11 @@ import { useOfferContext } from '../../context/offer_context';
 import OfferCard from '../../Component/OfferCard';
 import MerchantCard from '../../Component/MerchantCard';
 import Loader from '../../Component/Loader';
+import HomeSkeleton from '../../Component/HomeSkeleton';
 import EmptyState from '../../Component/EmptyState';
+import ScalePressable from '../../Component/ScalePressable';
+import FadeImage from '../../Component/FadeImage';
+import { triggerLightImpact } from '../../Utils/haptics';
 import colors from '../../Utils/colors';
 import { getCategoryIconSource, getOfferImageUri } from '../../Utils/media';
 import { formatCurrency } from '../../Utils/validation';
@@ -46,21 +51,29 @@ const HomeScreen = props => {
 
   const [refreshing, setRefreshing] = useState(false);
   const [compactVisible, setCompactVisible] = useState(false);
+  const [categoryBottomY, setCategoryBottomY] = useState(190);
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
   const scrollY = useRef(new Animated.Value(0)).current;
+  const spotlightScrollX = useRef(new Animated.Value(0)).current;
   const compactVisibleRef = useRef(false);
+  const compactThreshold = Math.max(140, categoryBottomY - 24);
+  const spotlightListRef = useRef(null);
+  const spotlightPausedRef = useRef(false);
+  const loopIdxRef = useRef(1);
+  const spotlightIndexRef = useRef(0);
 
   useEffect(() => {
     const id = scrollY.addListener(({ value }) => {
-      if (value > 110 && !compactVisibleRef.current) {
+      if (value >= compactThreshold && !compactVisibleRef.current) {
         compactVisibleRef.current = true;
         setCompactVisible(true);
-      } else if (value <= 110 && compactVisibleRef.current) {
+      } else if (value < compactThreshold && compactVisibleRef.current) {
         compactVisibleRef.current = false;
         setCompactVisible(false);
       }
     });
     return () => scrollY.removeListener(id);
-  }, [scrollY]);
+  }, [scrollY, compactThreshold]);
 
   const loadData = useCallback(async () => {
     if (!hasDetectedLocation) {
@@ -99,16 +112,82 @@ const HomeScreen = props => {
     props.navigation.navigate('MerchantProfileScreen', { merchantId: item.id });
   };
 
-  const spotlight = home_feed?.featured?.[0] || home_feed?.nearby?.[0] || null;
-  const spotlightDiscount =
-    spotlight?.discount_type === 'percentage'
-      ? `${spotlight.discount_value}% OFF`
-      : spotlight?.discount_value
-      ? `${formatCurrency(spotlight.discount_value)} OFF`
-      : 'DEAL';
+  const spotlightItems = (
+    home_feed?.featured?.length ? home_feed.featured : home_feed?.nearby || []
+  ).slice(0, 5);
+  const isLooping = spotlightItems.length > 1;
+  const loopedSpotlights = isLooping
+    ? [
+        { ...spotlightItems[spotlightItems.length - 1], _loopKey: 'clone-last' },
+        ...spotlightItems.map((it, i) => ({ ...it, _loopKey: `real-${it.id}-${i}` })),
+        { ...spotlightItems[0], _loopKey: 'clone-first' },
+      ]
+    : spotlightItems.map((it, i) => ({ ...it, _loopKey: `single-${it.id}-${i}` }));
+  const screenWidth = Dimensions.get('window').width;
+  const spotlightGap = 10;
+  const spotlightSideInset = isLooping ? 26 : 16;
+  const spotlightCardWidth = screenWidth - spotlightSideInset * 2;
+  const spotlightSnapInterval = spotlightCardWidth + spotlightGap;
+
+  useEffect(() => {
+    if (!isLooping) {
+      setSpotlightIndex(0);
+      loopIdxRef.current = 0;
+      spotlightScrollX.setValue(0);
+      return;
+    }
+    loopIdxRef.current = 1;
+    setSpotlightIndex(0);
+    const initTimer = setTimeout(() => {
+      spotlightListRef.current?.scrollToOffset({
+        offset: spotlightSnapInterval,
+        animated: false,
+      });
+      spotlightScrollX.setValue(spotlightSnapInterval);
+    }, 50);
+
+    const scrollListenerId = spotlightScrollX.addListener(({ value }) => {
+      const rawIdx = Math.round(value / spotlightSnapInterval);
+      let realIdx = rawIdx - 1;
+      if (rawIdx <= 0) {
+        realIdx = spotlightItems.length - 1;
+      } else if (rawIdx >= spotlightItems.length + 1) {
+        realIdx = 0;
+      }
+      realIdx = Math.max(0, Math.min(realIdx, spotlightItems.length - 1));
+      if (realIdx !== spotlightIndexRef.current) {
+        spotlightIndexRef.current = realIdx;
+        setSpotlightIndex(realIdx);
+      }
+    });
+
+    const timer = setInterval(() => {
+      if (spotlightPausedRef.current) return;
+      const nextLoopIdx = loopIdxRef.current + 1;
+      loopIdxRef.current = nextLoopIdx;
+      spotlightListRef.current?.scrollToOffset({
+        offset: nextLoopIdx * spotlightSnapInterval,
+        animated: true,
+      });
+      if (nextLoopIdx >= spotlightItems.length + 1) {
+        setTimeout(() => {
+          loopIdxRef.current = 1;
+          spotlightListRef.current?.scrollToOffset({
+            offset: spotlightSnapInterval,
+            animated: false,
+          });
+        }, 380);
+      }
+    }, 4000);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(timer);
+      spotlightScrollX.removeListener(scrollListenerId);
+    };
+  }, [isLooping, spotlightItems.length, spotlightSnapInterval, spotlightScrollX]);
 
   const hotDeals = (home_feed?.nearby || home_feed?.featured || []).filter(
-    d => !spotlight || d.id !== spotlight.id,
+    d => !spotlightItems[0] || d.id !== spotlightItems[0].id,
   );
   const topMerchants = home_feed?.popular_merchants || [];
   const topCategories = (categories_array || []).slice(0, 8);
@@ -197,6 +276,8 @@ const HomeScreen = props => {
             onAction={() => DetectAndPinpointCity(true)}
           />
         </View>
+      ) : home_loading && !refreshing && !home_feed ? (
+        <HomeSkeleton />
       ) : home_loading && !refreshing ? (
         <Loader />
       ) : (
@@ -207,15 +288,16 @@ const HomeScreen = props => {
               style={[
                 styles.compactStickyBar,
                 {
+                  elevation: compactVisible ? 4 : 0,
                   opacity: scrollY.interpolate({
-                    inputRange: [85, 130],
+                    inputRange: [compactThreshold - 24, compactThreshold],
                     outputRange: [0, 1],
                     extrapolate: 'clamp',
                   }),
                   transform: [
                     {
                       translateY: scrollY.interpolate({
-                        inputRange: [85, 130],
+                        inputRange: [compactThreshold - 24, compactThreshold],
                         outputRange: [-10, 0],
                         extrapolate: 'clamp',
                       }),
@@ -231,9 +313,10 @@ const HomeScreen = props => {
                       key={cat.id}
                       activeOpacity={0.8}
                       style={styles.categoryTileCompact}
-                      onPress={() =>
-                        props.navigation.navigate('ExploreTab', { categoryId: cat.id })
-                      }>
+                      onPress={() => {
+                        triggerLightImpact();
+                        props.navigation.navigate('ExploreTab', { categoryId: cat.id });
+                      }}>
                       {iconSource ? (
                         <Image
                           source={iconSource}
@@ -275,7 +358,15 @@ const HomeScreen = props => {
             }>
           {/* 2x4 Category Grid */}
           {topCategories.length > 0 ? (
-            <View style={styles.categorySection}>
+            <View
+              style={styles.categorySection}
+              onLayout={e => {
+                const { y, height } = e.nativeEvent.layout;
+                const bottom = Math.round(y + height);
+                if (bottom > 100 && Math.abs(bottom - categoryBottomY) > 4) {
+                  setCategoryBottomY(bottom);
+                }
+              }}>
               <View style={styles.categoryGrid}>
                 {topCategories.map(cat => {
                   const iconSource = getCategoryIconSource(cat.name);
@@ -329,53 +420,164 @@ const HomeScreen = props => {
             <Ionicons name="chevron-forward" size={18} color="#6E6259" />
           </TouchableOpacity>
 
-          {/* Clean White Spotlight Deal Card */}
-          {spotlight ? (
-            <TouchableOpacity
-              activeOpacity={0.9}
-              style={styles.spotlightCard}
-              onPress={() => openOffer(spotlight)}>
-              <View style={styles.spotlightImgWrap}>
-                <Image
-                  source={{ uri: getOfferImageUri(spotlight) }}
-                  style={styles.spotlightImg}
-                  resizeMode="cover"
-                />
-                <View style={styles.spotlightTag}>
-                  <Text style={styles.spotlightTagText}>SPOTLIGHT</Text>
-                </View>
-                <View style={styles.spotlightDiscount}>
-                  <Text style={styles.spotlightDiscountText}>{spotlightDiscount}</Text>
-                </View>
-              </View>
+          {/* 3D Infinite Rotating Spotlight Deal Carousel */}
+          {spotlightItems.length > 0 ? (
+            <View style={styles.spotlightCarouselWrap}>
+              <Animated.FlatList
+                ref={spotlightListRef}
+                horizontal
+                data={loopedSpotlights}
+                keyExtractor={item => item._loopKey}
+                showsHorizontalScrollIndicator={false}
+                snapToInterval={spotlightSnapInterval}
+                snapToAlignment="start"
+                decelerationRate="fast"
+                scrollEventThrottle={16}
+                contentContainerStyle={{ paddingHorizontal: spotlightSideInset }}
+                ItemSeparatorComponent={() => <View style={{ width: spotlightGap }} />}
+                getItemLayout={(_data, index) => ({
+                  length: spotlightSnapInterval,
+                  offset: spotlightSnapInterval * index,
+                  index,
+                })}
+                onScroll={Animated.event(
+                  [{ nativeEvent: { contentOffset: { x: spotlightScrollX } } }],
+                  { useNativeDriver: true },
+                )}
+                onScrollBeginDrag={() => {
+                  spotlightPausedRef.current = true;
+                }}
+                onMomentumScrollEnd={e => {
+                  if (!isLooping) return;
+                  const x = e?.nativeEvent?.contentOffset?.x || 0;
+                  const idx = Math.round(x / spotlightSnapInterval);
+                  if (idx <= 0) {
+                    const target = spotlightItems.length;
+                    loopIdxRef.current = target;
+                    setSpotlightIndex(spotlightItems.length - 1);
+                    spotlightListRef.current?.scrollToOffset({
+                      offset: target * spotlightSnapInterval,
+                      animated: false,
+                    });
+                  } else if (idx >= spotlightItems.length + 1) {
+                    loopIdxRef.current = 1;
+                    setSpotlightIndex(0);
+                    spotlightListRef.current?.scrollToOffset({
+                      offset: spotlightSnapInterval,
+                      animated: false,
+                    });
+                  } else {
+                    loopIdxRef.current = idx;
+                    setSpotlightIndex(idx - 1);
+                  }
+                  spotlightPausedRef.current = false;
+                }}
+                renderItem={({ item, index }) => {
+                  const discountText =
+                    item?.discount_type === 'percentage'
+                      ? `${item.discount_value}% OFF`
+                      : item?.discount_value
+                      ? `${formatCurrency(item.discount_value)} OFF`
+                      : 'DEAL';
+                  const centerOffset = index * spotlightSnapInterval;
+                  const inputRange = [
+                    centerOffset - spotlightSnapInterval,
+                    centerOffset,
+                    centerOffset + spotlightSnapInterval,
+                  ];
+                  const scale = spotlightScrollX.interpolate({
+                    inputRange,
+                    outputRange: [0.92, 1, 0.92],
+                    extrapolate: 'clamp',
+                  });
+                  const opacity = spotlightScrollX.interpolate({
+                    inputRange,
+                    outputRange: [0.8, 1, 0.8],
+                    extrapolate: 'clamp',
+                  });
+                  const rotateY = spotlightScrollX.interpolate({
+                    inputRange,
+                    outputRange: ['7deg', '0deg', '-7deg'],
+                    extrapolate: 'clamp',
+                  });
+                  const translateY = spotlightScrollX.interpolate({
+                    inputRange,
+                    outputRange: [6, 0, 6],
+                    extrapolate: 'clamp',
+                  });
 
-              <View style={styles.spotlightBody}>
-                <Text style={styles.spotlightTitle} numberOfLines={2}>
-                  {spotlight.title}
-                </Text>
-                <Text style={styles.spotlightMerchant} numberOfLines={1}>
-                  {spotlight.business_name}
-                  {spotlight.distance_km !== null && spotlight.distance_km !== undefined
-                    ? ` • ${spotlight.distance_km} km away`
-                    : ''}
-                </Text>
-                <View style={styles.spotlightFooter}>
-                  <View>
-                    <Text style={styles.spotlightMeta}>
-                      Min spend {formatCurrency(spotlight.min_purchase || 0)}
-                    </Text>
-                    {spotlight.remaining_coupons !== undefined ? (
-                      <Text style={styles.spotlightLeft}>
-                        {spotlight.remaining_coupons} left
-                      </Text>
-                    ) : null}
-                  </View>
-                  <View style={styles.claimBtn}>
-                    <Text style={styles.claimBtnText}>CLAIM</Text>
-                  </View>
+                  return (
+                    <Animated.View
+                      style={{
+                        width: spotlightCardWidth,
+                        opacity,
+                        transform: [
+                          { perspective: 900 },
+                          { scale },
+                          { rotateY },
+                          { translateY },
+                        ],
+                      }}>
+                      <ScalePressable
+                        scaleTo={0.98}
+                        style={styles.spotlightCard}
+                        onPress={() => openOffer(item)}>
+                        <View style={styles.spotlightImgWrap}>
+                          <FadeImage
+                            source={{ uri: getOfferImageUri(item) }}
+                            style={styles.spotlightImg}
+                            resizeMode="cover"
+                          />
+                          <View style={styles.spotlightTag}>
+                            <Text style={styles.spotlightTagText}>SPOTLIGHT</Text>
+                          </View>
+                          <View style={styles.spotlightDiscount}>
+                            <Text style={styles.spotlightDiscountText}>{discountText}</Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.spotlightBody}>
+                          <Text style={styles.spotlightTitle} numberOfLines={2}>
+                            {item.title}
+                          </Text>
+                          <Text style={styles.spotlightMerchant} numberOfLines={1}>
+                            {item.business_name}
+                            {item.distance_km !== null && item.distance_km !== undefined
+                              ? ` • ${item.distance_km} km away`
+                              : ''}
+                          </Text>
+                          <View style={styles.spotlightFooter}>
+                            <View>
+                              <Text style={styles.spotlightMeta}>
+                                Min spend {formatCurrency(item.min_purchase || 0)}
+                              </Text>
+                              {item.remaining_coupons !== undefined ? (
+                                <Text style={styles.spotlightLeft}>
+                                  {item.remaining_coupons} left
+                                </Text>
+                              ) : null}
+                            </View>
+                            <View style={styles.claimBtn}>
+                              <Text style={styles.claimBtnText}>CLAIM</Text>
+                            </View>
+                          </View>
+                        </View>
+                      </ScalePressable>
+                    </Animated.View>
+                  );
+                }}
+              />
+              {spotlightItems.length > 1 ? (
+                <View style={styles.dotsRow}>
+                  {spotlightItems.map((it, idx) => (
+                    <View
+                      key={`dot-${it.id}`}
+                      style={[styles.dot, idx === spotlightIndex && styles.dotActive]}
+                    />
+                  ))}
                 </View>
-              </View>
-            </TouchableOpacity>
+              ) : null}
+            </View>
           ) : (
             <EmptyState
               icon="location-outline"
@@ -612,7 +814,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 4,
-    elevation: 4,
   },
   categoryRowCompact: {
     flexDirection: 'row',
@@ -665,8 +866,30 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     marginTop: 2,
   },
+  spotlightCarouselWrap: {
+    marginBottom: 4,
+  },
+  spotlightListContent: {
+    paddingHorizontal: 16,
+  },
+  dotsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 10,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#D1D5DB',
+  },
+  dotActive: {
+    width: 18,
+    backgroundColor: '#FF6200',
+  },
   spotlightCard: {
-    marginHorizontal: 16,
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,

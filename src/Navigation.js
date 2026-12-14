@@ -36,7 +36,12 @@ const Navigation = () => {
     <NavigationContainer>
       <Stack.Navigator
         initialRouteName="SplashScreen"
-        screenOptions={{ headerShown: false }}>
+        screenOptions={{
+          headerShown: false,
+          animation: 'slide_from_right',
+          animationDuration: 240,
+          gestureEnabled: true,
+        }}>
         <Stack.Screen name="SplashScreen" component={SplashScreen} />
         <Stack.Screen name="WelcomeScreen" component={WelcomeScreen} />
         <Stack.Screen
@@ -45,14 +50,26 @@ const Navigation = () => {
           options={{ animation: 'fade', animationDuration: 220 }}
         />
         <Stack.Screen name="RegisterScreen" component={RegisterScreen} />
-        <Stack.Screen name="OnboardingInterests" component={OnboardingInterestsScreen} />
-        <Stack.Screen name="MainTab" component={MainTab} />
+        <Stack.Screen
+          name="OnboardingInterests"
+          component={OnboardingInterestsScreen}
+          options={{ animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen
+          name="MainTab"
+          component={MainTab}
+          options={{ animation: 'fade', animationDuration: 220 }}
+        />
 
         <Stack.Screen name="OfferDetailsScreen" component={OfferDetailsScreen} />
         <Stack.Screen name="BrandOfferDetailsScreen" component={BrandOfferDetailsScreen} />
         <Stack.Screen name="MerchantProfileScreen" component={MerchantProfileScreen} />
 
-        <Stack.Screen name="CouponQRScreen" component={CouponQRScreen} />
+        <Stack.Screen
+          name="CouponQRScreen"
+          component={CouponQRScreen}
+          options={{ animation: 'slide_from_bottom' }}
+        />
         <Stack.Screen name="SavingsScreen" component={SavingsScreen} />
 
         <Stack.Screen name="EditProfileScreen" component={EditProfileScreen} />

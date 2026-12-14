@@ -1,7 +1,8 @@
 import React from 'react';
-import { TouchableOpacity, Text, ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Text, ActivityIndicator, StyleSheet, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
+import ScalePressable from './ScalePressable';
 import colors from '../Utils/colors';
 
 const CustomButton = ({
@@ -35,11 +36,12 @@ const CustomButton = ({
     : t.onGold || (t.mode === 'light' ? '#FFFFFF' : '#101114');
 
   return (
-    <TouchableOpacity
+    <ScalePressable
       style={[styles.button, bgStyle, (disabled || loading) && styles.disabledBtn, style]}
       onPress={onPress}
       disabled={disabled || loading}
-      activeOpacity={0.82}>
+      haptic
+      scaleTo={0.97}>
       {loading ? (
         <ActivityIndicator size="small" color={labelColor} />
       ) : (
@@ -57,7 +59,7 @@ const CustomButton = ({
           </Text>
         </View>
       )}
-    </TouchableOpacity>
+    </ScalePressable>
   );
 };
 

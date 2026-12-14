@@ -1,6 +1,8 @@
 import React from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useBasicContext } from '../context/basic_context';
+import ScalePressable from './ScalePressable';
+import FadeImage from './FadeImage';
 import colors from '../Utils/colors';
 import { getMerchantImageUri } from '../Utils/media';
 
@@ -8,16 +10,16 @@ const MerchantCard = ({ item, onPress, compact = false }) => {
   const { theme } = useBasicContext();
   const t = theme || colors;
   return (
-    <TouchableOpacity
+    <ScalePressable
       style={[
         styles.card,
         { backgroundColor: t.surface, borderColor: t.border },
         compact && styles.compactCard,
       ]}
       onPress={() => onPress && onPress(item)}
-      activeOpacity={0.85}>
+      scaleTo={0.98}>
       <View style={styles.imageWrap}>
-        <Image
+        <FadeImage
           source={{ uri: getMerchantImageUri(item) }}
           style={styles.coverImage}
           resizeMode="cover"
@@ -43,11 +45,11 @@ const MerchantCard = ({ item, onPress, compact = false }) => {
             : ''}
         </Text>
       </View>
-    </TouchableOpacity>
+    </ScalePressable>
   );
 };
 
-export default MerchantCard;
+export default React.memo(MerchantCard);
 
 const styles = StyleSheet.create({
   card: {

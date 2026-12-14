@@ -115,15 +115,16 @@ router.get('/offers/home', optionalAuth, (req, res) => {
   }
   popular_merchants = popular_merchants.slice(0, 10);
 
+  const nowIso = new Date().toISOString();
   const brand_offers = db
     .prepare(
       `SELECT * FROM brand_offers
        WHERE status = 'active'
-         AND (valid_from IS NULL OR valid_from = '' OR valid_from <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-         AND (valid_until IS NULL OR valid_until = '' OR valid_until >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+         AND (valid_from IS NULL OR valid_from = '' OR valid_from <= ?)
+         AND (valid_until IS NULL OR valid_until = '' OR valid_until >= ?)
        ORDER BY id DESC LIMIT 10`,
     )
-    .all();
+    .all(nowIso, nowIso);
 
   return res.json({
     success: 1,
@@ -607,15 +608,16 @@ router.post('/reports', authenticate, (req, res) => {
 
 router.get('/brand-offers', (_req, res) => {
   const db = getDb();
+  const nowIso = new Date().toISOString();
   const rows = db
     .prepare(
       `SELECT * FROM brand_offers
        WHERE status = 'active'
-         AND (valid_from IS NULL OR valid_from = '' OR valid_from <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-         AND (valid_until IS NULL OR valid_until = '' OR valid_until >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+         AND (valid_from IS NULL OR valid_from = '' OR valid_from <= ?)
+         AND (valid_until IS NULL OR valid_until = '' OR valid_until >= ?)
        ORDER BY id DESC`,
     )
-    .all();
+    .all(nowIso, nowIso);
   return res.json({
     success: 1,
     status: 'success',

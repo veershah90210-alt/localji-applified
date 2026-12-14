@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useLoginContext } from '../context/login_context';
 import { useBasicContext } from '../context/basic_context';
+import { triggerSelectionHaptic } from '../Utils/haptics';
 import colors from '../Utils/colors';
 
 // Customer Tabs
@@ -35,6 +36,9 @@ const MainTab = () => {
 
   return (
     <Tab.Navigator
+      screenListeners={{
+        tabPress: () => triggerSelectionHaptic(),
+      }}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarStyle: {
