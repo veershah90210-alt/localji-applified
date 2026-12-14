@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#EAECEF',
+    borderColor: '#F3E5D8',
   },
   catGrid: {
     flexDirection: 'row',
@@ -92,13 +92,13 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#FFF0E5',
   },
   catLine: {
     width: 44,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#FFF0E5',
     marginTop: 6,
   },
   savingsBanner: {
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#EAECEF',
+    borderColor: '#F3E5D8',
   },
   spotlightCard: {
     backgroundColor: '#FFFFFF',
@@ -116,12 +116,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#EAECEF',
+    borderColor: '#F3E5D8',
     overflow: 'hidden',
   },
   spotlightImg: {
     height: 158,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#FFF0E5',
   },
   spotlightBody: {
     padding: 14,
@@ -131,13 +131,13 @@ const styles = StyleSheet.create({
     width: '65%',
     height: 16,
     borderRadius: 6,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#FFF0E5',
   },
   lineSm: {
     width: '45%',
     height: 12,
     borderRadius: 6,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#FFF0E5',
   },
   rowWrap: {
     flexDirection: 'row',
@@ -150,6 +150,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#EAECEF',
+    borderColor: '#F3E5D8',
   },
 });

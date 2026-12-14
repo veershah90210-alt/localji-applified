@@ -75,6 +75,17 @@ export const Offerprovider = ({ children }) => {
   const [state, dispatch] = useReducer(offer_reducer, initialState);
   const { setLogout } = useLoginContext();
 
+  // Pre-warm categories/home_feed from AsyncStorage on app boot for instant HomeScreen render
+  React.useEffect(() => {
+    getCached('home:latest', 5 * 60 * 1000)
+      .then(cached => {
+        if (cached?.data) {
+          dispatch({ type: GET_HOME_FEED_SUCCESS, payload: cached.data });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const authHeaders = async () => {
     const Token = await AsyncStorage.getItem('token');
     return {
@@ -100,6 +111,7 @@ export const Offerprovider = ({ children }) => {
       });
       if (res.data?.success === 1 || res.data?.status === 'success') {
         await setCached(cacheKey, res.data.data);
+        await setCached('home:latest', res.data.data);
         dispatch({ type: GET_HOME_FEED_SUCCESS, payload: res.data.data });
       } else if (!cached) {
         dispatch({ type: GET_HOME_FEED_ERROR });

@@ -77,6 +77,13 @@ export const Basicprovider = ({ children }) => {
         }
       })
       .catch(() => {});
+    getCached('categories', 5 * 60 * 1000)
+      .then(cached => {
+        if (cached?.data) {
+          dispatch({ type: GET_CATEGORIES_SUCCESS, payload: cached.data });
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const ToggleThemeMode = async nextMode => {
@@ -165,9 +172,10 @@ export const Basicprovider = ({ children }) => {
     try {
       let pos;
       try {
-        pos = await getPositionPromise(true);
-      } catch (_highAccErr) {
+        // Network/Wi-Fi location resolves in <1s indoors; fall back to high-accuracy GPS if needed
         pos = await getPositionPromise(false);
+      } catch (_netErr) {
+        pos = await getPositionPromise(true);
       }
 
       const { latitude, longitude } = pos.coords;
@@ -202,6 +210,7 @@ export const Basicprovider = ({ children }) => {
         longitude,
         mode: 'gps',
         matched: Boolean(resolved?.matched),
+        detected_at: Date.now(),
       };
 
       SetLocation(nextLocation);
@@ -273,7 +282,10 @@ export const Basicprovider = ({ children }) => {
         ) {
           dispatch({ type: SET_SELECTED_LOCATION, payload: parsed });
           updateLocationStatus('granted');
-          DetectAndPinpointCity(false);
+          // Only refresh GPS in background if cached detection is older than 10 minutes
+          if (!parsed.detected_at || Date.now() - parsed.detected_at > 10 * 60 * 1000) {
+            DetectAndPinpointCity(false);
+          }
           return;
         }
       } catch (_e) {

@@ -30,16 +30,25 @@ const SplashScreen = props => {
       }),
     ]).start();
 
-    const timer = setTimeout(async () => {
-      const user = await restoreSession();
-      if (user) {
-        props.navigation.replace('MainTab');
-      } else {
-        props.navigation.replace('WelcomeScreen');
-      }
-    }, 900);
+    let cancelled = false;
+    const start = Date.now();
+    restoreSession().then(user => {
+      if (cancelled) return;
+      const elapsed = Date.now() - start;
+      const remaining = Math.max(0, 260 - elapsed);
+      setTimeout(() => {
+        if (cancelled) return;
+        if (user) {
+          props.navigation.replace('MainTab');
+        } else {
+          props.navigation.replace('WelcomeScreen');
+        }
+      }, remaining);
+    });
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (

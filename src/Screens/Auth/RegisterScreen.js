@@ -202,7 +202,7 @@ export default RegisterScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F6F8',
+    backgroundColor: '#FFFFFF',
   },
   scroll: {
     padding: 16,
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#EAECEF',
+    borderColor: '#F3E5D8',
     marginBottom: 16,
   },
   logo: {
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 12,
     borderWidth: 1.5,
-    borderColor: '#EAECEF',
+    borderColor: '#F3E5D8',
     alignItems: 'center',
   },
   roleCardActive: {
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#EAECEF',
+    borderColor: '#F3E5D8',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,

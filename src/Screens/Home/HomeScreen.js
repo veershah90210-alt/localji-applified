@@ -194,6 +194,10 @@ const HomeScreen = props => {
     d => !spotlightItems[0] || d.id !== spotlightItems[0].id,
   );
   const topMerchants = home_feed?.popular_merchants || [];
+  const trendingDeals = (home_feed?.trending || []).slice(0, 5);
+  const recommendedDeals = (home_feed?.recommended || []).slice(0, 4);
+  const recentDeals = (home_feed?.recent || []).slice(0, 4);
+  const brandDeals = (home_feed?.brand_offers || []).slice(0, 4);
   const topCategories = (categories_array || []).slice(0, 8);
   const totalSaved = Math.round(user_info?.stats?.total_saved || 0);
   const redeemedCount = user_info?.stats?.coupons_redeemed || 0;
@@ -639,6 +643,169 @@ const HomeScreen = props => {
               />
             </View>
           ) : null}
+
+          {/* Trending Right Now (Vertical List) */}
+          {trendingDeals.length > 0 ? (
+            <View style={styles.sectionBlock}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Trending Right Now</Text>
+                <TouchableOpacity onPress={() => props.navigation.navigate('ExploreTab')}>
+                  <Text style={styles.seeAll}>See all</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.verticalListWrap}>
+                {trendingDeals.map(item => {
+                  const discountLabel =
+                    item?.discount_type === 'percentage'
+                      ? `${item.discount_value}% OFF`
+                      : item?.discount_value
+                      ? `${formatCurrency(item.discount_value)} OFF`
+                      : 'DEAL';
+                  return (
+                    <ScalePressable
+                      key={`trend-${item.id}`}
+                      scaleTo={0.98}
+                      style={styles.verticalDealRow}
+                      onPress={() => openOffer(item)}>
+                      <FadeImage
+                        source={{ uri: getOfferImageUri(item) }}
+                        style={styles.verticalDealThumb}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.verticalDealBody}>
+                        <View style={styles.verticalDealBadge}>
+                          <Text style={styles.verticalDealBadgeText}>{discountLabel}</Text>
+                        </View>
+                        <Text style={styles.verticalDealTitle} numberOfLines={1}>
+                          {item.title}
+                        </Text>
+                        <Text style={styles.verticalDealMeta} numberOfLines={1}>
+                          {item.business_name}
+                          {item.distance_km !== null && item.distance_km !== undefined
+                            ? ` • ${item.distance_km} km`
+                            : ''}
+                        </Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+                    </ScalePressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
+          {/* Picked For You (Vertical Cards) */}
+          {recommendedDeals.length > 0 ? (
+            <View style={styles.sectionBlock}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Picked For You</Text>
+                <TouchableOpacity onPress={() => props.navigation.navigate('ExploreTab')}>
+                  <Text style={styles.seeAll}>More</Text>
+                </TouchableOpacity>
+              </View>
+              {recommendedDeals.map(item => (
+                <OfferCard key={`rec-${item.id}`} item={item} onPress={openOffer} />
+              ))}
+            </View>
+          ) : null}
+
+          {/* Top Brand Offers (Vertical List) */}
+          {brandDeals.length > 0 ? (
+            <View style={styles.sectionBlock}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Online Brand Deals</Text>
+                <TouchableOpacity onPress={() => props.navigation.navigate('ExploreTab')}>
+                  <Text style={styles.seeAll}>See all</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.verticalListWrap}>
+                {brandDeals.map(brand => (
+                  <ScalePressable
+                    key={`brand-${brand.id}`}
+                    scaleTo={0.98}
+                    style={styles.brandRowCard}
+                    onPress={() =>
+                      props.navigation.navigate('BrandOfferDetailsScreen', { offer: brand })
+                    }>
+                    <View style={styles.brandIconCircle}>
+                      <Ionicons name="pricetag" size={18} color="#FF6200" />
+                    </View>
+                    <View style={styles.verticalDealBody}>
+                      <Text style={styles.brandName}>{brand.brand_name}</Text>
+                      <Text style={styles.verticalDealTitle} numberOfLines={1}>
+                        {brand.title}
+                      </Text>
+                    </View>
+                    {brand.coupon_code ? (
+                      <View style={styles.brandCodePill}>
+                        <Text style={styles.brandCodeText}>{brand.coupon_code}</Text>
+                      </View>
+                    ) : null}
+                  </ScalePressable>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
+          {/* Freshly Added Deals (Vertical 2-Column Grid) */}
+          {recentDeals.length > 0 ? (
+            <View style={styles.sectionBlock}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Freshly Added</Text>
+                <TouchableOpacity onPress={() => props.navigation.navigate('ExploreTab')}>
+                  <Text style={styles.seeAll}>Browse</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.recentGrid}>
+                {recentDeals.map(item => {
+                  const discountLabel =
+                    item?.discount_type === 'percentage'
+                      ? `${item.discount_value}% OFF`
+                      : item?.discount_value
+                      ? `${formatCurrency(item.discount_value)} OFF`
+                      : 'DEAL';
+                  return (
+                    <ScalePressable
+                      key={`recent-${item.id}`}
+                      scaleTo={0.97}
+                      style={styles.recentCard}
+                      onPress={() => openOffer(item)}>
+                      <FadeImage
+                        source={{ uri: getOfferImageUri(item) }}
+                        style={styles.recentImg}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.recentBody}>
+                        <Text style={styles.recentDiscount}>{discountLabel}</Text>
+                        <Text style={styles.recentTitle} numberOfLines={2}>
+                          {item.title}
+                        </Text>
+                        <Text style={styles.recentMeta} numberOfLines={1}>
+                          {item.business_name}
+                        </Text>
+                      </View>
+                    </ScalePressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
+          {/* Bottom Explore CTA */}
+          <ScalePressable
+            haptic
+            scaleTo={0.98}
+            style={styles.exploreCtaCard}
+            onPress={() => props.navigation.navigate('ExploreTab')}>
+            <Ionicons name="compass-outline" size={22} color="#FF6200" />
+            <View style={styles.savingsTextWrap}>
+              <Text style={styles.savingsTitle}>Explore All Local Deals</Text>
+              <Text style={styles.savingsSub}>
+                Filter by category, distance, and biggest discounts
+              </Text>
+            </View>
+            <Ionicons name="arrow-forward" size={18} color="#FF6200" />
+          </ScalePressable>
           </Animated.ScrollView>
         </View>
       )}
@@ -651,7 +818,7 @@ export default HomeScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F6F8',
+    backgroundColor: '#FFFFFF',
   },
   stickyTop: {
     backgroundColor: '#FFFFFF',
@@ -711,9 +878,9 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 11,
-    backgroundColor: '#F5F6F8',
+    backgroundColor: '#FFF7F2',
     borderWidth: 1,
-    borderColor: '#EAECEF',
+    borderColor: '#FFE4D1',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -739,13 +906,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#F5F6F8',
+    backgroundColor: '#FFF9F4',
     marginHorizontal: 16,
     paddingHorizontal: 14,
     height: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#F3E5D8',
   },
   searchPlaceholder: {
     flexShrink: 1,
@@ -760,7 +927,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#EAECEF',
+    borderColor: '#F3E5D8',
   },
   categoryGrid: {
     flexDirection: 'row',
@@ -849,7 +1016,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#EAECEF',
+    borderColor: '#F3E5D8',
   },
   savingsIconBox: {
     width: 38,
@@ -897,7 +1064,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#EAECEF',
+    borderColor: '#F3E5D8',
     overflow: 'hidden',
   },
   spotlightImgWrap: {
@@ -1010,6 +1177,143 @@ const styles = StyleSheet.create({
   },
   horizontalList: {
     paddingHorizontal: 16,
+  },
+  verticalListWrap: {
+    paddingHorizontal: 16,
+    gap: 10,
+  },
+  verticalDealRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: '#F3E5D8',
+  },
+  verticalDealThumb: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: '#F3F4F6',
+  },
+  verticalDealBody: {
+    flex: 1,
+  },
+  verticalDealBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFF5EE',
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    marginBottom: 4,
+  },
+  verticalDealBadgeText: {
+    color: '#FF6200',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  verticalDealTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#14151A',
+  },
+  verticalDealMeta: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  brandRowCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#F3E5D8',
+  },
+  brandIconCircle: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: '#FFF5EE',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  brandName: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#FF6200',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  brandCodePill: {
+    backgroundColor: '#FFF5EE',
+    borderWidth: 1,
+    borderColor: '#FFE0C8',
+    borderStyle: 'dashed',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  brandCodeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#FF6200',
+  },
+  recentGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 16,
+    justifyContent: 'space-between',
+    rowGap: 12,
+  },
+  recentCard: {
+    width: '48.2%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#F3E5D8',
+    overflow: 'hidden',
+  },
+  recentImg: {
+    width: '100%',
+    height: 98,
+    backgroundColor: '#F3F4F6',
+  },
+  recentBody: {
+    padding: 10,
+  },
+  recentDiscount: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FF6200',
+    marginBottom: 3,
+  },
+  recentTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#14151A',
+    lineHeight: 17,
+  },
+  recentMeta: {
+    fontSize: 11,
+    color: '#6B7280',
+    marginTop: 4,
+  },
+  exploreCtaCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFF7F2',
+    borderWidth: 1,
+    borderColor: '#FFE0C8',
+    marginHorizontal: 16,
+    marginTop: 22,
+    padding: 14,
+    borderRadius: 14,
   },
   modalOverlay: {
     flex: 1,
