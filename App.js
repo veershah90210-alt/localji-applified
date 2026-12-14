@@ -33,9 +33,10 @@ const { width } = Dimensions.get('window');
 
 const ThemedAppShell = ({ children }) => {
   const { theme, location_status } = useBasicContext();
-  const { token } = useLoginContext();
+  const { token, user_info } = useLoginContext();
   const bg = theme?.themecolor || colors.themecolor;
-  const showLocationGate = Boolean(token) && location_status !== 'granted';
+  const isCustomer = !user_info?.role || user_info.role === 'customer';
+  const showLocationGate = Boolean(token) && isCustomer && location_status !== 'granted';
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: bg }]} edges={['top', 'bottom']}>
       {showLocationGate ? <LocationPermissionScreen /> : children}

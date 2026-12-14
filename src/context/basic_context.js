@@ -10,6 +10,7 @@ import {
   checkLocationPermission,
   requestLocationPermission,
 } from '../Utils/permissions';
+import { getCached, setCached } from '../Utils/cache';
 import { findNearestCity } from '../Utils/location';
 import { useLoginContext } from './login_context';
 import {
@@ -58,7 +59,7 @@ export const Basicprovider = ({ children }) => {
   const [gpsLoading, setGpsLoading] = useState(false);
   const [locationStatus, setLocationStatus] = useState('checking'); // 'checking' | 'granted' | 'denied' | 'gps_error'
   const locationStatusRef = useRef('checking');
-  const { token, setLogout } = useLoginContext();
+  const { token, user_info, setLogout } = useLoginContext();
 
   const updateLocationStatus = next => {
     locationStatusRef.current = next;
@@ -70,16 +71,12 @@ export const Basicprovider = ({ children }) => {
       .then(raw => {
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed?.city) {
+          if (parsed?.city && parsed?.mode === 'gps' && parsed?.latitude != null) {
             dispatch({ type: SET_SELECTED_LOCATION, payload: parsed });
-            return;
           }
         }
-        DetectAndPinpointCity(false);
       })
-      .catch(() => {
-        DetectAndPinpointCity(false);
-      });
+      .catch(() => {});
   }, []);
 
   const ToggleThemeMode = async nextMode => {
@@ -88,20 +85,29 @@ export const Basicprovider = ({ children }) => {
     await AsyncStorage.setItem('theme_mode', mode).catch(() => {});
   };
 
-  const FetchCategories = async () => {
-    dispatch({ type: GET_CATEGORIES_BEGIN });
+  const FetchCategories = async (force = false) => {
+    const cached = !force ? await getCached('categories', 5 * 60 * 1000) : null;
+    if (cached) {
+      dispatch({ type: GET_CATEGORIES_SUCCESS, payload: cached.data });
+      if (cached.isFresh) return;
+    } else {
+      dispatch({ type: GET_CATEGORIES_BEGIN });
+    }
     try {
       const res = await axios.get(get_categories_url, {
         headers: { Accept: ACCEPT_HEADER },
       });
       if (res.data?.success === 1 || res.data?.status === 'success') {
+        await setCached('categories', res.data.data);
         dispatch({ type: GET_CATEGORIES_SUCCESS, payload: res.data.data });
-      } else {
+      } else if (!cached) {
         dispatch({ type: GET_CATEGORIES_ERROR });
       }
     } catch (err) {
       console.log('get_categories error:', err);
-      dispatch({ type: GET_CATEGORIES_ERROR });
+      if (!cached) {
+        dispatch({ type: GET_CATEGORIES_ERROR });
+      }
     }
   };
 
@@ -239,20 +245,46 @@ export const Basicprovider = ({ children }) => {
       updateLocationStatus('checking');
       return;
     }
+    const role = user_info?.role || 'customer';
+    if (role === 'merchant' || role === 'admin') {
+      updateLocationStatus('granted');
+      return;
+    }
+
     let mounted = true;
     const initLocation = async () => {
       const hasPerm = await checkLocationPermission();
       if (!mounted) return;
-      if (hasPerm) {
-        await DetectAndPinpointCity(false);
-      } else {
+      if (!hasPerm) {
         updateLocationStatus('denied');
+        return;
       }
+      // If we already detected GPS location before, enter the app immediately
+      // and refresh coordinates silently in the background (1-time detecting screen).
+      try {
+        const raw = await AsyncStorage.getItem('selected_location');
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (
+          parsed?.mode === 'gps' &&
+          parsed?.latitude !== null &&
+          parsed?.latitude !== undefined &&
+          parsed?.longitude !== null &&
+          parsed?.longitude !== undefined
+        ) {
+          dispatch({ type: SET_SELECTED_LOCATION, payload: parsed });
+          updateLocationStatus('granted');
+          DetectAndPinpointCity(false);
+          return;
+        }
+      } catch (_e) {
+        // Fall through to first-time detection
+      }
+      await DetectAndPinpointCity(false);
     };
     initLocation();
 
     const sub = AppState.addEventListener('change', async nextState => {
-      if (nextState === 'active' && token) {
+      if (nextState === 'active' && token && (user_info?.role || 'customer') === 'customer') {
         const hasPerm = await checkLocationPermission();
         if (hasPerm && locationStatusRef.current !== 'granted') {
           await DetectAndPinpointCity(false);
@@ -265,7 +297,7 @@ export const Basicprovider = ({ children }) => {
       mounted = false;
       sub?.remove?.();
     };
-  }, [token]);
+  }, [token, user_info?.role]);
 
   const FetchNotifications = async props => {
     const Token = await AsyncStorage.getItem('token');

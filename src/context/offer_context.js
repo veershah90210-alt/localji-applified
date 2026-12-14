@@ -4,6 +4,7 @@ import axios from 'axios';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import offer_reducer from '../reducer/offer_reducer';
 import { triggerLightImpact } from '../Utils/haptics';
+import { getCached, setCached } from '../Utils/cache';
 import { useLoginContext } from './login_context';
 import {
   ACCEPT_HEADER,
@@ -82,49 +83,58 @@ export const Offerprovider = ({ children }) => {
     };
   };
 
-  const FetchHomeFeed = async (locationParams = {}, props) => {
-    dispatch({ type: GET_HOME_FEED_BEGIN });
+  const FetchHomeFeed = async (locationParams = {}, props, force = false) => {
+    const cacheKey = `home:${locationParams?.city || 'gps'}:${Math.round((locationParams?.lat || 0) * 100)}:${Math.round((locationParams?.lng || 0) * 100)}`;
+    const cached = !force ? await getCached(cacheKey, 90 * 1000) : null;
+    if (cached) {
+      dispatch({ type: GET_HOME_FEED_SUCCESS, payload: cached.data });
+      if (cached.isFresh) return;
+    } else if (!state.home_feed) {
+      dispatch({ type: GET_HOME_FEED_BEGIN });
+    }
     try {
       const headers = await authHeaders();
       const res = await axios.get(get_home_feed_url, {
         headers,
         params: locationParams,
       });
-      if (res.data?.status === 'Token is Expired') {
-        setLogout(props);
-        return;
-      }
       if (res.data?.success === 1 || res.data?.status === 'success') {
+        await setCached(cacheKey, res.data.data);
         dispatch({ type: GET_HOME_FEED_SUCCESS, payload: res.data.data });
-      } else {
+      } else if (!cached) {
         dispatch({ type: GET_HOME_FEED_ERROR });
       }
     } catch (err) {
       console.log('home_feed error:', err);
-      dispatch({ type: GET_HOME_FEED_ERROR });
-      if (err.response?.data?.status === 'Token is Expired') {
-        setLogout(props);
+      if (!cached) {
+        dispatch({ type: GET_HOME_FEED_ERROR });
       }
     }
   };
 
-  const SearchOffers = async (params = {}, props) => {
-    dispatch({ type: SEARCH_OFFERS_BEGIN });
+  const SearchOffers = async (params = {}, props, force = false) => {
+    const cacheKey = `search:${JSON.stringify(params)}`;
+    const cached = !force ? await getCached(cacheKey, 60 * 1000) : null;
+    if (cached) {
+      dispatch({ type: SEARCH_OFFERS_SUCCESS, payload: cached.data });
+      if (cached.isFresh) return;
+    } else {
+      dispatch({ type: SEARCH_OFFERS_BEGIN });
+    }
     try {
       const headers = await authHeaders();
       const res = await axios.get(search_offers_url, { headers, params });
-      if (res.data?.status === 'Token is Expired') {
-        setLogout(props);
-        return;
-      }
       if (res.data?.success === 1 || res.data?.status === 'success') {
+        await setCached(cacheKey, res.data.data);
         dispatch({ type: SEARCH_OFFERS_SUCCESS, payload: res.data.data });
-      } else {
+      } else if (!cached) {
         dispatch({ type: SEARCH_OFFERS_ERROR });
       }
     } catch (err) {
       console.log('search_offers error:', err);
-      dispatch({ type: SEARCH_OFFERS_ERROR });
+      if (!cached) {
+        dispatch({ type: SEARCH_OFFERS_ERROR });
+      }
     }
   };
 
@@ -331,24 +341,40 @@ export const Offerprovider = ({ children }) => {
     }
   };
 
-  const FetchBrandOffers = async () => {
-    dispatch({ type: GET_BRAND_OFFERS_BEGIN });
+  const FetchBrandOffers = async (force = false) => {
+    const cached = !force ? await getCached('brand_offers', 2 * 60 * 1000) : null;
+    if (cached) {
+      dispatch({ type: GET_BRAND_OFFERS_SUCCESS, payload: cached.data });
+      if (cached.isFresh) return;
+    } else {
+      dispatch({ type: GET_BRAND_OFFERS_BEGIN });
+    }
     try {
       const headers = await authHeaders();
       const res = await axios.get(get_brand_offers_url, { headers });
       if (res.data?.success === 1 || res.data?.status === 'success') {
+        await setCached('brand_offers', res.data.data);
         dispatch({ type: GET_BRAND_OFFERS_SUCCESS, payload: res.data.data });
-      } else {
+      } else if (!cached) {
         dispatch({ type: GET_BRAND_OFFERS_ERROR });
       }
     } catch (err) {
       console.log('brand_offers error:', err);
-      dispatch({ type: GET_BRAND_OFFERS_ERROR });
+      if (!cached) {
+        dispatch({ type: GET_BRAND_OFFERS_ERROR });
+      }
     }
   };
 
-  const FetchMerchantsList = async (params = {}) => {
-    dispatch({ type: 'GET_MERCHANTS_LIST_BEGIN' });
+  const FetchMerchantsList = async (params = {}, force = false) => {
+    const cacheKey = `merchants:${JSON.stringify(params)}`;
+    const cached = !force ? await getCached(cacheKey, 60 * 1000) : null;
+    if (cached) {
+      dispatch({ type: 'GET_MERCHANTS_LIST_SUCCESS', payload: cached.data });
+      if (cached.isFresh) return;
+    } else {
+      dispatch({ type: 'GET_MERCHANTS_LIST_BEGIN' });
+    }
     try {
       const headers = await authHeaders();
       const res = await axios.get(get_merchant_detail_url.replace(/\/$/, ''), {
@@ -356,13 +382,16 @@ export const Offerprovider = ({ children }) => {
         params,
       });
       if (res.data?.success === 1 || res.data?.status === 'success') {
+        await setCached(cacheKey, res.data.data);
         dispatch({ type: 'GET_MERCHANTS_LIST_SUCCESS', payload: res.data.data });
-      } else {
+      } else if (!cached) {
         dispatch({ type: 'GET_MERCHANTS_LIST_ERROR' });
       }
     } catch (err) {
       console.log('merchants_list error:', err);
-      dispatch({ type: 'GET_MERCHANTS_LIST_ERROR' });
+      if (!cached) {
+        dispatch({ type: 'GET_MERCHANTS_LIST_ERROR' });
+      }
     }
   };
 

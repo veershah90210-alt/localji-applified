@@ -4,6 +4,7 @@ import axios from 'axios';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import coupon_reducer from '../reducer/coupon_reducer';
 import { useLoginContext } from './login_context';
+import { getCached, invalidateCache, setCached } from '../Utils/cache';
 import {
   ACCEPT_HEADER,
   claim_coupon_url,
@@ -73,6 +74,9 @@ export const Couponprovider = ({ children }) => {
       }
       if (res.data?.success === 1 || res.data?.status === 'success') {
         dispatch({ type: CLAIM_COUPON_SUCCESS, payload: res.data.data });
+        invalidateCache('wallet:');
+        invalidateCache('home:');
+        invalidateCache('search:');
         Toast.show({
           type: ALERT_TYPE.SUCCESS,
           title: 'Coupon Claimed!',
@@ -104,9 +108,16 @@ export const Couponprovider = ({ children }) => {
     }
   };
 
-  const FetchWallet = async props => {
+  const FetchWallet = async (props, force = false) => {
+    const cacheKey = `wallet:${user_info?.id || 'anon'}`;
+    const cached = !force ? await getCached(cacheKey, 60 * 1000) : null;
+    if (cached) {
+      dispatch({ type: GET_WALLET_SUCCESS, payload: cached.data });
+      if (cached.isFresh) return;
+    } else {
+      dispatch({ type: GET_WALLET_BEGIN });
+    }
     const Token = await AsyncStorage.getItem('token');
-    dispatch({ type: GET_WALLET_BEGIN });
     try {
       const res = await axios.get(get_wallet_url, {
         headers: {
@@ -114,20 +125,16 @@ export const Couponprovider = ({ children }) => {
           Authorization: 'Bearer ' + Token,
         },
       });
-      if (res.data?.status === 'Token is Expired') {
-        setLogout(props);
-        return;
-      }
       if (res.data?.success === 1 || res.data?.status === 'success') {
+        await setCached(cacheKey, res.data.data);
         dispatch({ type: GET_WALLET_SUCCESS, payload: res.data.data });
-      } else {
+      } else if (!cached) {
         dispatch({ type: GET_WALLET_ERROR });
       }
     } catch (err) {
       console.log('fetch_wallet error:', err);
-      dispatch({ type: GET_WALLET_ERROR });
-      if (err.response?.data?.status === 'Token is Expired') {
-        setLogout(props);
+      if (!cached) {
+        dispatch({ type: GET_WALLET_ERROR });
       }
     }
   };

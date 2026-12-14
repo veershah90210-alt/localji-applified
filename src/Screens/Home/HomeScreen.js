@@ -75,32 +75,36 @@ const HomeScreen = props => {
     return () => scrollY.removeListener(id);
   }, [scrollY, compactThreshold]);
 
-  const loadData = useCallback(async () => {
-    if (!hasDetectedLocation) {
-      return;
-    }
-    await Promise.all([
-      FetchCategories(),
-      FetchHomeFeed(
-        {
-          lat: selected_location.latitude,
-          lng: selected_location.longitude,
-          city: selected_location.city,
-        },
-        props,
-      ),
-    ]);
-  }, [hasDetectedLocation, selected_location]);
+  const loadData = useCallback(
+    async (force = false) => {
+      if (!hasDetectedLocation) {
+        return;
+      }
+      await Promise.all([
+        FetchCategories(force),
+        FetchHomeFeed(
+          {
+            lat: selected_location.latitude,
+            lng: selected_location.longitude,
+            city: selected_location.city,
+          },
+          props,
+          force,
+        ),
+      ]);
+    },
+    [hasDetectedLocation, selected_location],
+  );
 
   useFocusEffect(
     useCallback(() => {
-      loadData();
+      loadData(false);
     }, [loadData]),
   );
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await loadData();
+    await loadData(true);
     setRefreshing(false);
   };
 

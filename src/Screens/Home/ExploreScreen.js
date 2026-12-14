@@ -187,39 +187,49 @@ const ExploreScreen = props => {
       ? selected_location.city
       : undefined;
 
-  const runSearch = useCallback(async () => {
-    await SearchOffers(
-      {
-        q: query.trim(),
-        category_id: selectedCategory || undefined,
-        city: activeCity,
-        sort: sortBy,
-        min_discount: minDiscount || undefined,
-        max_distance_km: selected_location?.mode === 'gps' ? 50 : undefined,
-        lat: selected_location?.latitude,
-        lng: selected_location?.longitude,
-      },
-      props,
-    );
-  }, [query, selectedCategory, activeCity, sortBy, minDiscount, selected_location]);
+  const runSearch = useCallback(
+    async (force = false) => {
+      await SearchOffers(
+        {
+          q: query.trim(),
+          category_id: selectedCategory || undefined,
+          city: activeCity,
+          sort: sortBy,
+          min_discount: minDiscount || undefined,
+          max_distance_km: selected_location?.mode === 'gps' ? 50 : undefined,
+          lat: selected_location?.latitude,
+          lng: selected_location?.longitude,
+        },
+        props,
+        force,
+      );
+    },
+    [query, selectedCategory, activeCity, sortBy, minDiscount, selected_location],
+  );
 
-  const runMerchantSearch = useCallback(async () => {
-    await FetchMerchantsList({
-      q: merchantQuery.trim(),
-      city: activeCity,
-      lat: selected_location?.latitude,
-      lng: selected_location?.longitude,
-    });
-  }, [merchantQuery, activeCity, selected_location]);
+  const runMerchantSearch = useCallback(
+    async (force = false) => {
+      await FetchMerchantsList(
+        {
+          q: merchantQuery.trim(),
+          city: activeCity,
+          lat: selected_location?.latitude,
+          lng: selected_location?.longitude,
+        },
+        force,
+      );
+    },
+    [merchantQuery, activeCity, selected_location],
+  );
 
   useFocusEffect(
     useCallback(() => {
       if (tabMode === 'local') {
-        runSearch();
+        runSearch(false);
       } else if (tabMode === 'merchants') {
-        runMerchantSearch();
+        runMerchantSearch(false);
       } else {
-        FetchBrandOffers();
+        FetchBrandOffers(false);
       }
     }, [tabMode, runSearch, runMerchantSearch]),
   );
@@ -227,11 +237,11 @@ const ExploreScreen = props => {
   const onRefresh = async () => {
     setRefreshing(true);
     if (tabMode === 'local') {
-      await runSearch();
+      await runSearch(true);
     } else if (tabMode === 'merchants') {
-      await runMerchantSearch();
+      await runMerchantSearch(true);
     } else {
-      await FetchBrandOffers();
+      await FetchBrandOffers(true);
     }
     setRefreshing(false);
   };

@@ -33,7 +33,7 @@ const WalletScreen = props => {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await FetchWallet(props);
+    await FetchWallet(props, true);
     setRefreshing(false);
   };
 
@@ -65,7 +65,7 @@ const WalletScreen = props => {
         ))}
       </View>
 
-      {wallet_loading && !refreshing ? (
+      {wallet_loading && !refreshing && currentList.length === 0 && !(wallet?.active?.length || wallet?.redeemed?.length || wallet?.expired?.length) ? (
         <Loader />
       ) : (
         <FlatList
