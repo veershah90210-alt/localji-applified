@@ -12,10 +12,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
 import ScalePressable from '../Component/ScalePressable';
+import LocaljiLogo from '../Component/LocaljiLogo';
 import { fonts } from '../Utils/typography';
 
 const LocationPermissionScreen = () => {
-  const { location_status, gps_loading, DetectAndPinpointCity } = useBasicContext();
+  const { location_status, gps_loading, DetectAndPinpointCity, theme } = useBasicContext();
+  const t = theme || require('../Utils/colors').default;
   const insets = useSafeAreaInsets();
   const isChecking = location_status === 'checking' || gps_loading;
   const isGpsError = location_status === 'gps_error';
@@ -25,30 +27,27 @@ const LocationPermissionScreen = () => {
       style={[
         styles.container,
         {
+          backgroundColor: t.background,
           paddingTop: insets.top + 14,
           paddingBottom: Math.max(insets.bottom, 16) + 8,
         },
       ]}>
-      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
 
       <View style={styles.topBrand}>
-        <Image
-          source={require('../assets/images/logo.png')}
-          style={styles.logo}
-          resizeMode="contain"
-        />
+        <LocaljiLogo size={42} showWordmark color={t.gold} />
       </View>
 
       <View style={styles.centerBlock}>
-        <View style={styles.iconCircle}>
+        <View style={[styles.iconCircle, { backgroundColor: t.goldFaint, borderColor: t.border }]}>
           <Ionicons
             name={isGpsError ? 'navigate-outline' : 'location'}
             size={36}
-            color="#FF6200"
+            color={t.gold}
           />
         </View>
 
-        <Text style={styles.title}>
+        <Text style={[styles.title, { color: t.textWhite }]}>
           {isChecking
             ? 'Locating your area...'
             : isGpsError

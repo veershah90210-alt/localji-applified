@@ -8,6 +8,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Animated,
+  ActivityIndicator,
   Modal,
   RefreshControl,
   Dimensions,
@@ -65,7 +66,7 @@ const ScalePressable = ({ children, onPress, style }) => {
   );
 };
 
-const OfferGridCard = ({ item, onPress }) => {
+const OfferGridCard = ({ item, onPress, t }) => {
   const discountLabel =
     item?.discount_type === 'percentage'
       ? `${item.discount_value}% OFF`
@@ -75,14 +76,14 @@ const OfferGridCard = ({ item, onPress }) => {
 
   return (
     <ScalePressable style={styles.gridCol} onPress={() => onPress(item)}>
-      <GlassCard style={styles.gridCard}>
-        <View style={styles.thumbWrap}>
+      <GlassCard style={[styles.gridCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+        <View style={[styles.thumbWrap, { backgroundColor: t.surfaceLight }]}>
           <Image
             source={{ uri: getOfferImageUri(item) }}
             style={styles.thumbImg}
             resizeMode="cover"
           />
-          <View style={styles.discountBadge}>
+          <View style={[styles.discountBadge, { backgroundColor: t.gold }]}>
             <Text style={styles.discountBadgeText}>{discountLabel}</Text>
           </View>
           {item?.distance_km !== null && item?.distance_km !== undefined ? (
@@ -94,14 +95,14 @@ const OfferGridCard = ({ item, onPress }) => {
         </View>
 
         <View style={styles.cardBody}>
-          <Text style={styles.cardTitle} numberOfLines={2}>
+          <Text style={[styles.cardTitle, { color: t.textWhite }]} numberOfLines={2}>
             {item?.title || 'Local Offer'}
           </Text>
-          <Text style={styles.cardSub} numberOfLines={1}>
+          <Text style={[styles.cardSub, { color: t.textMuted }]} numberOfLines={1}>
             {item?.business_name || 'Local Store'}
           </Text>
           {item?.remaining_coupons !== undefined ? (
-            <Text style={styles.cardLeft} numberOfLines={1}>
+            <Text style={[styles.cardLeft, { color: t.success }]} numberOfLines={1}>
               {item.remaining_coupons} left
             </Text>
           ) : null}
@@ -111,10 +112,10 @@ const OfferGridCard = ({ item, onPress }) => {
   );
 };
 
-const MerchantGridCard = ({ item, onPress }) => (
+const MerchantGridCard = ({ item, onPress, t }) => (
   <ScalePressable style={styles.gridCol} onPress={() => onPress(item)}>
-    <GlassCard style={styles.gridCard}>
-      <View style={styles.thumbWrap}>
+    <GlassCard style={[styles.gridCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+      <View style={[styles.thumbWrap, { backgroundColor: t.surfaceLight }]}>
         <Image
           source={{ uri: getMerchantImageUri(item) }}
           style={styles.thumbImg}
@@ -128,14 +129,14 @@ const MerchantGridCard = ({ item, onPress }) => (
       </View>
 
       <View style={styles.cardBody}>
-        <Text style={styles.cardTitle} numberOfLines={1}>
+        <Text style={[styles.cardTitle, { color: t.textWhite }]} numberOfLines={1}>
           {item?.business_name}
         </Text>
-        <Text style={styles.cardSub} numberOfLines={1}>
+        <Text style={[styles.cardSub, { color: t.textMuted }]} numberOfLines={1}>
           {item?.category_name || 'Local Store'} • {item?.city}
         </Text>
         {item?.distance_km !== null && item?.distance_km !== undefined ? (
-          <Text style={styles.cardDist} numberOfLines={1}>
+          <Text style={[styles.cardDist, { color: t.gold }]} numberOfLines={1}>
             {item.distance_km} km away
           </Text>
         ) : null}
@@ -163,7 +164,9 @@ const ExploreScreen = props => {
   } = useOfferContext();
 
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [merchantQuery, setMerchantQuery] = useState('');
+  const [debouncedMerchantQuery, setDebouncedMerchantQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [sortBy, setSortBy] = useState(initialSort);
@@ -171,6 +174,20 @@ const ExploreScreen = props => {
   const [tabMode, setTabMode] = useState('local'); // 'local' | 'merchants' | 'brands'
   const [refreshing, setRefreshing] = useState(false);
   const [sheetMode, setSheetMode] = useState(null); // 'filter' | 'sort' | null
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(query);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedMerchantQuery(merchantQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [merchantQuery]);
 
   useEffect(() => {
     if (props?.route?.params?.categoryId !== undefined) {
@@ -189,10 +206,11 @@ const ExploreScreen = props => {
       : undefined;
 
   const runSearch = useCallback(
-    async (force = false) => {
+    async (force = false, overrideQuery = null) => {
+      const q = (overrideQuery !== null ? overrideQuery : debouncedQuery).trim();
       await SearchOffers(
         {
-          q: query.trim(),
+          q,
           category_id: selectedCategory || undefined,
           city: activeCity,
           sort: sortBy,
@@ -205,14 +223,15 @@ const ExploreScreen = props => {
         force,
       );
     },
-    [query, selectedCategory, activeCity, sortBy, minDiscount, selected_location],
+    [debouncedQuery, selectedCategory, activeCity, sortBy, minDiscount, selected_location],
   );
 
   const runMerchantSearch = useCallback(
-    async (force = false) => {
+    async (force = false, overrideQuery = null) => {
+      const q = (overrideQuery !== null ? overrideQuery : debouncedMerchantQuery).trim();
       await FetchMerchantsList(
         {
-          q: merchantQuery.trim(),
+          q,
           city: activeCity,
           lat: selected_location?.latitude,
           lng: selected_location?.longitude,
@@ -220,7 +239,7 @@ const ExploreScreen = props => {
         force,
       );
     },
-    [merchantQuery, activeCity, selected_location],
+    [debouncedMerchantQuery, activeCity, selected_location],
   );
 
   useFocusEffect(
@@ -253,10 +272,10 @@ const ExploreScreen = props => {
 
   return (
     <View style={[styles.container, { backgroundColor: t.background }]}>
-      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
 
       {/* Offers vs Merchants vs Brands Switch */}
-      <View style={styles.tabRow}>
+      <View style={[styles.tabRow, { backgroundColor: t.surface, borderColor: t.border }]}>
         {[
           { key: 'local', label: 'Live Deals' },
           { key: 'merchants', label: 'Stores' },
@@ -267,9 +286,9 @@ const ExploreScreen = props => {
             <TouchableOpacity
               key={tab.key}
               activeOpacity={0.85}
-              style={[styles.tabPill, active && styles.tabPillActive]}
+              style={[styles.tabPill, active && { backgroundColor: t.gold }]}
               onPress={() => setTabMode(tab.key)}>
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>
+              <Text style={[styles.tabText, { color: t.textMuted }, active && styles.tabTextActive]}>
                 {tab.label}
               </Text>
             </TouchableOpacity>
@@ -279,51 +298,68 @@ const ExploreScreen = props => {
 
       {tabMode === 'local' ? (
         <>
-          {/* Floating Glass Search Bar */}
+          {/* Search Bar */}
           <View
             style={[
               styles.searchBox,
-              searchFocused && styles.searchBoxFocused,
+              {
+                backgroundColor: t.surface,
+                borderColor: searchFocused ? t.gold : t.border,
+              },
             ]}>
-            <Ionicons name="search" size={18} color="#FF6200" />
+            <Ionicons name="search" size={18} color={t.gold} />
             <TextInput
               value={query}
               onChangeText={setQuery}
-              onSubmitEditing={runSearch}
+              onSubmitEditing={() => {
+                setDebouncedQuery(query);
+                runSearch(true, query);
+              }}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setSearchFocused(false)}
-              placeholder="Search deals, stores..."
-              placeholderTextColor="#8C7F75"
-              style={styles.searchInput}
+              placeholder="Search deals, stores, cafes..."
+              placeholderTextColor={t.textMuted}
+              style={[styles.searchInput, { color: t.textWhite }]}
               returnKeyType="search"
+              autoCorrect={false}
             />
+            {search_loading && (search_results?.length || 0) > 0 ? (
+              <ActivityIndicator size="small" color={t.gold} />
+            ) : null}
             {query ? (
-              <TouchableOpacity onPress={() => setQuery('')}>
-                <Ionicons name="close-circle" size={18} color="#8C7F75" />
+              <TouchableOpacity
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                onPress={() => {
+                  setQuery('');
+                  setDebouncedQuery('');
+                }}>
+                <Ionicons name="close-circle" size={18} color={t.textMuted} />
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity
               style={[
                 styles.barActionBtn,
-                (selectedCategory || minDiscount) && styles.barActionActive,
+                { backgroundColor: t.surfaceLight, borderColor: t.border },
+                (selectedCategory || minDiscount) && { backgroundColor: t.goldFaint, borderColor: t.gold },
               ]}
               onPress={() => setSheetMode('filter')}>
               <Ionicons
                 name="options-outline"
                 size={16}
-                color={selectedCategory || minDiscount ? '#FF6200' : '#6E6259'}
+                color={selectedCategory || minDiscount ? t.gold : t.textMuted}
               />
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.barActionBtn,
-                sortBy !== 'recent' && styles.barActionActive,
+                { backgroundColor: t.surfaceLight, borderColor: t.border },
+                sortBy !== 'recent' && { backgroundColor: t.goldFaint, borderColor: t.gold },
               ]}
               onPress={() => setSheetMode('sort')}>
               <Ionicons
                 name="swap-vertical-outline"
                 size={16}
-                color={sortBy !== 'recent' ? '#FF6200' : '#6E6259'}
+                color={sortBy !== 'recent' ? t.gold : t.textMuted}
               />
             </TouchableOpacity>
           </View>
@@ -336,9 +372,18 @@ const ExploreScreen = props => {
               contentContainerStyle={styles.catScroll}>
               <TouchableOpacity
                 activeOpacity={0.85}
-                style={[styles.catPill, !selectedCategory && styles.catPillActive]}
+                style={[
+                  styles.catPill,
+                  { backgroundColor: t.surface, borderColor: t.border },
+                  !selectedCategory && { backgroundColor: t.gold, borderColor: t.gold },
+                ]}
                 onPress={() => setSelectedCategory(null)}>
-                <Text style={[styles.catPillText, !selectedCategory && styles.catPillTextActive]}>
+                <Text
+                  style={[
+                    styles.catPillText,
+                    { color: t.textSecondary },
+                    !selectedCategory && styles.catPillTextActive,
+                  ]}>
                   All
                 </Text>
               </TouchableOpacity>
@@ -348,14 +393,23 @@ const ExploreScreen = props => {
                   <TouchableOpacity
                     key={cat.id}
                     activeOpacity={0.85}
-                    style={[styles.catPill, active && styles.catPillActive]}
+                    style={[
+                      styles.catPill,
+                      { backgroundColor: t.surface, borderColor: t.border },
+                      active && { backgroundColor: t.gold, borderColor: t.gold },
+                    ]}
                     onPress={() => setSelectedCategory(active ? null : cat.id)}>
                     <Ionicons
                       name={cat.icon || 'pricetag-outline'}
                       size={13}
-                      color={active ? '#FFFFFF' : '#FF6200'}
+                      color={active ? '#FFFFFF' : t.gold}
                     />
-                    <Text style={[styles.catPillText, active && styles.catPillTextActive]}>
+                    <Text
+                      style={[
+                        styles.catPillText,
+                        { color: t.textSecondary },
+                        active && styles.catPillTextActive,
+                      ]}>
                       {cat.name}
                     </Text>
                   </TouchableOpacity>
@@ -364,11 +418,12 @@ const ExploreScreen = props => {
             </ScrollView>
           </View>
 
-          {search_loading && !refreshing ? (
+          {search_loading && !refreshing && (!search_results || search_results.length === 0) ? (
             <Loader />
           ) : (
             <FlatList
-          scrollEventThrottle={16}
+              keyboardShouldPersistTaps="handled"
+              scrollEventThrottle={16}
           onScroll={e => onScrollOffset(e.nativeEvent.contentOffset.y)}
           onScrollEndDrag={onScrollEnd}
           onMomentumScrollEnd={onScrollEnd}
@@ -412,10 +467,10 @@ const ExploreScreen = props => {
                           <View style={styles.spotlightBadge}>
                             <Text style={styles.spotlightBadgeText}>FEATURED</Text>
                           </View>
-                          <Text style={styles.spotlightTitle} numberOfLines={2}>
+                          <Text style={[styles.spotlightTitle, { color: t.textWhite }]} numberOfLines={2}>
                             {spotlightOffer.title}
                           </Text>
-                          <Text style={styles.spotlightSub} numberOfLines={1}>
+                          <Text style={[styles.spotlightSub, { color: t.textMuted }]} numberOfLines={1}>
                             {spotlightOffer.business_name}
                           </Text>
                         </View>
@@ -439,6 +494,7 @@ const ExploreScreen = props => {
               renderItem={({ item }) => (
                 <OfferGridCard
                   item={item}
+                  t={t}
                   onPress={offer =>
                     props.navigation.navigate('OfferDetailsScreen', {
                       offerId: offer.id,
@@ -455,31 +511,44 @@ const ExploreScreen = props => {
           <View
             style={[
               styles.searchBox,
-              searchFocused && styles.searchBoxFocused,
+              { backgroundColor: t.surface, borderColor: searchFocused ? t.gold : t.border },
             ]}>
-            <Ionicons name="search" size={18} color="#FF6200" />
+            <Ionicons name="search" size={18} color={t.gold} />
             <TextInput
               value={merchantQuery}
               onChangeText={setMerchantQuery}
-              onSubmitEditing={runMerchantSearch}
+              onSubmitEditing={() => {
+                setDebouncedMerchantQuery(merchantQuery);
+                runMerchantSearch(true, merchantQuery);
+              }}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setSearchFocused(false)}
-              placeholder="Search merchants, areas..."
-              placeholderTextColor="#8C7F75"
-              style={styles.searchInput}
+              placeholder="Search stores, areas..."
+              placeholderTextColor={t.textMuted}
+              style={[styles.searchInput, { color: t.textWhite }]}
               returnKeyType="search"
+              autoCorrect={false}
             />
+            {merchants_list_loading && (merchants_list_array?.length || 0) > 0 ? (
+              <ActivityIndicator size="small" color={t.gold} />
+            ) : null}
             {merchantQuery ? (
-              <TouchableOpacity onPress={() => setMerchantQuery('')}>
-                <Ionicons name="close-circle" size={18} color="#8C7F75" />
+              <TouchableOpacity
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                onPress={() => {
+                  setMerchantQuery('');
+                  setDebouncedMerchantQuery('');
+                }}>
+                <Ionicons name="close-circle" size={18} color={t.textMuted} />
               </TouchableOpacity>
             ) : null}
           </View>
-          {merchants_list_loading && !refreshing ? (
+          {merchants_list_loading && !refreshing && (!merchants_list_array || merchants_list_array.length === 0) ? (
             <Loader />
           ) : (
             <FlatList
-          scrollEventThrottle={16}
+              keyboardShouldPersistTaps="handled"
+              scrollEventThrottle={16}
           onScroll={e => onScrollOffset(e.nativeEvent.contentOffset.y)}
           onScrollEndDrag={onScrollEnd}
           onMomentumScrollEnd={onScrollEnd}
@@ -515,6 +584,7 @@ const ExploreScreen = props => {
               renderItem={({ item }) => (
                 <MerchantGridCard
                   item={item}
+                  t={t}
                   onPress={m =>
                     props.navigation.navigate('MerchantProfileScreen', { merchantId: m.id })
                   }

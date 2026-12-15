@@ -1,14 +1,14 @@
-import React from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, Image, TouchableOpacity, Animated, Keyboard, Platform, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createBottomTabNavigator, BottomTabBar } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Animated } from 'react-native';
 import { useLoginContext } from '../context/login_context';
 import { useBasicContext } from '../context/basic_context';
 import { TabBarProvider, useTabBarVisibility } from '../context/tab_bar_context';
 import { triggerSelectionHaptic } from '../Utils/haptics';
+import LocaljiLogo from '../Component/LocaljiLogo';
 import colors from '../Utils/colors';
 import { fonts } from '../Utils/typography';
 
@@ -37,19 +37,24 @@ const CustomerTopHeader = () => {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { user_info } = useLoginContext();
-  const { selected_location, gps_loading, DetectAndPinpointCity } = useBasicContext();
+  const { selected_location, gps_loading, DetectAndPinpointCity, theme } = useBasicContext();
+  const t = theme || colors;
   const totalSaved = Math.round(user_info?.stats?.total_saved || 0);
 
   return (
-    <View style={[tabStyles.topHeader, { paddingTop: insets.top + 8 }]}>
+    <View
+      style={[
+        tabStyles.topHeader,
+        {
+          paddingTop: insets.top + 8,
+          backgroundColor: t.surface,
+          borderBottomColor: t.border,
+        },
+      ]}>
       <View style={tabStyles.headerRow}>
-        <Image
-          source={require('../assets/images/logo.png')}
-          style={tabStyles.topLogo}
-          resizeMode="contain"
-        />
+        <LocaljiLogo size={34} showWordmark color={t.gold} />
         <View style={tabStyles.greetingWrap}>
-          <Text style={tabStyles.greeting} numberOfLines={1} ellipsizeMode="tail">
+          <Text style={[tabStyles.greeting, { color: t.textWhite }]} numberOfLines={1} ellipsizeMode="tail">
             {user_info?.name?.split(' ')[0] ? `Hi, ${user_info.name.split(' ')[0]}` : 'Localji'}
           </Text>
           <TouchableOpacity
@@ -57,29 +62,35 @@ const CustomerTopHeader = () => {
             style={tabStyles.locationPill}
             disabled={gps_loading}
             onPress={() => DetectAndPinpointCity(true)}>
-            <Ionicons name="location" size={13} color="#FC8019" />
-            <Text style={tabStyles.locationText} numberOfLines={1} ellipsizeMode="tail">
+            <Ionicons name="location" size={13} color={t.gold} />
+            <Text style={[tabStyles.locationText, { color: t.textSecondary }]} numberOfLines={1} ellipsizeMode="tail">
               {gps_loading ? 'Locating...' : selected_location?.city || 'Locating...'}
             </Text>
-            <Ionicons name="chevron-down" size={12} color="#686B78" />
+            <Ionicons name="chevron-down" size={12} color={t.textMuted} />
           </TouchableOpacity>
         </View>
 
         <TouchableOpacity
           activeOpacity={0.8}
-          style={tabStyles.savedPill}
+          style={[
+            tabStyles.savedPill,
+            {
+              backgroundColor: t.surfaceMint,
+              borderColor: t.mode === 'dark' ? '#1E3A2F' : '#C6F0D8',
+            },
+          ]}
           onPress={() => navigation.navigate('SavingsScreen')}>
-          <Ionicons name="wallet-outline" size={13} color="#1BA672" />
-          <Text style={tabStyles.savedPillText} numberOfLines={1}>
+          <Ionicons name="wallet-outline" size={13} color={t.success} />
+          <Text style={[tabStyles.savedPillText, { color: t.success }]} numberOfLines={1}>
             ₹{totalSaved}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           activeOpacity={0.8}
-          style={tabStyles.notifBtn}
+          style={[tabStyles.notifBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
           onPress={() => navigation.navigate('NotificationsScreen')}>
-          <Ionicons name="notifications-outline" size={19} color="#1C1C1C" />
+          <Ionicons name="notifications-outline" size={19} color={t.textWhite} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -101,6 +112,36 @@ const CustomerTopHeader = () => {
 
 const AnimatedTabBar = props => {
   const { tabBarTranslateY } = useTabBarVisibility();
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    let hideTimer = null;
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => {
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+      setKeyboardVisible(true);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      if (hideTimer) clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        setKeyboardVisible(false);
+      }, Platform.OS === 'android' ? 220 : 0);
+    });
+    return () => {
+      if (hideTimer) clearTimeout(hideTimer);
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  if (keyboardVisible) {
+    return null;
+  }
+
   return (
     <Animated.View
       style={[
@@ -121,7 +162,7 @@ const MainTab = () => {
 
   return (
     <TabBarProvider>
-      <View style={tabStyles.root}>
+      <View style={[tabStyles.root, { backgroundColor: t.background }]}>
         {role === 'customer' ? <CustomerTopHeader /> : null}
         <Tab.Navigator
           tabBar={props => <AnimatedTabBar {...props} />}
@@ -131,17 +172,15 @@ const MainTab = () => {
         screenOptions={({ route }) => ({
           headerShown: false,
           tabBarStyle: {
-            backgroundColor: '#FFFFFF',
-            borderTopColor: '#E2E4E8',
+            backgroundColor: t.surface,
+            borderTopColor: t.border,
             borderTopWidth: 1,
             height: 62 + Math.max(insets.bottom, 8),
             paddingBottom: Math.max(insets.bottom, 8),
             paddingTop: 6,
-            elevation: 12,
-            shadowColor: '#02060C',
-            shadowOffset: { width: 0, height: -2 },
-            shadowOpacity: 0.08,
-            shadowRadius: 8,
+            elevation: 0,
+            shadowOpacity: 0,
+            shadowRadius: 0,
           },
         tabBarItemStyle: {
           justifyContent: 'center',

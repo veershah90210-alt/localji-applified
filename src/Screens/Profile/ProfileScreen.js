@@ -9,6 +9,7 @@ import {
   Modal,
   Dimensions,
   StatusBar,
+  Switch,
   StyleSheet,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +22,7 @@ import { useBasicContext } from '../../context/basic_context';
 import { useMerchantContext } from '../../context/merchant_context';
 import GlassCard from '../../Component/GlassCard';
 import CustomButton from '../../Component/CustomButton';
+import LocaljiLogo from '../../Component/LocaljiLogo';
 import colors from '../../Utils/colors';
 import { fonts } from '../../Utils/typography';
 
@@ -67,7 +69,7 @@ const ScaleRow = ({ children, onPress, style, disabled = false }) => {
 const ProfileScreen = props => {
   const { user_info, setLogout, DeleteAccount, RefreshProfile } = useLoginContext();
   const insets = useSafeAreaInsets();
-  const { theme } = useBasicContext();
+  const { theme, theme_mode, ToggleThemeMode } = useBasicContext();
   const {
     staff_invitations,
     dashboard,
@@ -125,27 +127,27 @@ const ProfileScreen = props => {
       onPress={onPress}
       style={[
         styles.settingRow,
-        !isLast && styles.settingDivider,
+        !isLast && [styles.settingDivider, { borderBottomColor: t.border }],
       ]}>
       <View
         style={[
           styles.settingIconWrap,
-          { backgroundColor: danger ? 'rgba(220, 38, 38, 0.10)' : '#FFF1E6' },
+          { backgroundColor: danger ? 'rgba(220, 38, 38, 0.14)' : t.goldFaint },
         ]}>
         <Ionicons
           name={icon}
           size={18}
-          color={danger ? '#DC2626' : '#FF6200'}
+          color={danger ? t.danger : t.gold}
         />
       </View>
       <View style={styles.settingTextWrap}>
         <Text
-          style={[styles.settingLabel, danger && { color: '#DC2626' }]}
+          style={[styles.settingLabel, { color: t.textWhite }, danger && { color: t.danger }]}
           numberOfLines={1}>
           {label}
         </Text>
         {subtitle ? (
-          <Text style={styles.settingSub} numberOfLines={1}>
+          <Text style={[styles.settingSub, { color: t.textMuted }]} numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
@@ -154,38 +156,42 @@ const ProfileScreen = props => {
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: '#F4F5F7' }]}>
-      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
+    <View style={[styles.container, { backgroundColor: t.background }]}>
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
 
       {/* Sticky Top Navigation Bar */}
-      <View style={[styles.stickyNav, { paddingTop: insets.top + 10 }]}>
+      <View
+        style={[
+          styles.stickyNav,
+          {
+            paddingTop: insets.top + 10,
+            backgroundColor: t.surface,
+            borderBottomColor: t.border,
+          },
+        ]}>
         <View style={styles.navLeftRow}>
           {canGoBack ? (
             <TouchableOpacity
               activeOpacity={0.8}
-              style={styles.navIconBtn}
+              style={[styles.navIconBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
               onPress={() => props.navigation.goBack()}>
-              <Ionicons name="arrow-back" size={20} color="#FF6200" />
+              <Ionicons name="arrow-back" size={20} color={t.gold} />
             </TouchableOpacity>
           ) : (
-            <Image
-              source={require('../../assets/images/logo.png')}
-              style={styles.navLogo}
-              resizeMode="contain"
-            />
+            <LocaljiLogo size={34} showWordmark color={t.gold} />
           )}
           <View style={styles.navLeft}>
-            <Text style={[styles.navEyebrow, { fontFamily: fonts.heading }]}>YOUR ACCOUNT</Text>
-            <Text style={[styles.navTitle, { fontFamily: fonts.display }]} numberOfLines={1}>
+            <Text style={[styles.navEyebrow, { fontFamily: fonts.heading, color: t.gold }]}>YOUR ACCOUNT</Text>
+            <Text style={[styles.navTitle, { fontFamily: fonts.display, color: t.textWhite }]} numberOfLines={1}>
               My Profile
             </Text>
           </View>
         </View>
         <TouchableOpacity
           activeOpacity={0.75}
-          style={styles.navIconBtn}
+          style={[styles.navIconBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
           onPress={() => props.navigation.navigate('NotificationsScreen')}>
-          <Ionicons name="notifications-outline" size={20} color="#FF6200" />
+          <Ionicons name="notifications-outline" size={20} color={t.gold} />
         </TouchableOpacity>
       </View>
 
@@ -196,37 +202,23 @@ const ProfileScreen = props => {
         decelerationRate="normal"
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}>
-        {/* Signature Liquid-Glass Profile Header */}
+        {/* Profile Header */}
         <View style={styles.heroHeaderWrap}>
-          {/* Centered Radial Tangerine Glow behind Avatar */}
-          <View pointerEvents="none" style={styles.avatarGlowWrap}>
-            <Svg width={220} height={220}>
-              <Defs>
-                <RadialGradient id="avatarGlow" cx="50%" cy="50%" rx="50%" ry="50%">
-                  <Stop offset="0%" stopColor="#FF6B00" stopOpacity="0.22" />
-                  <Stop offset="55%" stopColor="#FF9E44" stopOpacity="0.10" />
-                  <Stop offset="100%" stopColor="#FFF5EB" stopOpacity="0" />
-                </RadialGradient>
-              </Defs>
-              <Circle cx={110} cy={110} r={100} fill="url(#avatarGlow)" />
-            </Svg>
-          </View>
-
-          {/* Sculpted Glass Avatar Ring */}
+          {/* Sculpted Avatar Ring */}
           <View style={styles.avatarHaloOuter}>
             <LinearGradient
-              colors={['#FF6200', '#FF9E44', '#FFE4C4']}
+              colors={['#FC8019', '#FF9E44', '#FFD2A6']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.avatarRing}>
-              <View style={styles.avatarInner}>
+              <View style={[styles.avatarInner, { backgroundColor: t.surface }]}>
                 {user_info?.avatar_url ? (
                   <Image
                     source={{ uri: user_info.avatar_url }}
                     style={styles.avatarImg}
                   />
                 ) : (
-                  <Text style={styles.avatarText}>
+                  <Text style={[styles.avatarText, { color: t.gold }]}>
                     {displayName.charAt(0).toUpperCase()}
                   </Text>
                 )}
@@ -234,42 +226,42 @@ const ProfileScreen = props => {
             </LinearGradient>
             <TouchableOpacity
               activeOpacity={0.85}
-              style={styles.editBadgeBtn}
+              style={[styles.editBadgeBtn, { borderColor: t.background }]}
               onPress={() => props.navigation.navigate('EditProfileScreen')}>
               <Ionicons name="camera-outline" size={14} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.name} numberOfLines={1}>
+          <Text style={[styles.name, { color: t.textWhite }]} numberOfLines={1}>
             {displayName}
           </Text>
-          <Text style={styles.email} numberOfLines={1}>
+          <Text style={[styles.email, { color: t.textMuted }]} numberOfLines={1}>
             {displayEmail}
           </Text>
           {user_info?.bio ? (
-            <Text style={styles.bioText} numberOfLines={2}>
+            <Text style={[styles.bioText, { color: t.textSecondary }]} numberOfLines={2}>
               {user_info.bio}
             </Text>
           ) : null}
 
           <View style={styles.identityPills}>
-            <View style={styles.cityPill}>
-              <Ionicons name="location-outline" size={13} color="#FF6200" />
-              <Text style={styles.cityPillText} numberOfLines={1}>
+            <View style={[styles.cityPill, { backgroundColor: t.surface, borderColor: t.border }]}>
+              <Ionicons name="location-outline" size={13} color={t.gold} />
+              <Text style={[styles.cityPillText, { color: t.textWhite }]} numberOfLines={1}>
                 {displayCity}
               </Text>
             </View>
             {user_info?.role !== 'customer' ? (
-              <View style={styles.rolePill}>
-                <Text style={styles.rolePillText} numberOfLines={1}>
+              <View style={[styles.rolePill, { backgroundColor: t.goldFaint, borderColor: t.border }]}>
+                <Text style={[styles.rolePillText, { color: t.gold }]} numberOfLines={1}>
                   {roleLabel}
                 </Text>
               </View>
             ) : null}
             {isMerchant && (merchant_profile?.business_name || user_info?.merchant?.business_name) ? (
-              <View style={styles.cityPill}>
-                <Ionicons name="storefront-outline" size={13} color="#FF6200" />
-                <Text style={styles.cityPillText} numberOfLines={1}>
+              <View style={[styles.cityPill, { backgroundColor: t.surface, borderColor: t.border }]}>
+                <Ionicons name="storefront-outline" size={13} color={t.gold} />
+                <Text style={[styles.cityPillText, { color: t.textWhite }]} numberOfLines={1}>
                   {merchant_profile?.business_name || user_info?.merchant?.business_name}
                 </Text>
               </View>
@@ -277,17 +269,17 @@ const ProfileScreen = props => {
           </View>
         </View>
 
-        {/* Frosted Stats Row */}
+        {/* Stats Row */}
         {isMerchant ? (
           <View style={styles.statsRow}>
             <ScaleRow
               style={styles.statCol}
               onPress={() => props.navigation.navigate('CampaignsTab')}>
               <GlassCard style={styles.statCard}>
-                <Text style={[styles.statValue, { color: '#FF6200' }]}>
+                <Text style={[styles.statValue, { color: t.gold }]}>
                   {dashboard?.active_campaigns ?? 0}
                 </Text>
-                <Text style={styles.statLabel} numberOfLines={1}>
+                <Text style={[styles.statLabel, { color: t.textMuted }]} numberOfLines={1}>
                   Active Deals
                 </Text>
               </GlassCard>
@@ -296,10 +288,10 @@ const ProfileScreen = props => {
               style={styles.statCol}
               onPress={() => props.navigation.navigate('MerchantDashTab')}>
               <GlassCard style={styles.statCard}>
-                <Text style={styles.statValue}>
+                <Text style={[styles.statValue, { color: t.textWhite }]}>
                   {dashboard?.total_redeemed ?? 0}
                 </Text>
-                <Text style={styles.statLabel} numberOfLines={1}>
+                <Text style={[styles.statLabel, { color: t.textMuted }]} numberOfLines={1}>
                   Redeemed
                 </Text>
               </GlassCard>
@@ -308,10 +300,10 @@ const ProfileScreen = props => {
               style={styles.statCol}
               onPress={() => props.navigation.navigate('MerchantDashTab')}>
               <GlassCard style={styles.statCard}>
-                <Text style={styles.statValue}>
+                <Text style={[styles.statValue, { color: t.textWhite }]}>
                   {dashboard?.total_views ?? 0}
                 </Text>
-                <Text style={styles.statLabel} numberOfLines={1}>
+                <Text style={[styles.statLabel, { color: t.textMuted }]} numberOfLines={1}>
                   Store Views
                 </Text>
               </GlassCard>
@@ -323,10 +315,10 @@ const ProfileScreen = props => {
               style={styles.statCol}
               onPress={() => props.navigation.navigate('SavingsScreen')}>
               <GlassCard style={styles.statCard}>
-                <Text style={[styles.statValue, { color: '#FF6200' }]}>
+                <Text style={[styles.statValue, { color: t.gold }]}>
                   ₹{totalSaved}
                 </Text>
-                <Text style={styles.statLabel} numberOfLines={1}>
+                <Text style={[styles.statLabel, { color: t.textMuted }]} numberOfLines={1}>
                   Total Saved
                 </Text>
               </GlassCard>
@@ -335,8 +327,8 @@ const ProfileScreen = props => {
               style={styles.statCol}
               onPress={() => props.navigation.navigate('WalletTab')}>
               <GlassCard style={styles.statCard}>
-                <Text style={styles.statValue}>{couponsClaimed}</Text>
-                <Text style={styles.statLabel} numberOfLines={1}>
+                <Text style={[styles.statValue, { color: t.textWhite }]}>{couponsClaimed}</Text>
+                <Text style={[styles.statLabel, { color: t.textMuted }]} numberOfLines={1}>
                   Vouchers
                 </Text>
               </GlassCard>
@@ -345,8 +337,8 @@ const ProfileScreen = props => {
               style={styles.statCol}
               onPress={() => props.navigation.navigate('FollowingMerchantsScreen')}>
               <GlassCard style={styles.statCard}>
-                <Text style={styles.statValue}>{followedMerchants}</Text>
-                <Text style={styles.statLabel} numberOfLines={1}>
+                <Text style={[styles.statValue, { color: t.textWhite }]}>{followedMerchants}</Text>
+                <Text style={[styles.statLabel, { color: t.textMuted }]} numberOfLines={1}>
                   Following
                 </Text>
               </GlassCard>
@@ -425,12 +417,39 @@ const ProfileScreen = props => {
             : null}
         </GlassCard>
 
-        {/* Grouped Settings: Preferences (Customer only) */}
-        {user_info?.role === 'customer' ? (
-          <>
-            <Text style={styles.sectionTitle}>PREFERENCES</Text>
-            <GlassCard style={styles.groupCard}>
-              {renderSettingRow({
+        {/* Grouped Settings: Preferences */}
+        <Text style={[styles.sectionTitle, { color: t.textMuted }]}>PREFERENCES</Text>
+        <GlassCard style={[styles.groupCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+          <View
+            style={[
+              styles.settingRow,
+              user_info?.role === 'customer' && styles.settingDivider,
+              { borderBottomColor: t.border },
+            ]}>
+            <View style={[styles.settingIconWrap, { backgroundColor: t.goldFaint }]}>
+              <Ionicons
+                name={theme_mode === 'dark' ? 'moon' : 'sunny-outline'}
+                size={18}
+                color={t.gold}
+              />
+            </View>
+            <View style={styles.settingTextWrap}>
+              <Text style={[styles.settingLabel, { color: t.textWhite }]} numberOfLines={1}>
+                Dark Mode
+              </Text>
+              <Text style={[styles.settingSub, { color: t.textMuted }]} numberOfLines={1}>
+                {theme_mode === 'dark' ? 'Sleek dark theme enabled' : 'Switch to dark theme'}
+              </Text>
+            </View>
+            <Switch
+              value={theme_mode === 'dark'}
+              onValueChange={val => ToggleThemeMode(val ? 'dark' : 'light')}
+              trackColor={{ false: '#D1D5DB', true: 'rgba(252, 128, 25, 0.45)' }}
+              thumbColor={theme_mode === 'dark' ? t.gold : '#FFFFFF'}
+            />
+          </View>
+          {user_info?.role === 'customer'
+            ? renderSettingRow({
                 icon: 'heart-outline',
                 label: 'Deal Interests & Categories',
                 subtitle:
@@ -440,10 +459,9 @@ const ProfileScreen = props => {
                 onPress: () =>
                   props.navigation.navigate('OnboardingInterests', { fromProfile: true }),
                 isLast: true,
-              })}
-            </GlassCard>
-          </>
-        ) : null}
+              })
+            : null}
+        </GlassCard>
 
         {/* Grouped Settings: Support */}
         <Text style={styles.sectionTitle}>SUPPORT</Text>
@@ -719,11 +737,10 @@ const styles = StyleSheet.create({
   scaleRowTouchable: { width: '100%' },
   statCard: {
     width: '100%',
-    borderRadius: 20,
+    borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 8,
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
   },
   statValue: {
     fontSize: 18,
@@ -745,10 +762,9 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   groupCard: {
-    borderRadius: 24,
+    borderRadius: 16,
     padding: 0,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     marginBottom: 18,
   },
   settingRow: {

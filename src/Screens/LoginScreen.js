@@ -11,9 +11,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useLoginContext } from '../context/login_context';
+import { useBasicContext } from '../context/basic_context';
 import CustomInput from '../Component/CustomInput';
 import CustomButton from '../Component/CustomButton';
 import KeyboardAwareContainer from '../Component/KeyboardAwareContainer';
+import LocaljiLogo from '../Component/LocaljiLogo';
+import colors from '../Utils/colors';
 import { isValidEmail, isNonEmpty } from '../Utils/validation';
 import { fonts } from '../Utils/typography';
 
@@ -21,6 +24,8 @@ const LoginScreen = props => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { LoginUser, login_loading } = useLoginContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const insets = useSafeAreaInsets();
 
   const handleLogin = () => {
@@ -44,25 +49,21 @@ const LoginScreen = props => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
+    <View style={[styles.container, { backgroundColor: t.background, paddingTop: insets.top }]}>
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
 
       <KeyboardAwareContainer
         contentContainerStyle={[styles.scroll, { paddingBottom: Math.max(insets.bottom, 24) + 16 }]}>
         <View style={styles.header}>
-          <Image
-            source={require('../assets/images/logo.png')}
-            style={styles.logoImg}
-            resizeMode="contain"
-          />
-          <Text style={styles.subtitle}>
+          <LocaljiLogo size={76} showWordmark color={t.gold} />
+          <Text style={[styles.subtitle, { color: t.textMuted, marginTop: 8 }]}>
             Local deals &amp; in-store coupons
           </Text>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Sign in to Localji</Text>
-          <Text style={styles.cardSubtitle}>
+        <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
+          <Text style={[styles.cardTitle, { color: t.textWhite }]}>Sign in to Localji</Text>
+          <Text style={[styles.cardSubtitle, { color: t.textMuted }]}>
             Access nearby offers, saved QR passes, and your savings log.
           </Text>
 
@@ -97,11 +98,11 @@ const LoginScreen = props => {
 
         <TouchableOpacity
           activeOpacity={0.8}
-          style={styles.secondaryPill}
+          style={[styles.secondaryPill, { backgroundColor: t.surface, borderColor: t.border }]}
           onPress={() => props.navigation.navigate('RegisterScreen')}>
-          <Ionicons name="person-add-outline" size={16} color="#FC8019" />
-          <Text style={styles.secondaryPillText}>
-            New to Localji? <Text style={styles.secondaryBold}>Create an account</Text>
+          <Ionicons name="person-add-outline" size={16} color={t.gold} />
+          <Text style={[styles.secondaryPillText, { color: t.textMuted }]}>
+            New to Localji? <Text style={[styles.secondaryBold, { color: t.gold }]}>Create an account</Text>
           </Text>
         </TouchableOpacity>
       </KeyboardAwareContainer>

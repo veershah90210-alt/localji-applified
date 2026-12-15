@@ -36,11 +36,12 @@ const ThemedAppShell = ({ children }) => {
   const { theme, location_status } = useBasicContext();
   const { token, user_info } = useLoginContext();
   const bg = theme?.themecolor || colors.themecolor;
+  const barStyle = theme?.statusBar || 'dark-content';
   const isCustomer = !user_info?.role || user_info.role === 'customer';
   const showLocationGate = Boolean(token) && isCustomer && location_status !== 'granted';
   return (
     <View style={[styles.container, { backgroundColor: bg }]}>
-      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
+      <StatusBar translucent backgroundColor="transparent" barStyle={barStyle} />
       {showLocationGate ? <LocationPermissionScreen /> : children}
     </View>
   );

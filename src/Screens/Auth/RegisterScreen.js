@@ -14,6 +14,7 @@ import CustomHeader from '../../Component/CustomHeader';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
+import LocaljiLogo from '../../Component/LocaljiLogo';
 import { isValidEmail, isValidMobile, isNonEmpty } from '../../Utils/validation';
 import { fonts } from '../../Utils/typography';
 
@@ -85,11 +86,7 @@ const RegisterScreen = props => {
         contentContainerStyle={styles.scroll}
         keyboardVerticalOffset={72}>
         <View style={styles.heroRow}>
-          <Image
-            source={require('../../assets/images/logo.png')}
-            style={styles.logo}
-            resizeMode="contain"
-          />
+          <LocaljiLogo size={42} showWordmark color="#FC8019" />
           <View style={styles.heroTextWrap}>
             <Text style={styles.heroTitle}>Save at neighborhood stores</Text>
             <Text style={styles.heroSub}>

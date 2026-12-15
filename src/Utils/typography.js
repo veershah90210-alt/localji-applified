@@ -2,17 +2,17 @@ import { Platform } from 'react-native';
 
 export const fonts = {
   display: Platform.select({
-    ios: 'AvenirNext-Heavy',
-    android: 'sans-serif-black',
-    default: 'sans-serif',
+    ios: 'Arial Rounded MT Bold',
+    android: 'sans-serif-medium',
+    default: 'sans-serif-medium',
   }),
   heading: Platform.select({
-    ios: 'AvenirNext-Bold',
-    android: 'sans-serif-condensed',
+    ios: 'Arial Rounded MT Bold',
+    android: 'sans-serif-medium',
     default: 'sans-serif-medium',
   }),
   medium: Platform.select({
-    ios: 'AvenirNext-DemiBold',
+    ios: 'Avenir Next',
     android: 'sans-serif-medium',
     default: 'sans-serif-medium',
   }),

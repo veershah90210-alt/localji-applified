@@ -6,11 +6,13 @@ import {
   ScrollView,
   TouchableOpacity,
   Modal,
+  Linking,
   StatusBar,
   StyleSheet,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useOfferContext } from '../../context/offer_context';
 import { useCouponContext } from '../../context/coupon_context';
 import { useBasicContext } from '../../context/basic_context';
@@ -52,6 +54,27 @@ const OfferDetailsScreen = props => {
   }, [offerId]);
 
   const offer = selected_offer;
+
+  const handleCallStore = async phone => {
+    const cleaned = String(phone || '').replace(/[^\d+]/g, '');
+    if (!cleaned) {
+      Toast.show({
+        type: ALERT_TYPE.WARNING,
+        title: 'Unavailable',
+        textBody: 'Store phone number is not available.',
+      });
+      return;
+    }
+    try {
+      await Linking.openURL(`tel:${cleaned}`);
+    } catch (_err) {
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Cannot Place Call',
+        textBody: 'Unable to open the phone dialer on this device.',
+      });
+    }
+  };
 
   const handleGetCoupon = async () => {
     if (!offer?.campaign_id) return;
@@ -182,10 +205,21 @@ const OfferDetailsScreen = props => {
                 {offer.distance_km !== null ? ` (${offer.distance_km} km away)` : ''}
               </Text>
             </View>
-            <View style={styles.locRow}>
-              <Ionicons name="call-outline" size={18} color={t.gold} />
-              <Text style={[styles.locText, { color: t.textSecondary }]}>{offer.contact_number}</Text>
-            </View>
+            {offer.contact_number ? (
+              <TouchableOpacity
+                activeOpacity={0.75}
+                style={styles.locRow}
+                onPress={() => handleCallStore(offer.contact_number)}>
+                <Ionicons name="call-outline" size={18} color={t.gold} />
+                <Text style={[styles.locText, { color: t.textSecondary, flex: 1 }]}>
+                  {offer.contact_number}
+                </Text>
+                <View style={[styles.callPill, { backgroundColor: t.goldFaint, borderColor: t.gold }]}>
+                  <Ionicons name="call" size={12} color={t.gold} />
+                  <Text style={[styles.callPillText, { color: t.gold }]}>Call Store</Text>
+                </View>
+              </TouchableOpacity>
+            ) : null}
           </View>
 
           {offer.terms ? (
@@ -430,5 +464,18 @@ const styles = StyleSheet.create({
   },
   modalBtn: {
     flex: 1,
+  },
+  callPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  callPillText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

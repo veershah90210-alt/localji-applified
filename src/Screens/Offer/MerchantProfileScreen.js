@@ -292,12 +292,39 @@ const MerchantProfileScreen = props => {
                 ) : null}
               </View>
             </TouchableOpacity>
-            <View style={styles.detailItem}>
-              <View style={[styles.detailIconCircle, { backgroundColor: t.goldFaint }]}>
-                <Ionicons name="call-outline" size={16} color={t.gold} />
-              </View>
-              <Text style={[styles.infoText, { color: t.textSecondary }]}>{merchant.contact_number}</Text>
-            </View>
+            {merchant.contact_number ? (
+              <TouchableOpacity
+                activeOpacity={0.75}
+                style={styles.detailItem}
+                onPress={async () => {
+                  const cleaned = String(merchant.contact_number || '').replace(/[^\d+]/g, '');
+                  if (!cleaned) return;
+                  try {
+                    await Linking.openURL(`tel:${cleaned}`);
+                  } catch (_err) {
+                    Toast.show({
+                      type: ALERT_TYPE.DANGER,
+                      title: 'Cannot Place Call',
+                      textBody: 'Unable to open the phone dialer on this device.',
+                    });
+                  }
+                }}>
+                <View style={[styles.detailIconCircle, { backgroundColor: t.goldFaint }]}>
+                  <Ionicons name="call-outline" size={16} color={t.gold} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.infoText, { color: t.textSecondary }]}>
+                    {merchant.contact_number}
+                  </Text>
+                  <View style={styles.mapsLinkRow}>
+                    <Ionicons name="call" size={12} color={t.gold} />
+                    <Text style={[styles.mapsLinkText, { color: t.gold }]}>
+                      Call Store
+                    </Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            ) : null}
             {merchant.opening_hours ? (
               <View style={styles.detailItem}>
                 <View style={[styles.detailIconCircle, { backgroundColor: t.goldFaint }]}>

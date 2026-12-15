@@ -3,6 +3,7 @@ import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
+import LocaljiLogo from './LocaljiLogo';
 import colors from '../Utils/colors';
 import { fonts } from '../Utils/typography';
 
@@ -26,14 +27,10 @@ const CustomHeader = ({
             activeOpacity={0.75}
             style={[styles.iconBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
             onPress={onBack}>
-            <Ionicons name="arrow-back" size={20} color="#1C1C1C" />
+            <Ionicons name="arrow-back" size={20} color={t.textWhite} />
           </TouchableOpacity>
         ) : (
-          <Image
-            source={require('../assets/images/logo.png')}
-            style={styles.headerLogo}
-            resizeMode="contain"
-          />
+          <LocaljiLogo size={34} showWordmark color={t.gold} />
         )}
 
         <View style={styles.titleBlock}>
@@ -52,7 +49,7 @@ const CustomHeader = ({
             activeOpacity={0.75}
             style={[styles.iconBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
             onPress={onRightPress}>
-            <Ionicons name={rightIcon} size={20} color="#1C1C1C" />
+            <Ionicons name={rightIcon} size={20} color={t.textWhite} />
             {rightBadgeCount > 0 ? (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>

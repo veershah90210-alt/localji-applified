@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, Image, Animated, Easing, StatusBar, StyleSheet } from 'react-native';
 import { useLoginContext } from '../context/login_context';
 import { useBasicContext } from '../context/basic_context';
+import LocaljiLogo from '../Component/LocaljiLogo';
 import colors from '../Utils/colors';
 import { typography, spacing, fonts } from '../Utils/typography';
 
@@ -50,18 +51,14 @@ const SplashScreen = props => {
   }, []);
 
   return (
-    <View style={[styles.container, { backgroundColor: '#FFFFFF' }]}>
-      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
+    <View style={[styles.container, { backgroundColor: t.surface }]}>
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <Animated.View
         style={[
           styles.logoWrap,
           { opacity: fadeAnim, transform: [{ translateY }] },
         ]}>
-        <Image
-          source={require('../assets/images/logo.png')}
-          style={styles.logoImg}
-          resizeMode="contain"
-        />
+        <LocaljiLogo size={110} showWordmark color={t.gold} style={styles.logoWrap} />
         <Text style={styles.tagline}>
           LOCAL DEALS • IN-STORE SAVINGS
         </Text>

@@ -51,7 +51,7 @@ const initialState = {
   },
   notifications_array: [],
   notifications_loading: false,
-  theme_mode: 'dark',
+  theme_mode: 'light',
 };
 
 export const Basicprovider = ({ children }) => {
@@ -67,6 +67,13 @@ export const Basicprovider = ({ children }) => {
   };
 
   useEffect(() => {
+    AsyncStorage.getItem('theme_mode')
+      .then(savedMode => {
+        if (savedMode === 'dark' || savedMode === 'light') {
+          dispatch({ type: SET_THEME_MODE, payload: savedMode });
+        }
+      })
+      .catch(() => {});
     AsyncStorage.getItem('selected_location')
       .then(raw => {
         if (raw) {
