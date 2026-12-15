@@ -9,11 +9,12 @@ import {
   Platform,
   Linking,
   TouchableOpacity,
+  StatusBar,
 } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { Provider as PaperProvider } from 'react-native-paper';
 import { AlertNotificationRoot } from '@sokunsamnang/react-native-alert-notification';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import DeviceInfo from 'react-native-device-info';
 import axios from 'axios';
 import Navigation from './src/Navigation';
@@ -38,9 +39,10 @@ const ThemedAppShell = ({ children }) => {
   const isCustomer = !user_info?.role || user_info.role === 'customer';
   const showLocationGate = Boolean(token) && isCustomer && location_status !== 'granted';
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: bg }]} edges={['top', 'bottom']}>
+    <View style={[styles.container, { backgroundColor: bg }]}>
+      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
       {showLocationGate ? <LocationPermissionScreen /> : children}
-    </SafeAreaView>
+    </View>
   );
 };
 

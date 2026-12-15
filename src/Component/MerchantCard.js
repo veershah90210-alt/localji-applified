@@ -5,6 +5,7 @@ import ScalePressable from './ScalePressable';
 import FadeImage from './FadeImage';
 import colors from '../Utils/colors';
 import { getMerchantImageUri } from '../Utils/media';
+import { fonts } from '../Utils/typography';
 
 const MerchantCard = ({ item, onPress, compact = false }) => {
   const { theme } = useBasicContext();
@@ -27,19 +28,19 @@ const MerchantCard = ({ item, onPress, compact = false }) => {
         <View
           style={[
             styles.dealsBadge,
-            { backgroundColor: 'rgba(16, 17, 20, 0.82)', borderColor: t.gold },
+            { backgroundColor: 'rgba(2, 6, 12, 0.78)' },
           ]}>
-          <Text style={[styles.dealsText, { color: t.gold }]}>
-            {item?.active_campaigns_count || 0} deals
+          <Text style={[styles.dealsText, { color: '#FFFFFF' }]}>
+            {item?.active_campaigns_count || 0} OFFERS
           </Text>
         </View>
       </View>
       <View style={styles.info}>
-        <Text style={[styles.name, { color: t.textWhite }]} numberOfLines={1}>
+        <Text style={[styles.name, { color: t.textWhite }]} numberOfLines={1} ellipsizeMode="tail">
           {item?.business_name}
         </Text>
-        <Text style={[styles.category, { color: t.textMuted }]} numberOfLines={1}>
-          {item?.category_name || 'Local Business'} • {item?.city}
+        <Text style={[styles.category, { color: t.textMuted }]} numberOfLines={1} ellipsizeMode="tail">
+          {item?.category_name || 'Local Store'} • {item?.city}
           {item?.distance_km !== null && item?.distance_km !== undefined
             ? ` • ${item.distance_km} km`
             : ''}
@@ -55,9 +56,14 @@ const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
     marginTop: 12,
-    borderRadius: 14,
+    borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
+    elevation: 2,
+    shadowColor: '#02060C',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
   },
   compactCard: {
     width: 214,
@@ -68,7 +74,7 @@ const styles = StyleSheet.create({
   imageWrap: {
     height: 108,
     width: '100%',
-    backgroundColor: '#16171D',
+    backgroundColor: '#EAECEF',
   },
   coverImage: {
     width: '100%',
@@ -78,23 +84,26 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     right: 8,
-    borderWidth: 1,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
   dealsText: {
+    fontFamily: fonts.heading,
     fontSize: 10,
     fontWeight: '800',
+    letterSpacing: 0.5,
   },
   info: {
     padding: 12,
   },
   name: {
-    fontSize: 15,
+    fontFamily: fonts.heading,
+    fontSize: 15.5,
     fontWeight: '800',
   },
   category: {
+    fontFamily: fonts.body,
     fontSize: 12,
     marginTop: 3,
   },

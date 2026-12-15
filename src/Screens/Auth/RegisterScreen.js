@@ -15,6 +15,7 @@ import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import { isValidEmail, isValidMobile, isNonEmpty } from '../../Utils/validation';
+import { fonts } from '../../Utils/typography';
 
 const RegisterScreen = props => {
   const [name, setName] = useState('');
@@ -74,10 +75,10 @@ const RegisterScreen = props => {
 
   return (
     <View style={styles.container}>
-      <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
+      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
       <CustomHeader
         title="Create Account"
-        subtitle="JOIN LOCALJI"
+        subtitle="LOCALJI"
         onBack={() => props.navigation.goBack()}
       />
       <KeyboardAwareContainer
@@ -90,9 +91,9 @@ const RegisterScreen = props => {
             resizeMode="contain"
           />
           <View style={styles.heroTextWrap}>
-            <Text style={styles.heroTitle}>Welcome to Localji</Text>
+            <Text style={styles.heroTitle}>Save at neighborhood stores</Text>
             <Text style={styles.heroSub}>
-              Save on local cafes, salons, dining &amp; more near you.
+              Claim QR coupons for cafes, salons, dining, and retail near you.
             </Text>
           </View>
         </View>
@@ -102,14 +103,14 @@ const RegisterScreen = props => {
           {[
             {
               key: 'customer',
-              label: 'Customer',
-              desc: 'Discover & claim deals',
+              label: 'Shopper',
+              desc: 'Claim deals & save daily',
               icon: 'person-outline',
             },
             {
               key: 'merchant',
               label: 'Merchant',
-              desc: 'List your local store',
+              desc: 'Grow footfall & sales',
               icon: 'storefront-outline',
             },
           ].map(item => {
@@ -202,11 +203,11 @@ export default RegisterScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F4F5F7',
   },
   scroll: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: 96,
   },
   heroRow: {
     flexDirection: 'row',
@@ -216,7 +217,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#F3E5D8',
+    borderColor: '#EBECEF',
     marginBottom: 16,
   },
   logo: {
@@ -227,8 +228,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   heroTitle: {
-    fontSize: 17,
-    fontWeight: '800',
+    fontFamily: fonts.display,
+    fontSize: 18,
+    fontWeight: '900',
     color: '#14151A',
   },
   heroSub: {

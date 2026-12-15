@@ -13,10 +13,12 @@ import {
   StyleSheet,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useLoginContext } from '../../context/login_context';
 import { useBasicContext } from '../../context/basic_context';
 import { useOfferContext } from '../../context/offer_context';
+import { useTabBarVisibility } from '../../context/tab_bar_context';
 import OfferCard from '../../Component/OfferCard';
 import MerchantCard from '../../Component/MerchantCard';
 import Loader from '../../Component/Loader';
@@ -28,9 +30,11 @@ import { triggerLightImpact } from '../../Utils/haptics';
 import colors from '../../Utils/colors';
 import { getCategoryIconSource, getOfferImageUri } from '../../Utils/media';
 import { formatCurrency } from '../../Utils/validation';
+import { fonts } from '../../Utils/typography';
 
 const HomeScreen = props => {
   const { user_info } = useLoginContext();
+  const insets = useSafeAreaInsets();
   const {
     categories_array,
     selected_location,
@@ -48,6 +52,7 @@ const HomeScreen = props => {
     selected_location?.longitude !== undefined;
   const t = theme || colors;
   const { FetchHomeFeed, home_feed, home_loading } = useOfferContext();
+  const { onScrollOffset, onScrollEnd } = useTabBarVisibility();
 
   const [refreshing, setRefreshing] = useState(false);
   const [compactVisible, setCompactVisible] = useState(false);
@@ -64,6 +69,7 @@ const HomeScreen = props => {
 
   useEffect(() => {
     const id = scrollY.addListener(({ value }) => {
+      onScrollOffset(value);
       if (value >= compactThreshold && !compactVisibleRef.current) {
         compactVisibleRef.current = true;
         setCompactVisible(true);
@@ -73,7 +79,7 @@ const HomeScreen = props => {
       }
     });
     return () => scrollY.removeListener(id);
-  }, [scrollY, compactThreshold]);
+  }, [scrollY, compactThreshold, onScrollOffset]);
 
   const loadData = useCallback(
     async (force = false) => {
@@ -204,72 +210,17 @@ const HomeScreen = props => {
 
   return (
     <View style={styles.container}>
-      <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
+      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
 
-      {/* Sticky Top Header + Search + Collapsing Categories */}
+      {/* Sticky Search Bar */}
       <View style={styles.stickyTop}>
-        <View style={styles.headerRow}>
-          <Image
-            source={require('../../assets/images/logo.png')}
-            style={styles.topLogo}
-            resizeMode="contain"
-          />
-          <View style={styles.greetingWrap}>
-            <Text style={styles.greeting} numberOfLines={1}>
-              Hello, {user_info?.name?.split(' ')[0] || 'Explorer'}
-            </Text>
-            <TouchableOpacity
-              activeOpacity={0.75}
-              style={styles.locationPill}
-              disabled={gps_loading}
-              onPress={() => DetectAndPinpointCity(true)}>
-              <Ionicons name="location" size={13} color="#FF6200" />
-              <Text style={styles.locationText} numberOfLines={1}>
-                {gps_loading ? 'Detecting...' : selected_location?.city || 'Detecting...'}
-              </Text>
-              <Ionicons name="refresh" size={12} color="#FF6200" />
-            </TouchableOpacity>
-          </View>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={styles.savedPill}
-            onPress={() => props.navigation.navigate('SavingsScreen')}>
-            <Ionicons name="wallet-outline" size={14} color="#FF6200" />
-            <Text style={styles.savedPillText} numberOfLines={1}>
-              ₹{totalSaved}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={styles.notifBtn}
-            onPress={() => props.navigation.navigate('NotificationsScreen')}>
-            <Ionicons name="notifications-outline" size={19} color="#1A1512" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={styles.profileBtn}
-            onPress={() => props.navigation.navigate('ProfileScreen')}>
-            {user_info?.avatar_url ? (
-              <Image source={{ uri: user_info.avatar_url }} style={styles.profileAvatarImg} />
-            ) : (
-              <Text style={styles.profileAvatarText}>
-                {(user_info?.name || 'U').charAt(0).toUpperCase()}
-              </Text>
-            )}
-          </TouchableOpacity>
-        </View>
-
-        {/* Sticky Search Bar */}
         <TouchableOpacity
           activeOpacity={0.85}
           style={styles.searchBar}
           onPress={() => props.navigation.navigate('ExploreTab')}>
-          <Ionicons name="search" size={18} color="#FF6200" />
-          <Text style={styles.searchPlaceholder} numberOfLines={1}>
-            Search deals, stores, cafes...
+          <Ionicons name="search" size={18} color="#FC8019" />
+          <Text style={styles.searchPlaceholder} numberOfLines={1} ellipsizeMode="tail">
+            Search for stores, cafes, or deals
           </Text>
         </TouchableOpacity>
       </View>
@@ -355,6 +306,8 @@ const HomeScreen = props => {
               [{ nativeEvent: { contentOffset: { y: scrollY } } }],
               { useNativeDriver: true },
             )}
+            onScrollEndDrag={onScrollEnd}
+            onMomentumScrollEnd={onScrollEnd}
             contentContainerStyle={styles.scrollContent}
             refreshControl={
               <RefreshControl
@@ -396,11 +349,11 @@ const HomeScreen = props => {
                           <Ionicons
                             name={cat.icon || 'pricetag-outline'}
                             size={22}
-                            color="#FF6200"
+                            color="#FC8019"
                           />
                         )}
                       </TouchableOpacity>
-                      <Text style={styles.categoryLabel} numberOfLines={1}>
+                      <Text style={styles.categoryLabel} numberOfLines={1} ellipsizeMode="tail">
                         {cat.name}
                       </Text>
                     </View>
@@ -409,24 +362,24 @@ const HomeScreen = props => {
               </View>
             </View>
           ) : null}
-          {/* Savings Summary Card (Replaces removed Savings Tab) */}
-          <TouchableOpacity
-            activeOpacity={0.85}
+          {/* Savings Summary Card */}
+          <ScalePressable
+            scaleTo={0.97}
             style={styles.savingsBanner}
             onPress={() => props.navigation.navigate('SavingsScreen')}>
             <View style={styles.savingsIconBox}>
-              <Ionicons name="cash-outline" size={20} color="#FF6200" />
+              <Ionicons name="wallet-outline" size={20} color="#1BA672" />
             </View>
             <View style={styles.savingsTextWrap}>
-              <Text style={styles.savingsTitle}>
-                Total Saved: {formatCurrency(totalSaved)}
+              <Text style={styles.savingsTitle} numberOfLines={1} ellipsizeMode="tail">
+                Total saved: {formatCurrency(totalSaved)}
               </Text>
-              <Text style={styles.savingsSub}>
-                {redeemedCount} {redeemedCount === 1 ? 'coupon' : 'coupons'} redeemed • Tap for breakdown
+              <Text style={styles.savingsSub} numberOfLines={1} ellipsizeMode="tail">
+                {redeemedCount} {redeemedCount === 1 ? 'redemption' : 'redemptions'} • View breakdown
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#6E6259" />
-          </TouchableOpacity>
+            <Ionicons name="chevron-forward" size={18} color="#686B78" />
+          </ScalePressable>
 
           {/* 3D Infinite Rotating Spotlight Deal Carousel */}
           {spotlightItems.length > 0 ? (
@@ -537,7 +490,7 @@ const HomeScreen = props => {
                             resizeMode="cover"
                           />
                           <View style={styles.spotlightTag}>
-                            <Text style={styles.spotlightTagText}>SPOTLIGHT</Text>
+                            <Text style={styles.spotlightTagText}>FEATURED</Text>
                           </View>
                           <View style={styles.spotlightDiscount}>
                             <Text style={styles.spotlightDiscountText}>{discountText}</Text>
@@ -545,28 +498,28 @@ const HomeScreen = props => {
                         </View>
 
                         <View style={styles.spotlightBody}>
-                          <Text style={styles.spotlightTitle} numberOfLines={2}>
+                          <Text style={styles.spotlightTitle} numberOfLines={2} ellipsizeMode="tail">
                             {item.title}
                           </Text>
-                          <Text style={styles.spotlightMerchant} numberOfLines={1}>
+                          <Text style={styles.spotlightMerchant} numberOfLines={1} ellipsizeMode="tail">
                             {item.business_name}
                             {item.distance_km !== null && item.distance_km !== undefined
-                              ? ` • ${item.distance_km} km away`
+                              ? ` • ${item.distance_km} km`
                               : ''}
                           </Text>
                           <View style={styles.spotlightFooter}>
-                            <View>
-                              <Text style={styles.spotlightMeta}>
-                                Min spend {formatCurrency(item.min_purchase || 0)}
+                            <View style={styles.spotlightFooterMeta}>
+                              <Text style={styles.spotlightMeta} numberOfLines={1}>
+                                Min. bill {formatCurrency(item.min_purchase || 0)}
                               </Text>
                               {item.remaining_coupons !== undefined ? (
-                                <Text style={styles.spotlightLeft}>
+                                <Text style={styles.spotlightLeft} numberOfLines={1}>
                                   {item.remaining_coupons} left
                                 </Text>
                               ) : null}
                             </View>
                             <View style={styles.claimBtn}>
-                              <Text style={styles.claimBtnText}>CLAIM</Text>
+                              <Text style={styles.claimBtnText}>SAVE COUPON</Text>
                             </View>
                           </View>
                         </View>
@@ -623,7 +576,7 @@ const HomeScreen = props => {
           {topMerchants.length > 0 ? (
             <View style={styles.sectionBlock}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Popular Local Stores</Text>
+                <Text style={styles.sectionTitle}>Neighborhood Favorites</Text>
                 <TouchableOpacity onPress={() => props.navigation.navigate('ExploreTab')}>
                   <Text style={styles.seeAll}>See all</Text>
                 </TouchableOpacity>
@@ -698,7 +651,7 @@ const HomeScreen = props => {
           {recommendedDeals.length > 0 ? (
             <View style={styles.sectionBlock}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Picked For You</Text>
+                <Text style={styles.sectionTitle}>Handpicked For You</Text>
                 <TouchableOpacity onPress={() => props.navigation.navigate('ExploreTab')}>
                   <Text style={styles.seeAll}>More</Text>
                 </TouchableOpacity>
@@ -713,7 +666,7 @@ const HomeScreen = props => {
           {brandDeals.length > 0 ? (
             <View style={styles.sectionBlock}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Online Brand Deals</Text>
+                <Text style={styles.sectionTitle}>Online Brand Offers</Text>
                 <TouchableOpacity onPress={() => props.navigation.navigate('ExploreTab')}>
                   <Text style={styles.seeAll}>See all</Text>
                 </TouchableOpacity>
@@ -722,13 +675,13 @@ const HomeScreen = props => {
                 {brandDeals.map(brand => (
                   <ScalePressable
                     key={`brand-${brand.id}`}
-                    scaleTo={0.98}
+                    scaleTo={0.97}
                     style={styles.brandRowCard}
                     onPress={() =>
                       props.navigation.navigate('BrandOfferDetailsScreen', { offer: brand })
                     }>
                     <View style={styles.brandIconCircle}>
-                      <Ionicons name="pricetag" size={18} color="#FF6200" />
+                      <Ionicons name="pricetag-outline" size={18} color="#FC8019" />
                     </View>
                     <View style={styles.verticalDealBody}>
                       <Text style={styles.brandName}>{brand.brand_name}</Text>
@@ -751,7 +704,7 @@ const HomeScreen = props => {
           {recentDeals.length > 0 ? (
             <View style={styles.sectionBlock}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Freshly Added</Text>
+                <Text style={styles.sectionTitle}>Just Dropped Nearby</Text>
                 <TouchableOpacity onPress={() => props.navigation.navigate('ExploreTab')}>
                   <Text style={styles.seeAll}>Browse</Text>
                 </TouchableOpacity>
@@ -794,17 +747,21 @@ const HomeScreen = props => {
           {/* Bottom Explore CTA */}
           <ScalePressable
             haptic
-            scaleTo={0.98}
+            scaleTo={0.97}
             style={styles.exploreCtaCard}
             onPress={() => props.navigation.navigate('ExploreTab')}>
-            <Ionicons name="compass-outline" size={22} color="#FF6200" />
+            <View style={styles.exploreCtaIcon}>
+              <Ionicons name="compass-outline" size={20} color="#FC8019" />
+            </View>
             <View style={styles.savingsTextWrap}>
-              <Text style={styles.savingsTitle}>Explore All Local Deals</Text>
-              <Text style={styles.savingsSub}>
-                Filter by category, distance, and biggest discounts
+              <Text style={styles.exploreCtaTitle} numberOfLines={1} ellipsizeMode="tail">
+                Browse all local offers
+              </Text>
+              <Text style={styles.exploreCtaSub} numberOfLines={1} ellipsizeMode="tail">
+                Filter by category, distance, and discount
               </Text>
             </View>
-            <Ionicons name="arrow-forward" size={18} color="#FF6200" />
+            <Ionicons name="arrow-forward" size={18} color="#FC8019" />
           </ScalePressable>
           </Animated.ScrollView>
         </View>
@@ -818,14 +775,14 @@ export default HomeScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F4F5F7',
   },
   stickyTop: {
     backgroundColor: '#FFFFFF',
-    paddingTop: 12,
-    paddingBottom: 12,
+    paddingTop: 10,
+    paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#EAECEF',
+    borderBottomColor: '#E9E9EB',
     zIndex: 10,
   },
   headerRow: {
@@ -839,12 +796,13 @@ const styles = StyleSheet.create({
     width: 40,
     height: 30,
   },
-  greetingWrap: { flex: 1 },
+  greetingWrap: { flex: 1, flexShrink: 1 },
   greeting: {
+    fontFamily: fonts.display,
     fontSize: 18,
     fontWeight: '900',
-    color: '#14151A',
-    letterSpacing: -0.3,
+    color: '#02060C',
+    letterSpacing: -0.4,
   },
   locationPill: {
     flexDirection: 'row',
@@ -853,8 +811,9 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   locationText: {
+    fontFamily: fonts.medium,
     flexShrink: 1,
-    color: '#FF6200',
+    color: '#3E4152',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -862,15 +821,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#FFF3EB',
+    backgroundColor: '#EEFBF3',
     borderWidth: 1,
-    borderColor: '#FFD8BF',
+    borderColor: '#C6F0D8',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 16,
   },
   savedPillText: {
-    color: '#FF6200',
+    fontFamily: fonts.heading,
+    color: '#1BA672',
     fontSize: 12,
     fontWeight: '800',
   },
@@ -906,17 +866,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#FFF9F4',
+    backgroundColor: '#F4F5F7',
     marginHorizontal: 16,
     paddingHorizontal: 14,
     height: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#F3E5D8',
+    borderColor: '#EBECEF',
   },
   searchPlaceholder: {
     flexShrink: 1,
-    color: '#6B7280',
+    color: '#686B78',
     fontSize: 14,
   },
   categorySection: {
@@ -927,7 +887,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F3E5D8',
+    borderColor: '#EBECEF',
   },
   categoryGrid: {
     flexDirection: 'row',
@@ -943,9 +903,9 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: '#FFF6F0',
+    backgroundColor: '#F8F9FA',
     borderWidth: 1,
-    borderColor: '#FFE4D1',
+    borderColor: '#EBECEF',
     padding: 9,
     justifyContent: 'center',
     alignItems: 'center',
@@ -1014,27 +974,34 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginBottom: 14,
     padding: 14,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F3E5D8',
+    borderColor: '#EBECEF',
+    elevation: 2,
+    shadowColor: '#02060C',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
   },
   savingsIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: '#FFF3EB',
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#EEFBF3',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  savingsTextWrap: { flex: 1 },
+  savingsTextWrap: { flex: 1, flexShrink: 1 },
   savingsTitle: {
+    fontFamily: fonts.display,
     fontSize: 15,
     fontWeight: '800',
-    color: '#14151A',
+    color: '#02060C',
   },
   savingsSub: {
+    fontFamily: fonts.body,
     fontSize: 12,
-    color: '#6B7280',
+    color: '#686B78',
     marginTop: 2,
   },
   spotlightCarouselWrap: {
@@ -1080,55 +1047,64 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 10,
     left: 10,
-    backgroundColor: 'rgba(20, 21, 26, 0.78)',
+    backgroundColor: 'rgba(2, 6, 12, 0.78)',
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 8,
   },
   spotlightTagText: {
+    fontFamily: fonts.heading,
     color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: 0.5,
   },
   spotlightDiscount: {
     position: 'absolute',
     top: 10,
     right: 10,
-    backgroundColor: '#FF6200',
+    backgroundColor: '#FC8019',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
   },
   spotlightDiscountText: {
+    fontFamily: fonts.display,
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '900',
+    letterSpacing: 0.5,
   },
   spotlightBody: {
     padding: 14,
     backgroundColor: '#FFFFFF',
   },
   spotlightTitle: {
-    fontSize: 18,
+    fontFamily: fonts.display,
+    fontSize: 17,
     fontWeight: '800',
-    color: '#14151A',
-    lineHeight: 24,
+    color: '#02060C',
+    lineHeight: 23,
   },
   spotlightMerchant: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#6B7280',
+    color: '#686B78',
     marginTop: 3,
   },
   spotlightFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#F1F3F5',
+    borderTopColor: '#E9E9EB',
+  },
+  spotlightFooterMeta: {
+    flex: 1,
+    flexShrink: 1,
   },
   spotlightMeta: {
     fontSize: 12,
@@ -1166,14 +1142,17 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: '800',
+    fontFamily: fonts.display,
+    fontSize: 18,
+    fontWeight: '900',
     color: '#14151A',
+    letterSpacing: -0.3,
   },
   seeAll: {
+    fontFamily: fonts.heading,
     fontSize: 13,
-    fontWeight: '700',
-    color: '#FF6200',
+    fontWeight: '800',
+    color: '#FF5A00',
   },
   horizontalList: {
     paddingHorizontal: 16,
@@ -1229,39 +1208,41 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#F3E5D8',
+    borderColor: '#EBECEF',
   },
   brandIconCircle: {
     width: 42,
     height: 42,
     borderRadius: 12,
-    backgroundColor: '#FFF5EE',
+    backgroundColor: '#FFF5EC',
     justifyContent: 'center',
     alignItems: 'center',
   },
   brandName: {
-    fontSize: 11,
+    fontFamily: fonts.heading,
+    fontSize: 10.5,
     fontWeight: '800',
-    color: '#FF6200',
+    color: '#FC8019',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   brandCodePill: {
-    backgroundColor: '#FFF5EE',
+    backgroundColor: '#FFF5EC',
     borderWidth: 1,
-    borderColor: '#FFE0C8',
+    borderColor: '#FC8019',
     borderStyle: 'dashed',
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
   brandCodeText: {
+    fontFamily: fonts.mono,
     fontSize: 11,
     fontWeight: '800',
-    color: '#FF6200',
+    color: '#FC8019',
   },
   recentGrid: {
     flexDirection: 'row',
@@ -1307,13 +1288,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#FFF7F2',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#FFE0C8',
+    borderColor: '#EBECEF',
     marginHorizontal: 16,
     marginTop: 22,
     padding: 14,
-    borderRadius: 14,
+    borderRadius: 16,
+    elevation: 2,
+    shadowColor: '#02060C',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+  },
+  exploreCtaIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#FFF5EC',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  exploreCtaTitle: {
+    fontFamily: fonts.display,
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#02060C',
+  },
+  exploreCtaSub: {
+    fontFamily: fonts.body,
+    fontSize: 12,
+    color: '#686B78',
+    marginTop: 2,
   },
   modalOverlay: {
     flex: 1,

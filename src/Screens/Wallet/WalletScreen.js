@@ -8,19 +8,21 @@ import {
   StatusBar,
   StyleSheet,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCouponContext } from '../../context/coupon_context';
 import { useBasicContext } from '../../context/basic_context';
+import { useTabBarVisibility } from '../../context/tab_bar_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CouponCard from '../../Component/CouponCard';
 import Loader from '../../Component/Loader';
 import EmptyState from '../../Component/EmptyState';
 import colors from '../../Utils/colors';
+import { fonts } from '../../Utils/typography';
 
 const WalletScreen = props => {
   const { FetchWallet, wallet, wallet_loading } = useCouponContext();
   const { theme } = useBasicContext();
+  const { onScrollOffset, onScrollEnd } = useTabBarVisibility();
   const t = theme || colors;
   const [activeTab, setActiveTab] = useState('active');
   const [refreshing, setRefreshing] = useState(false);
@@ -40,9 +42,8 @@ const WalletScreen = props => {
   const currentList = wallet?.[activeTab] || [];
 
   return (
-    <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
-      <CustomHeader title="Coupon Wallet" subtitle="YOUR DIGITAL COUPONS" />
+    <View style={[styles.container, { backgroundColor: t.background }]}>
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
 
       <View style={[styles.tabRow, { backgroundColor: t.surface, borderColor: t.border }]}>
         {[
@@ -72,6 +73,10 @@ const WalletScreen = props => {
           data={currentList}
           keyExtractor={item => String(item.id)}
           contentContainerStyle={styles.listContent}
+          scrollEventThrottle={16}
+          onScroll={e => onScrollOffset(e.nativeEvent.contentOffset.y)}
+          onScrollEndDrag={onScrollEnd}
+          onMomentumScrollEnd={onScrollEnd}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -83,13 +88,17 @@ const WalletScreen = props => {
           ListEmptyComponent={
             <EmptyState
               icon="wallet-outline"
-              title={`No ${activeTab} coupons`}
+              title={
+                activeTab === 'active'
+                  ? 'No saved coupons yet'
+                  : `No ${activeTab} coupons`
+              }
               subtitle={
                 activeTab === 'active'
-                  ? 'Explore nearby deals and claim your first coupon!'
+                  ? 'Add your first deal to keep it handy at checkout.'
                   : `Your ${activeTab} coupons will appear here.`
               }
-              actionTitle={activeTab === 'active' ? 'Explore Deals' : undefined}
+              actionTitle={activeTab === 'active' ? 'Browse Offers' : undefined}
               onAction={
                 activeTab === 'active'
                   ? () => props.navigation.navigate('ExploreTab')
@@ -110,7 +119,7 @@ const WalletScreen = props => {
           )}
         />
       )}
-    </LinearGradient>
+    </View>
   );
 };
 
@@ -138,12 +147,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.gold,
   },
   tabText: {
+    fontFamily: fonts.heading,
     color: colors.textMuted,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   tabTextActive: {
-    color: colors.themecolor,
+    color: '#FFFFFF',
   },
   listContent: {
     paddingBottom: 100,

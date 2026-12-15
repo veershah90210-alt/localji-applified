@@ -35,10 +35,10 @@ const CouponQRScreen = props => {
 
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
-        title="Coupon Pass"
-        subtitle="IN-STORE QR REDEMPTION"
+        title="QR Pass"
+        subtitle="SHOW AT CHECKOUT"
         onBack={() => props.navigation.goBack()}
       />
 
@@ -74,7 +74,7 @@ const CouponQRScreen = props => {
                 Coupon ID: {coupon?.coupon_code}
               </Text>
               <Text style={[styles.securityNote, { color: t.textMuted }]}>
-                Show this QR code to the merchant at checkout. Token is verified securely on the server.
+                Show this pass at the counter for instant verification — zero hassle, zero paper.
               </Text>
             </View>
 

@@ -4,33 +4,30 @@ import {
   Text,
   Image,
   TouchableOpacity,
-  Dimensions,
   StatusBar,
   StyleSheet,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
-import Svg, { Defs, RadialGradient, Stop, Ellipse } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useLoginContext } from '../context/login_context';
 import CustomInput from '../Component/CustomInput';
 import CustomButton from '../Component/CustomButton';
-import GlassCard from '../Component/GlassCard';
 import KeyboardAwareContainer from '../Component/KeyboardAwareContainer';
 import { isValidEmail, isNonEmpty } from '../Utils/validation';
-
-const { width: SCREEN_W } = Dimensions.get('window');
+import { fonts } from '../Utils/typography';
 
 const LoginScreen = props => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { LoginUser, login_loading } = useLoginContext();
+  const insets = useSafeAreaInsets();
 
   const handleLogin = () => {
     if (!isValidEmail(email)) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
-        title: 'Incomplete Information',
+        title: 'Invalid Email',
         textBody: 'Please enter a valid email address.',
       });
       return;
@@ -38,7 +35,7 @@ const LoginScreen = props => {
     if (!isNonEmpty(password)) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
-        title: 'Incomplete Information',
+        title: 'Password Required',
         textBody: 'Please enter your password.',
       });
       return;
@@ -47,49 +44,26 @@ const LoginScreen = props => {
   };
 
   return (
-    <LinearGradient
-      colors={['#FFFFFF', '#FFFBF6', '#FFF5EB']}
-      style={styles.container}>
-      <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
 
-      {/* Subtle Ambient Tangerine Glow behind the Top Emblem */}
-      <View pointerEvents="none" style={styles.glowWrap}>
-        <Svg width={SCREEN_W} height={260}>
-          <Defs>
-            <RadialGradient id="loginGlow" cx="50%" cy="45%" rx="50%" ry="50%">
-              <Stop offset="0%" stopColor="#FF6B00" stopOpacity="0.18" />
-              <Stop offset="60%" stopColor="#FF9E44" stopOpacity="0.08" />
-              <Stop offset="100%" stopColor="#FFF5EB" stopOpacity="0" />
-            </RadialGradient>
-          </Defs>
-          <Ellipse
-            cx={SCREEN_W / 2}
-            cy={115}
-            rx={SCREEN_W * 0.45}
-            ry={110}
-            fill="url(#loginGlow)"
-          />
-        </Svg>
-      </View>
-
-      <KeyboardAwareContainer contentContainerStyle={styles.scroll}>
+      <KeyboardAwareContainer
+        contentContainerStyle={[styles.scroll, { paddingBottom: Math.max(insets.bottom, 24) + 16 }]}>
         <View style={styles.header}>
-          <View style={styles.glassEmblem}>
-            <Image
-              source={require('../assets/images/logo.png')}
-              style={styles.logoImg}
-              resizeMode="contain"
-            />
-          </View>
+          <Image
+            source={require('../assets/images/logo.png')}
+            style={styles.logoImg}
+            resizeMode="contain"
+          />
           <Text style={styles.subtitle}>
-            Discover hyperlocal deals &amp; rewards
+            Local deals &amp; in-store coupons
           </Text>
         </View>
 
-        <GlassCard style={styles.card}>
-          <Text style={styles.cardTitle}>Welcome back</Text>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Sign in to Localji</Text>
           <Text style={styles.cardSubtitle}>
-            Sign in with your email and password to continue
+            Access nearby offers, saved QR passes, and your savings log.
           </Text>
 
           <CustomInput
@@ -119,117 +93,103 @@ const LoginScreen = props => {
             icon="log-in-outline"
             style={styles.loginBtn}
           />
-        </GlassCard>
+        </View>
 
         <TouchableOpacity
-          activeOpacity={0.82}
+          activeOpacity={0.8}
           style={styles.secondaryPill}
           onPress={() => props.navigation.navigate('RegisterScreen')}>
-          <Ionicons name="person-add-outline" size={16} color="#FF6200" />
+          <Ionicons name="person-add-outline" size={16} color="#FC8019" />
           <Text style={styles.secondaryPillText}>
-            New to Localji? <Text style={styles.secondaryBold}>Create an Account</Text>
+            New to Localji? <Text style={styles.secondaryBold}>Create an account</Text>
           </Text>
         </TouchableOpacity>
       </KeyboardAwareContainer>
-    </LinearGradient>
+    </View>
   );
 };
 
 export default LoginScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  glowWrap: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
+  container: {
+    flex: 1,
+    backgroundColor: '#F4F5F7',
   },
   scroll: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: 22,
-    paddingVertical: 32,
-    gap: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 24,
+    gap: 18,
   },
   header: {
     alignItems: 'center',
   },
-  glassEmblem: {
-    width: 118,
-    height: 84,
-    borderRadius: 26,
-    backgroundColor: 'rgba(255, 255, 255, 0.86)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 130, 40, 0.26)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 12,
-    shadowColor: '#FF6B00',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.14,
-    shadowRadius: 16,
-    elevation: 5,
-    marginBottom: 12,
-  },
   logoImg: {
-    width: '100%',
-    height: '100%',
+    width: 96,
+    height: 60,
+    marginBottom: 8,
   },
   subtitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FF6200',
-    letterSpacing: 0.2,
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: '#686B78',
   },
   card: {
-    backgroundColor: 'rgba(255, 255, 255, 0.86)',
-    borderColor: 'rgba(255, 130, 40, 0.25)',
-    borderRadius: 22,
-    padding: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EBECEF',
+    borderRadius: 18,
+    padding: 20,
+    elevation: 2,
+    shadowColor: '#02060C',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
   },
   cardTitle: {
+    fontFamily: fonts.display,
     fontSize: 22,
     fontWeight: '900',
-    color: '#1A1512',
-    letterSpacing: -0.3,
+    color: '#02060C',
+    letterSpacing: -0.4,
     marginBottom: 4,
   },
   cardSubtitle: {
-    fontSize: 13,
-    color: '#6E6259',
-    marginBottom: 20,
+    fontFamily: fonts.body,
+    fontSize: 13.5,
+    color: '#686B78',
+    marginBottom: 18,
     lineHeight: 19,
   },
   loginBtn: {
     marginTop: 6,
-    borderRadius: 28,
-    backgroundColor: '#FF6200',
+    borderRadius: 14,
+    backgroundColor: '#FC8019',
   },
   secondaryPill: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.84)',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(255, 130, 40, 0.24)',
-    borderRadius: 24,
+    borderColor: '#EBECEF',
+    borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 20,
-    shadowColor: '#FF6B00',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 2,
   },
   secondaryPillText: {
+    fontFamily: fonts.body,
     fontSize: 14,
-    color: '#6E6259',
+    color: '#686B78',
     fontWeight: '600',
   },
   secondaryBold: {
-    color: '#FF6200',
+    fontFamily: fonts.heading,
+    color: '#FC8019',
     fontWeight: '800',
   },
 });

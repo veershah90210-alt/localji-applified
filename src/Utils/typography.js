@@ -1,16 +1,32 @@
 import { Platform } from 'react-native';
 
-const fontFamily = Platform.select({
-  ios: 'Avenir Next',
-  android: 'sans-serif-medium',
-  default: 'sans-serif',
-});
-
-const fontRegular = Platform.select({
-  ios: 'Avenir Next',
-  android: 'sans-serif',
-  default: 'sans-serif',
-});
+export const fonts = {
+  display: Platform.select({
+    ios: 'AvenirNext-Heavy',
+    android: 'sans-serif-black',
+    default: 'sans-serif',
+  }),
+  heading: Platform.select({
+    ios: 'AvenirNext-Bold',
+    android: 'sans-serif-condensed',
+    default: 'sans-serif-medium',
+  }),
+  medium: Platform.select({
+    ios: 'AvenirNext-DemiBold',
+    android: 'sans-serif-medium',
+    default: 'sans-serif-medium',
+  }),
+  body: Platform.select({
+    ios: 'Avenir Next',
+    android: 'sans-serif',
+    default: 'sans-serif',
+  }),
+  mono: Platform.select({
+    ios: 'Menlo',
+    android: 'monospace',
+    default: 'monospace',
+  }),
+};
 
 export const spacing = {
   xs: 4,
@@ -22,42 +38,42 @@ export const spacing = {
 
 export const typography = {
   display: {
-    fontFamily,
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: '800',
-    letterSpacing: -0.5,
+    fontFamily: fonts.display,
+    fontSize: 27,
+    lineHeight: 33,
+    fontWeight: '900',
+    letterSpacing: -0.6,
   },
   title: {
-    fontFamily,
-    fontSize: 18,
+    fontFamily: fonts.heading,
+    fontSize: 19,
     lineHeight: 24,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: -0.2,
   },
   cardTitle: {
-    fontFamily,
+    fontFamily: fonts.medium,
     fontSize: 16,
     lineHeight: 21,
     fontWeight: '700',
     letterSpacing: -0.1,
   },
   body: {
-    fontFamily: fontRegular,
+    fontFamily: fonts.body,
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '400',
   },
   label: {
-    fontFamily,
+    fontFamily: fonts.heading,
     fontSize: 11,
     lineHeight: 14,
-    fontWeight: '700',
-    letterSpacing: 1.1,
+    fontWeight: '800',
+    letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
   caption: {
-    fontFamily: fontRegular,
+    fontFamily: fonts.body,
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',

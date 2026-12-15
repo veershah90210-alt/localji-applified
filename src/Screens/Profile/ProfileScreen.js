@@ -11,6 +11,7 @@ import {
   StatusBar,
   StyleSheet,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Svg, { Defs, RadialGradient, Stop, Circle } from 'react-native-svg';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -21,6 +22,7 @@ import { useMerchantContext } from '../../context/merchant_context';
 import GlassCard from '../../Component/GlassCard';
 import CustomButton from '../../Component/CustomButton';
 import colors from '../../Utils/colors';
+import { fonts } from '../../Utils/typography';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 
@@ -64,6 +66,7 @@ const ScaleRow = ({ children, onPress, style, disabled = false }) => {
 
 const ProfileScreen = props => {
   const { user_info, setLogout, DeleteAccount, RefreshProfile } = useLoginContext();
+  const insets = useSafeAreaInsets();
   const { theme } = useBasicContext();
   const {
     staff_invitations,
@@ -151,13 +154,11 @@ const ProfileScreen = props => {
   );
 
   return (
-    <LinearGradient
-      colors={['#FFFFFF', '#FFFBF6', '#FFF5EB']}
-      style={styles.container}>
-      <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
+    <View style={[styles.container, { backgroundColor: '#F4F5F7' }]}>
+      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
 
       {/* Sticky Top Navigation Bar */}
-      <View style={styles.stickyNav}>
+      <View style={[styles.stickyNav, { paddingTop: insets.top + 10 }]}>
         <View style={styles.navLeftRow}>
           {canGoBack ? (
             <TouchableOpacity
@@ -174,8 +175,8 @@ const ProfileScreen = props => {
             />
           )}
           <View style={styles.navLeft}>
-            <Text style={styles.navEyebrow}>ACCOUNT</Text>
-            <Text style={styles.navTitle} numberOfLines={1}>
+            <Text style={[styles.navEyebrow, { fontFamily: fonts.heading }]}>YOUR ACCOUNT</Text>
+            <Text style={[styles.navTitle, { fontFamily: fonts.display }]} numberOfLines={1}>
               My Profile
             </Text>
           </View>
@@ -546,7 +547,7 @@ const ProfileScreen = props => {
           </GlassCard>
         </View>
       </Modal>
-    </LinearGradient>
+    </View>
   );
 };
 

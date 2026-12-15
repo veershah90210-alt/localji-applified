@@ -14,12 +14,11 @@ import {
   StatusBar,
   StyleSheet,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
-import Svg, { Defs, RadialGradient, Stop, Ellipse } from 'react-native-svg';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useBasicContext } from '../../context/basic_context';
 import { useOfferContext } from '../../context/offer_context';
+import { useTabBarVisibility } from '../../context/tab_bar_context';
 import CustomHeader from '../../Component/CustomHeader';
 import GlassCard from '../../Component/GlassCard';
 import BrandOfferCard from '../../Component/BrandOfferCard';
@@ -28,6 +27,7 @@ import EmptyState from '../../Component/EmptyState';
 import colors from '../../Utils/colors';
 import { getOfferImageUri, getMerchantImageUri } from '../../Utils/media';
 import { formatCurrency } from '../../Utils/validation';
+import { fonts } from '../../Utils/typography';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 
@@ -149,6 +149,7 @@ const ExploreScreen = props => {
   const initialSort = props?.route?.params?.sort || 'recent';
 
   const { categories_array, selected_location, theme } = useBasicContext();
+  const { onScrollOffset, onScrollEnd } = useTabBarVisibility();
   const t = theme || colors;
   const {
     SearchOffers,
@@ -251,39 +252,15 @@ const ExploreScreen = props => {
   const gridOffers = spotlightOffer ? search_results.slice(1) : search_results || [];
 
   return (
-    <LinearGradient
-      colors={['#FFFFFF', '#FFFBF6', '#FFF5EB']}
-      style={styles.container}>
-      <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
-
-      {/* Subtle Ambient Radial Glow Behind Search Header */}
-      <View pointerEvents="none" style={styles.glowWrap}>
-        <Svg width={SCREEN_W} height={240}>
-          <Defs>
-            <RadialGradient id="exploreGlow" cx="50%" cy="40%" rx="50%" ry="50%">
-              <Stop offset="0%" stopColor="#FF6B00" stopOpacity="0.14" />
-              <Stop offset="60%" stopColor="#FF9E44" stopOpacity="0.06" />
-              <Stop offset="100%" stopColor="#FFF5EB" stopOpacity="0" />
-            </RadialGradient>
-          </Defs>
-          <Ellipse
-            cx={SCREEN_W / 2}
-            cy={105}
-            rx={SCREEN_W * 0.48}
-            ry={100}
-            fill="url(#exploreGlow)"
-          />
-        </Svg>
-      </View>
-
-      <CustomHeader title="Explore Deals" subtitle="DISCOVER & FILTER" />
+    <View style={[styles.container, { backgroundColor: t.background }]}>
+      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
 
       {/* Offers vs Merchants vs Brands Switch */}
       <View style={styles.tabRow}>
         {[
-          { key: 'local', label: 'Offers' },
-          { key: 'merchants', label: 'Merchants' },
-          { key: 'brands', label: 'Brands' },
+          { key: 'local', label: 'Live Deals' },
+          { key: 'merchants', label: 'Stores' },
+          { key: 'brands', label: 'Brand Perks' },
         ].map(tab => {
           const active = tabMode === tab.key;
           return (
@@ -391,6 +368,10 @@ const ExploreScreen = props => {
             <Loader />
           ) : (
             <FlatList
+          scrollEventThrottle={16}
+          onScroll={e => onScrollOffset(e.nativeEvent.contentOffset.y)}
+          onScrollEndDrag={onScrollEnd}
+          onMomentumScrollEnd={onScrollEnd}
               data={gridOffers}
               numColumns={2}
               key="offers-grid-2col"
@@ -498,6 +479,10 @@ const ExploreScreen = props => {
             <Loader />
           ) : (
             <FlatList
+          scrollEventThrottle={16}
+          onScroll={e => onScrollOffset(e.nativeEvent.contentOffset.y)}
+          onScrollEndDrag={onScrollEnd}
+          onMomentumScrollEnd={onScrollEnd}
               data={merchants_list_array}
               numColumns={2}
               key="merchants-grid-2col"
@@ -540,6 +525,10 @@ const ExploreScreen = props => {
         </>
       ) : (
         <FlatList
+          scrollEventThrottle={16}
+          onScroll={e => onScrollOffset(e.nativeEvent.contentOffset.y)}
+          onScrollEndDrag={onScrollEnd}
+          onMomentumScrollEnd={onScrollEnd}
           data={brand_offers_array}
           keyExtractor={item => String(item.id)}
           keyboardDismissMode="on-drag"
@@ -676,7 +665,7 @@ const ExploreScreen = props => {
           </TouchableOpacity>
         </TouchableOpacity>
       </Modal>
-    </LinearGradient>
+    </View>
   );
 };
 
@@ -684,21 +673,15 @@ export default ExploreScreen;
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  glowWrap: {
-    position: 'absolute',
-    top: 30,
-    left: 0,
-    right: 0,
-  },
   tabRow: {
     flexDirection: 'row',
     marginHorizontal: 16,
     marginTop: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    backgroundColor: '#FFFFFF',
     borderRadius: 14,
     padding: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255, 130, 40, 0.22)',
+    borderColor: '#EBECEF',
   },
   tabPill: {
     flex: 1,

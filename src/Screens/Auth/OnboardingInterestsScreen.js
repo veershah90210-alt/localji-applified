@@ -7,7 +7,6 @@ import {
   StatusBar,
   StyleSheet,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../../context/basic_context';
 import { useLoginContext } from '../../context/login_context';
@@ -15,6 +14,7 @@ import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
 import Loader from '../../Component/Loader';
 import colors from '../../Utils/colors';
+import { fonts } from '../../Utils/typography';
 
 const OnboardingInterestsScreen = props => {
   const { FetchCategories, categories_array, categories_loading, theme } = useBasicContext();
@@ -41,11 +41,11 @@ const OnboardingInterestsScreen = props => {
   };
 
   return (
-    <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
+    <View style={[styles.container, { backgroundColor: t.background }]}>
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title="Your Interests"
-        subtitle="PERSONALIZE DEALS"
+        subtitle="PERSONALIZE FEED"
         onBack={isFromProfile ? () => props.navigation.goBack() : null}
       />
       {categories_loading ? (
@@ -53,7 +53,7 @@ const OnboardingInterestsScreen = props => {
       ) : (
         <ScrollView contentContainerStyle={styles.scroll}>
           <Text style={[styles.desc, { color: t.textSecondary }]}>
-            Choose categories you love to get personalized local offers and coupon alerts.
+            Select categories you shop most to prioritize relevant deals near you.
           </Text>
           <View style={styles.grid}>
             {(categories_array || []).map(cat => {
@@ -61,6 +61,7 @@ const OnboardingInterestsScreen = props => {
               return (
                 <TouchableOpacity
                   key={cat.id}
+                  activeOpacity={0.8}
                   style={[
                     styles.chip,
                     { backgroundColor: t.surface, borderColor: t.border },
@@ -69,13 +70,13 @@ const OnboardingInterestsScreen = props => {
                   onPress={() => toggleCategory(cat.id)}>
                   <Ionicons
                     name={cat.icon || 'pricetag-outline'}
-                    size={20}
+                    size={18}
                     color={active ? t.white : t.gold}
                   />
                   <Text
                     style={[
                       styles.chipText,
-                      { color: t.textWhite },
+                      { color: t.textWhite, fontFamily: fonts.heading },
                       active && { color: t.white, fontWeight: '800' },
                     ]}>
                     {cat.name}
@@ -86,7 +87,7 @@ const OnboardingInterestsScreen = props => {
           </View>
 
           <CustomButton
-            title={isFromProfile ? 'Save Preferences' : 'Continue to Localji'}
+            title={isFromProfile ? 'Save Preferences' : 'Show Deals Near Me'}
             onPress={handleSave}
             loading={interests_loading}
             style={styles.btn}
@@ -100,7 +101,7 @@ const OnboardingInterestsScreen = props => {
           ) : null}
         </ScrollView>
       )}
-    </LinearGradient>
+    </View>
   );
 };
 

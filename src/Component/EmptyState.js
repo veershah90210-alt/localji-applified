@@ -3,12 +3,13 @@ import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
+import { fonts } from '../Utils/typography';
 import CustomButton from './CustomButton';
 
 const EmptyState = ({
-  icon = 'sparkles-outline',
-  title = 'Nothing Here Yet',
-  subtitle = 'Check back soon for new updates.',
+  icon = 'pricetag-outline',
+  title = 'Nothing here yet',
+  subtitle = 'Check back soon for new local offers.',
   actionTitle,
   onAction,
 }) => {
@@ -16,14 +17,16 @@ const EmptyState = ({
   const t = theme || colors;
   return (
     <View style={styles.container}>
-      <Ionicons name={icon} size={64} color={t.gold} />
+      <View style={[styles.iconWrap, { backgroundColor: t.goldFaint }]}>
+        <Ionicons name={icon} size={34} color={t.gold} />
+      </View>
       <Text style={[styles.title, { color: t.textWhite }]}>{title}</Text>
       <Text style={[styles.subtitle, { color: t.textMuted }]}>{subtitle}</Text>
       {actionTitle && onAction ? (
         <CustomButton
           title={actionTitle}
           onPress={onAction}
-          variant="outline"
+          variant="primary"
           style={styles.btn}
         />
       ) : null}
@@ -41,14 +44,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
     paddingVertical: 48,
   },
+  iconWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   title: {
-    color: colors.white,
+    fontFamily: fonts.display,
+    color: colors.textWhite,
     fontSize: 19,
-    fontWeight: '700',
-    marginTop: 14,
+    fontWeight: '800',
+    marginTop: 16,
     textAlign: 'center',
   },
   subtitle: {
+    fontFamily: fonts.body,
     color: colors.textMuted,
     fontSize: 14,
     textAlign: 'center',
@@ -56,6 +68,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   btn: {
-    marginTop: 18,
+    marginTop: 20,
+    minWidth: 180,
   },
 });

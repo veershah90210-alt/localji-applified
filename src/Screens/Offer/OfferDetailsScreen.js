@@ -91,10 +91,10 @@ const OfferDetailsScreen = props => {
 
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
-        title="Offer Details"
-        subtitle="LOCALJI COUPON"
+        title="Deal Details"
+        subtitle="VERIFIED LOCAL OFFER"
         onBack={() => props.navigation.goBack()}
       />
 
@@ -198,10 +198,10 @@ const OfferDetailsScreen = props => {
           <CustomButton
             title={
               alreadyClaimed
-                ? 'Already Claimed (Check Wallet)'
+                ? 'Already in Wallet • View Pass'
                 : soldOut
-                ? 'Coupons Sold Out'
-                : 'Get Coupon'
+                ? 'All Coupons Claimed'
+                : 'Claim This Deal'
             }
             onPress={
               alreadyClaimed

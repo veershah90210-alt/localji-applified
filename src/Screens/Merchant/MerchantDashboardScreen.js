@@ -21,14 +21,15 @@ import Loader from '../../Component/Loader';
 import colors from '../../Utils/colors';
 import { ACCEPT_HEADER, BASE_URL } from '../../Utils/baseUrl';
 import { formatCurrency, formatDate } from '../../Utils/validation';
+import { fonts } from '../../Utils/typography';
 
-const StatBox = ({ label, value, icon, t }) => (
+const StatBox = ({ label, value, icon, t, accent = '#FF5A00', bg = '#FFF1E6' }) => (
   <View style={[styles.statBox, { backgroundColor: t.surface, borderColor: t.border }]}>
-    <View style={[styles.statIconCircle, { backgroundColor: t.goldFaint }]}>
-      <Ionicons name={icon} size={20} color={t.gold} />
+    <View style={[styles.statIconCircle, { backgroundColor: bg }]}>
+      <Ionicons name={icon} size={20} color={accent} />
     </View>
-    <Text style={[styles.statVal, { color: t.textWhite }]}>{value}</Text>
-    <Text style={[styles.statLabel, { color: t.textMuted }]}>{label}</Text>
+    <Text style={[styles.statVal, { color: t.textWhite, fontFamily: fonts.display }]}>{value}</Text>
+    <Text style={[styles.statLabel, { color: t.textMuted, fontFamily: fonts.medium }]}>{label}</Text>
   </View>
 );
 

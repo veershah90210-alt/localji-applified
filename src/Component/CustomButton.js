@@ -4,6 +4,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
 import ScalePressable from './ScalePressable';
 import colors from '../Utils/colors';
+import { fonts } from '../Utils/typography';
 
 const CustomButton = ({
   title,
@@ -75,11 +76,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryShadow: {
-    shadowColor: '#FF6B00',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.22,
-    shadowRadius: 12,
-    elevation: 4,
+    shadowColor: '#02060C',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   outlineBtn: {
     borderWidth: 1.25,
@@ -96,8 +97,9 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   text: {
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: 0.3,
+    fontFamily: fonts.heading,
+    fontSize: 15.5,
+    fontWeight: '800',
+    letterSpacing: 0.4,
   },
 });

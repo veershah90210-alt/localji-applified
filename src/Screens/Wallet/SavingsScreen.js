@@ -7,7 +7,6 @@ import {
   StatusBar,
   StyleSheet,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCouponContext } from '../../context/coupon_context';
@@ -17,6 +16,7 @@ import Loader from '../../Component/Loader';
 import EmptyState from '../../Component/EmptyState';
 import colors from '../../Utils/colors';
 import { formatCurrency, formatDate } from '../../Utils/validation';
+import { fonts } from '../../Utils/typography';
 
 const SavingsItem = ({ item, t }) => (
   <View style={[styles.historyCard, { backgroundColor: t.surface, borderColor: t.border }]}>
@@ -57,9 +57,9 @@ const SavingsScreen = props => {
   };
 
   return (
-    <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
-      <CustomHeader title="Your Savings" subtitle="VERIFIED REDEMPTIONS" />
+    <View style={[styles.container, { backgroundColor: t.background }]}>
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
+      <CustomHeader title="Total Savings" subtitle="VERIFIED REDEMPTIONS" />
 
       {savings_loading && !refreshing ? (
         <Loader />
@@ -78,30 +78,32 @@ const SavingsScreen = props => {
           }
           ListHeaderComponent={
             <View style={styles.summaryWrap}>
-              <View style={[styles.summaryCard, { backgroundColor: t.surface, borderColor: t.gold }]}>
-                <Ionicons name="cash-outline" size={32} color={t.gold} />
-                <Text style={[styles.totalLabel, { color: t.gold }]}>TOTAL MONEY SAVED</Text>
-                <Text style={[styles.totalValue, { color: t.textWhite }]}>
+              <View style={[styles.summaryCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+                <View style={styles.summaryIconWrap}>
+                  <Ionicons name="checkmark-circle" size={26} color="#1BA672" />
+                </View>
+                <Text style={styles.totalLabel}>TOTAL CONFIRMED SAVINGS</Text>
+                <Text style={styles.totalValue}>
                   {formatCurrency(savings_summary?.total_saved || 0)}
                 </Text>
-                <Text style={[styles.subValue, { color: t.textSecondary }]}>
-                  Across {savings_summary?.redeemed_count || 0} confirmed coupon redemptions
+                <Text style={styles.subValue}>
+                  Across {savings_summary?.redeemed_count || 0} store redemptions
                 </Text>
               </View>
-              <Text style={[styles.historyHeading, { color: t.gold }]}>SAVINGS HISTORY</Text>
+              <Text style={[styles.historyHeading, { color: t.textMuted }]}>REDEMPTION HISTORY</Text>
             </View>
           }
           ListEmptyComponent={
             <EmptyState
               icon="trending-up-outline"
-              title="No Confirmed Savings Yet"
-              subtitle="Redeem an active coupon in-store to start tracking your real savings."
+              title="No confirmed savings yet"
+              subtitle="Redeem a coupon in-store to track your savings here."
             />
           }
           renderItem={({ item }) => <SavingsItem item={item} t={t} />}
         />
       )}
-    </LinearGradient>
+    </View>
   );
 };
 
@@ -112,32 +114,47 @@ const styles = StyleSheet.create({
   listContent: { paddingBottom: 100, flexGrow: 1 },
   summaryWrap: { padding: 16 },
   summaryCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 10,
+    borderRadius: 16,
     padding: 22,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.gold,
+    elevation: 2,
+    shadowColor: '#02060C',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  summaryIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#EEFBF3',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   totalLabel: {
-    color: colors.gold,
-    fontSize: 11,
+    fontFamily: fonts.heading,
+    color: '#1BA672',
+    fontSize: 10.5,
     fontWeight: '800',
-    letterSpacing: 1.5,
+    letterSpacing: 1.2,
     marginTop: 10,
   },
   totalValue: {
-    color: colors.white,
+    fontFamily: fonts.display,
+    color: '#02060C',
     fontSize: 36,
     fontWeight: '900',
     marginTop: 4,
   },
   subValue: {
-    color: colors.textMuted,
-    fontSize: 12,
-    marginTop: 6,
+    fontFamily: fonts.body,
+    color: '#686B78',
+    fontSize: 12.5,
+    marginTop: 4,
   },
   historyHeading: {
+    fontFamily: fonts.heading,
     color: colors.gold,
     fontSize: 12,
     fontWeight: '800',

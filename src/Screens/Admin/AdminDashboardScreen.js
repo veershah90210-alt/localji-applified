@@ -17,12 +17,15 @@ import CustomButton from '../../Component/CustomButton';
 import Loader from '../../Component/Loader';
 import colors from '../../Utils/colors';
 import { formatCurrency } from '../../Utils/validation';
+import { fonts } from '../../Utils/typography';
 
-const MetricCard = ({ label, value, icon, t }) => (
+const MetricCard = ({ label, value, icon, t, accent = '#FF5A00', bg = '#FFF1E6' }) => (
   <View style={[styles.metricBox, { backgroundColor: t.surface, borderColor: t.border }]}>
-    <Ionicons name={icon} size={22} color={t.gold} />
-    <Text style={[styles.metricValue, { color: t.textWhite }]}>{value}</Text>
-    <Text style={[styles.metricLabel, { color: t.textMuted }]}>{label}</Text>
+    <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: bg, justifyContent: 'center', alignItems: 'center' }}>
+      <Ionicons name={icon} size={20} color={accent} />
+    </View>
+    <Text style={[styles.metricValue, { color: t.textWhite, fontFamily: fonts.display }]}>{value}</Text>
+    <Text style={[styles.metricLabel, { color: t.textMuted, fontFamily: fonts.medium }]}>{label}</Text>
   </View>
 );
 
@@ -68,36 +71,48 @@ const AdminDashboardScreen = props => {
               value={analytics?.total_users || 0}
               icon="people-outline"
               t={t}
+              accent="#0284C7"
+              bg="#F0F9FF"
             />
             <MetricCard
               label="Merchants"
               value={analytics?.total_merchants || 0}
               icon="storefront-outline"
               t={t}
+              accent="#FF5A00"
+              bg="#FFF1E6"
             />
             <MetricCard
               label="Pending Approvals"
               value={analytics?.pending_merchants || 0}
               icon="time-outline"
               t={t}
+              accent="#D97706"
+              bg="#FEFCE8"
             />
             <MetricCard
               label="Active Campaigns"
               value={analytics?.active_campaigns || 0}
               icon="pricetag-outline"
               t={t}
+              accent="#7C3AED"
+              bg="#F5F3FF"
             />
             <MetricCard
               label="Coupons Issued"
               value={analytics?.total_coupons_issued || 0}
               icon="ticket-outline"
               t={t}
+              accent="#FF2E63"
+              bg="#FFF1F2"
             />
             <MetricCard
               label="Redemptions"
               value={analytics?.total_redemptions || 0}
               icon="checkmark-done-outline"
               t={t}
+              accent="#00B14F"
+              bg="#ECFDF5"
             />
           </View>
 

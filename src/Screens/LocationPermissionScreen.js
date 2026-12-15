@@ -8,18 +8,28 @@ import {
   StatusBar,
   StyleSheet,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
 import ScalePressable from '../Component/ScalePressable';
+import { fonts } from '../Utils/typography';
 
 const LocationPermissionScreen = () => {
   const { location_status, gps_loading, DetectAndPinpointCity } = useBasicContext();
+  const insets = useSafeAreaInsets();
   const isChecking = location_status === 'checking' || gps_loading;
   const isGpsError = location_status === 'gps_error';
 
   return (
-    <View style={styles.container}>
-      <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
+    <View
+      style={[
+        styles.container,
+        {
+          paddingTop: insets.top + 14,
+          paddingBottom: Math.max(insets.bottom, 16) + 8,
+        },
+      ]}>
+      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
 
       <View style={styles.topBrand}>
         <Image
@@ -40,18 +50,18 @@ const LocationPermissionScreen = () => {
 
         <Text style={styles.title}>
           {isChecking
-            ? 'Finding your location...'
+            ? 'Locating your area...'
             : isGpsError
-            ? 'Turn on device Location'
-            : "What's your location?"}
+            ? 'Turn on device GPS'
+            : 'Set your location'}
         </Text>
 
         <Text style={styles.subtitle}>
           {isChecking
-            ? 'Getting nearby stores and deals ready for you.'
+            ? 'Loading nearby stores and live offers for your city.'
             : isGpsError
-            ? 'Your GPS appears to be off. Enable Location on your phone and tap Retry.'
-            : 'Allow location access so we can detect your city and show exact distances to local stores.'}
+            ? 'Location services appear to be off. Enable GPS in phone settings and tap Retry.'
+            : 'Allow location access to see exact distances to nearby stores and in-store deals.'}
         </Text>
 
         {isChecking ? (
@@ -67,7 +77,7 @@ const LocationPermissionScreen = () => {
             style={styles.primaryBtn}
             onPress={() => DetectAndPinpointCity(true)}>
             <Text style={styles.primaryBtnText}>
-              {isGpsError ? 'Retry' : 'Allow Location Access'}
+              {isGpsError ? 'Retry GPS' : 'Enable Location'}
             </Text>
           </ScalePressable>
 
@@ -90,10 +100,8 @@ export default LocationPermissionScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F4F5F7',
     paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 32,
     justifyContent: 'space-between',
   },
   topBrand: {
@@ -119,13 +127,15 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '800',
+    fontFamily: fonts.display,
+    fontSize: 23,
+    fontWeight: '900',
     color: '#14151A',
     textAlign: 'center',
     marginBottom: 10,
   },
   subtitle: {
+    fontFamily: fonts.body,
     fontSize: 14,
     lineHeight: 21,
     color: '#6B7280',
@@ -141,7 +151,7 @@ const styles = StyleSheet.create({
     height: 96,
   },
   primaryBtn: {
-    backgroundColor: '#FF6200',
+    backgroundColor: '#FC8019',
     borderRadius: 14,
     paddingVertical: 15,
     alignItems: 'center',
@@ -158,7 +168,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   settingsBtnText: {
-    color: '#FF6200',
+    color: '#FC8019',
     fontSize: 14,
     fontWeight: '700',
   },

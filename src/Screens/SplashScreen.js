@@ -1,11 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Image, Animated, Easing, StatusBar, StyleSheet } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useLoginContext } from '../context/login_context';
 import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
-import { typography, spacing } from '../Utils/typography';
+import { typography, spacing, fonts } from '../Utils/typography';
 
 const SplashScreen = props => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -52,8 +50,8 @@ const SplashScreen = props => {
   }, []);
 
   return (
-    <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
+    <View style={[styles.container, { backgroundColor: '#FFFFFF' }]}>
+      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
       <Animated.View
         style={[
           styles.logoWrap,
@@ -64,11 +62,11 @@ const SplashScreen = props => {
           style={styles.logoImg}
           resizeMode="contain"
         />
-        <Text style={[styles.tagline, { color: t.gold }]}>
-          NEIGHBORHOOD DEALS &amp; DIGITAL COUPONS
+        <Text style={styles.tagline}>
+          LOCAL DEALS • IN-STORE SAVINGS
         </Text>
       </Animated.View>
-    </LinearGradient>
+    </View>
   );
 };
 
@@ -85,17 +83,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   logoImg: {
-    width: 170,
-    height: 110,
+    width: 164,
+    height: 104,
     marginBottom: spacing.md,
   },
-  brand: {
-    ...typography.display,
-    fontSize: 32,
-    letterSpacing: 5,
-  },
   tagline: {
-    ...typography.label,
-    marginTop: spacing.sm,
+    fontFamily: fonts.heading,
+    fontSize: 11.5,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+    color: '#FC8019',
+    textAlign: 'center',
   },
 });

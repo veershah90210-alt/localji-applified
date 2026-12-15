@@ -6,7 +6,7 @@ import ScalePressable from './ScalePressable';
 import FadeImage from './FadeImage';
 import colors from '../Utils/colors';
 import { getOfferImageUri } from '../Utils/media';
-import { typography, spacing } from '../Utils/typography';
+import { typography, spacing, fonts } from '../Utils/typography';
 import { formatCurrency } from '../Utils/validation';
 
 const OfferCard = ({ item, onPress, compact = false, hero = false }) => {
@@ -37,7 +37,7 @@ const OfferCard = ({ item, onPress, compact = false, hero = false }) => {
           resizeMode="cover"
         />
         <View style={[styles.discountBadge, { backgroundColor: t.gold }]}>
-          <Text style={[styles.discountText, { color: t.onGold || '#101114' }]}>
+          <Text style={styles.discountText}>
             {discountLabel}
           </Text>
         </View>
@@ -51,16 +51,20 @@ const OfferCard = ({ item, onPress, compact = false, hero = false }) => {
 
       <View style={[styles.body, hero && styles.heroBody]}>
         {hero ? (
-          <Text style={[styles.eyebrow, { color: t.gold }]}>SPOTLIGHT NEAR YOU</Text>
+          <Text style={[styles.eyebrow, { color: t.gold }]}>FEATURED OFFER</Text>
         ) : null}
         <Text
           style={[hero ? styles.heroTitle : styles.title, { color: t.textWhite }]}
-          numberOfLines={hero ? 2 : 1}>
+          numberOfLines={hero ? 2 : 1}
+          ellipsizeMode="tail">
           {item?.title || 'Local Offer'}
         </Text>
         <View style={styles.footerRow}>
-          <Text style={[styles.merchantName, { color: t.textMuted }]} numberOfLines={1}>
-            {item?.business_name || 'Local Merchant'}
+          <Text
+            style={[styles.merchantName, { color: t.textMuted }]}
+            numberOfLines={1}
+            ellipsizeMode="tail">
+            {item?.business_name || 'Local Store'}
           </Text>
           {item?.remaining_coupons !== undefined ? (
             <Text style={[styles.remainingText, { color: t.success }]}>
@@ -79,9 +83,14 @@ const styles = StyleSheet.create({
   card: {
     marginHorizontal: spacing.md,
     marginTop: spacing.sm + 4,
-    borderRadius: 14,
+    borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
+    elevation: 2,
+    shadowColor: '#02060C',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
   },
   compactCard: {
     width: 248,
@@ -97,7 +106,7 @@ const styles = StyleSheet.create({
   imageWrap: {
     height: 128,
     width: '100%',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: '#EAECEF',
   },
   heroImageWrap: {
     height: 176,
@@ -110,15 +119,17 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: spacing.sm + 4,
     left: spacing.sm + 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
   discountText: {
-    color: '#141414',
+    fontFamily: fonts.display,
+    color: '#FFFFFF',
     fontWeight: '900',
-    fontSize: 12,
-    letterSpacing: 0.3,
+    fontSize: 10.5,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   distanceBadge: {
     position: 'absolute',
@@ -165,6 +176,7 @@ const styles = StyleSheet.create({
   merchantName: {
     ...typography.caption,
     flex: 1,
+    flexShrink: 1,
     marginRight: spacing.sm,
   },
   remainingText: {
