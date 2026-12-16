@@ -112,31 +112,38 @@ const OfferDetailsScreen = props => {
       ? `${formatCurrency(offer.discount_value)} OFF`
       : 'SPECIAL OFFER';
 
-  const matchingWalletCoupon =
-    claimedCoupon ||
-    (wallet?.active || []).find(
+  const matchCouponIn = list =>
+    (list || []).find(
       c =>
         (offer?.campaign_id && String(c.campaign_id) === String(offer.campaign_id)) ||
         (offer?.id && String(c.offer_id) === String(offer.id)),
     );
 
+  const serverCoupon = offer?.user_coupon || null;
+  const matchedActive =
+    claimedCoupon ||
+    (serverCoupon?.status === 'active' ? serverCoupon : null) ||
+    matchCouponIn(wallet?.active);
+  const matchedRedeemed =
+    (serverCoupon?.status === 'redeemed' ? serverCoupon : null) ||
+    matchCouponIn(wallet?.redeemed);
+  const matchedExpired =
+    (serverCoupon?.status === 'expired' ? serverCoupon : null) ||
+    matchCouponIn(wallet?.expired);
+
+  const existingCoupon = matchedActive || matchedRedeemed || matchedExpired;
   const alreadyClaimed =
     justClaimed ||
-    Boolean(matchingWalletCoupon) ||
+    Boolean(existingCoupon) ||
     (offer?.user_claimed_count || 0) >= (offer?.per_user_limit || 1);
-
-  const displayRemaining = Math.max(
-    0,
-    (offer?.remaining_coupons || 0) - (justClaimed && (offer?.user_claimed_count || 0) === 0 ? 1 : 0),
-  );
-  const soldOut = displayRemaining <= 0;
+  const campaignUnavailable = !offer?.campaign_id && !alreadyClaimed;
 
   const handleViewPass = () => {
     triggerSelectionHaptic();
-    if (matchingWalletCoupon?.id) {
+    if (existingCoupon?.id) {
       props.navigation.navigate('CouponQRScreen', {
-        couponId: matchingWalletCoupon.id,
-        coupon: matchingWalletCoupon,
+        couponId: existingCoupon.id,
+        coupon: existingCoupon,
       });
       return;
     }
@@ -155,7 +162,7 @@ const OfferDetailsScreen = props => {
       {detail_loading || !offer ? (
         <Loader />
       ) : (
-        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 110 + insets.bottom }]}>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 132 + insets.bottom }]}>
           <View style={[styles.heroCard, { backgroundColor: t.surface, borderColor: t.border }]}>
             <View style={[styles.heroImageWrap, { backgroundColor: t.surfaceLight }]}>
               <Image
@@ -211,12 +218,6 @@ const OfferDetailsScreen = props => {
               <Text style={[styles.infoLabel, { color: t.textMuted }]}>Valid Period</Text>
               <Text style={[styles.infoValue, { color: t.textWhite }]}>
                 {formatDate(offer.valid_from)} - {formatDate(offer.valid_until)}
-              </Text>
-            </View>
-            <View style={styles.infoRow}>
-              <Text style={[styles.infoLabel, { color: t.textMuted }]}>Availability</Text>
-              <Text style={[styles.infoValue, { color: soldOut ? t.danger : t.success }]}>
-                {soldOut ? 'Sold Out' : `${displayRemaining} coupons left`}
               </Text>
             </View>
           </View>
@@ -276,21 +277,31 @@ const OfferDetailsScreen = props => {
             {
               backgroundColor: t.surface,
               borderTopColor: t.border,
-              paddingBottom: Math.max(insets.bottom, 12),
+              paddingBottom: Math.max(insets.bottom + 16, 28),
             },
           ]}>
           <CustomButton
             title={
-              alreadyClaimed
+              matchedRedeemed
+                ? 'Already Redeemed • View Receipt'
+                : matchedExpired
+                ? 'Offer Expired • View Details'
+                : alreadyClaimed
                 ? 'Already in Saved • View Pass'
-                : soldOut
-                ? 'All Coupons Claimed'
+                : campaignUnavailable
+                ? 'Offer Currently Unavailable'
                 : 'Claim This Deal'
             }
             onPress={alreadyClaimed ? handleViewPass : handleGetCoupon}
             loading={claim_loading}
-            disabled={soldOut && !alreadyClaimed}
-            icon={alreadyClaimed ? 'qr-code-outline' : 'ticket-outline'}
+            disabled={campaignUnavailable}
+            icon={
+              matchedRedeemed
+                ? 'checkmark-circle-outline'
+                : alreadyClaimed
+                ? 'qr-code-outline'
+                : 'ticket-outline'
+            }
           />
         </View>
       ) : null}

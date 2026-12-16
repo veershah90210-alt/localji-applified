@@ -425,7 +425,7 @@ router.post('/campaigns', authenticate, requireRole('merchant'), (req, res) => {
     discount_value,
     min_purchase = 0,
     max_discount = null,
-    total_limit,
+    total_limit = 0,
     per_user_limit = 1,
     valid_from,
     valid_until,
@@ -433,14 +433,18 @@ router.post('/campaigns', authenticate, requireRole('merchant'), (req, res) => {
     image_url = '',
   } = req.body || {};
 
-  if (!title || !discount_type || !discount_value || !total_limit || !valid_from || !valid_until) {
+  if (!title || !discount_type || !discount_value || !valid_from || !valid_until) {
     return res.status(400).json({
       success: 0,
       status: 'error',
       message: 'Missing required campaign fields',
     });
   }
-  if (Number(discount_value) <= 0 || Number(total_limit) <= 0 || Number(per_user_limit) < 1) {
+  const normalizedTotalLimit =
+    total_limit !== undefined && total_limit !== null && total_limit !== ''
+      ? Number(total_limit)
+      : 0;
+  if (Number(discount_value) <= 0 || Number.isNaN(normalizedTotalLimit) || normalizedTotalLimit < 0 || Number(per_user_limit) < 1) {
     return res.status(400).json({
       success: 0,
       status: 'error',
@@ -495,7 +499,7 @@ router.post('/campaigns', authenticate, requireRole('merchant'), (req, res) => {
         Number(discount_value),
         Number(min_purchase || 0),
         max_discount !== null && max_discount !== '' ? Number(max_discount) : null,
-        Number(total_limit),
+        Math.floor(normalizedTotalLimit),
         Number(per_user_limit || 1),
         valid_from,
         valid_until,
@@ -595,12 +599,16 @@ router.put('/campaigns/:id', authenticate, requireRole('merchant'), (req, res) =
     });
   }
   const nextTotalLimit =
-    total_limit !== undefined ? Number(total_limit) : Number(existing.total_limit);
-  if (!Number.isInteger(nextTotalLimit) || nextTotalLimit <= 0 || nextTotalLimit < existing.issued_count) {
+    total_limit !== undefined
+      ? total_limit === null || total_limit === ''
+        ? 0
+        : Number(total_limit)
+      : Number(existing.total_limit || 0);
+  if (!Number.isInteger(nextTotalLimit) || nextTotalLimit < 0 || (nextTotalLimit > 0 && nextTotalLimit < existing.issued_count)) {
     return res.status(400).json({
       success: 0,
       status: 'error',
-      message: `Total limit must be a positive integer >= issued coupons (${existing.issued_count})`,
+      message: `Total limit must be 0 (unlimited) or >= issued coupons (${existing.issued_count})`,
     });
   }
   const nextPerUser =
@@ -660,6 +668,10 @@ router.put('/campaigns/:id', authenticate, requireRole('merchant'), (req, res) =
       nextValidUntil,
       existing.id,
     );
+
+    tx.prepare(
+      "UPDATE user_coupons SET expires_at = ? WHERE campaign_id = ? AND status = 'active'",
+    ).run(nextValidUntil, existing.id);
 
     if (existing.offer_id) {
       tx.prepare(

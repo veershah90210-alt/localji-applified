@@ -22,6 +22,8 @@ const SlidingSegmentedTabs = ({ tabs = [], activeKey, onChange, style }) => {
   const [visualKey, setVisualKey] = useState(activeKey);
   const translateX = useRef(new Animated.Value(0)).current;
   const hasMounted = useRef(false);
+  const lastIndexRef = useRef(0);
+  const lastWidthRef = useRef(0);
   const animRef = useRef(null);
 
   const count = Math.max(tabs.length, 1);
@@ -37,14 +39,17 @@ const SlidingSegmentedTabs = ({ tabs = [], activeKey, onChange, style }) => {
     if (animRef.current) {
       animRef.current.stop();
     }
-    animRef.current = Animated.timing(translateX, {
+    const anim = Animated.timing(translateX, {
       toValue: idx * tabWidth,
-      duration: 125,
+      duration: 135,
       easing: Easing.bezier(0.22, 1, 0.36, 1),
       useNativeDriver: true,
     });
-    animRef.current.start(() => {
-      animRef.current = null;
+    animRef.current = anim;
+    anim.start(({ finished }) => {
+      if (finished && animRef.current === anim) {
+        animRef.current = null;
+      }
     });
   };
 
@@ -52,24 +57,28 @@ const SlidingSegmentedTabs = ({ tabs = [], activeKey, onChange, style }) => {
     if (tabWidth <= 0) return;
     const target = activeIndex * tabWidth;
     if (!hasMounted.current) {
-      translateX.setValue(target);
-      setVisualKey(activeKey);
       hasMounted.current = true;
+      lastIndexRef.current = activeIndex;
+      lastWidthRef.current = tabWidth;
+      translateX.setValue(target);
+      setVisualKey(tabs[activeIndex]?.key ?? activeKey);
       return;
     }
 
-    let cancelled = false;
-    const rafId = requestAnimationFrame(() => {
-      if (cancelled) return;
-      setVisualKey(activeKey);
+    if (lastIndexRef.current !== activeIndex) {
+      lastIndexRef.current = activeIndex;
+      lastWidthRef.current = tabWidth;
+      setVisualKey(tabs[activeIndex]?.key ?? activeKey);
       animateToIndex(activeIndex);
-    });
-
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(rafId);
-    };
-  }, [activeIndex, activeKey, tabWidth, translateX]);
+    } else if (Math.abs(lastWidthRef.current - tabWidth) > 0.5) {
+      lastWidthRef.current = tabWidth;
+      if (animRef.current) {
+        animRef.current.stop();
+        animRef.current = null;
+      }
+      translateX.setValue(target);
+    }
+  }, [activeIndex, tabWidth]);
 
   useEffect(() => {
     return () => {

@@ -152,6 +152,8 @@ const AnimatedTabBar = ({ state, descriptors, navigation }) => {
 
   const pillX = useRef(new Animated.Value(activeIndex * slotWidth)).current;
   const pillInitialized = useRef(false);
+  const lastIndexRef = useRef(activeIndex);
+  const lastWidthRef = useRef(slotWidth);
   const animRef = useRef(null);
 
   const slideToIndex = idx => {
@@ -159,14 +161,17 @@ const AnimatedTabBar = ({ state, descriptors, navigation }) => {
     if (animRef.current) {
       animRef.current.stop();
     }
-    animRef.current = Animated.timing(pillX, {
+    const anim = Animated.timing(pillX, {
       toValue: idx * slotWidth,
       duration: 135,
       easing: Easing.bezier(0.22, 1, 0.36, 1),
       useNativeDriver: true,
     });
-    animRef.current.start(() => {
-      animRef.current = null;
+    animRef.current = anim;
+    anim.start(({ finished }) => {
+      if (finished && animRef.current === anim) {
+        animRef.current = null;
+      }
     });
   };
 
@@ -174,23 +179,26 @@ const AnimatedTabBar = ({ state, descriptors, navigation }) => {
     if (slotWidth <= 0) return;
     if (!pillInitialized.current) {
       pillInitialized.current = true;
+      lastIndexRef.current = activeIndex;
+      lastWidthRef.current = slotWidth;
       pillX.setValue(activeIndex * slotWidth);
       setVisualIndex(activeIndex);
       return;
     }
 
-    // Wait just one frame after the target screen commits so the glide starts immediately without JS lag.
-    let cancelled = false;
-    const rafId = requestAnimationFrame(() => {
-      if (cancelled) return;
+    if (lastIndexRef.current !== activeIndex) {
+      lastIndexRef.current = activeIndex;
+      lastWidthRef.current = slotWidth;
       setVisualIndex(activeIndex);
       slideToIndex(activeIndex);
-    });
-
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(rafId);
-    };
+    } else if (Math.abs(lastWidthRef.current - slotWidth) > 0.5) {
+      lastWidthRef.current = slotWidth;
+      if (animRef.current) {
+        animRef.current.stop();
+        animRef.current = null;
+      }
+      pillX.setValue(activeIndex * slotWidth);
+    }
   }, [activeIndex, slotWidth]);
 
   useEffect(() => {

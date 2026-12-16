@@ -75,20 +75,18 @@ router.post('/coupons/claim', authenticate, (req, res) => {
         .prepare('SELECT COUNT(*) AS cnt FROM user_coupons WHERE campaign_id = ? AND user_id = ?')
         .get(campaign.id, req.user.id).cnt;
 
-      if (userClaimCount >= campaign.per_user_limit) {
-        const err = new Error(
-          `You have already reached the claim limit (${campaign.per_user_limit}) for this campaign`,
-        );
+      if (userClaimCount >= (campaign.per_user_limit || 1)) {
+        const err = new Error('You have already claimed this offer');
         err.statusCode = 409;
         throw err;
       }
 
-      // Atomic conditional increment
+      // Atomic conditional increment (total_limit <= 0 means unlimited claims)
       const updateResult = tx
         .prepare(
           `UPDATE coupon_campaigns
            SET issued_count = issued_count + 1
-           WHERE id = ? AND issued_count < total_limit AND status = 'active'`,
+           WHERE id = ? AND status = 'active' AND (total_limit <= 0 OR issued_count < total_limit)`,
         )
         .run(campaign.id);
 

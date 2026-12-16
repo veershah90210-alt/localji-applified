@@ -45,7 +45,9 @@ const CampaignCard = ({ item, onEdit, onToggleStatus, canManage = true }) => {
 
       <View style={[styles.statsRow, { borderTopColor: t.border }]}>
         <Text style={[styles.statText, { color: t.gold }]}>
-          Issued: {item?.issued_count || 0} / {item?.total_limit}
+          {item?.total_limit > 0
+            ? `Claimed: ${item?.issued_count || 0} / ${item.total_limit}`
+            : `Claimed: ${item?.issued_count || 0}`}
         </Text>
         <Text style={[styles.statText, { color: t.gold }]}>
           Redeemed: {item?.redeemed_count || 0}

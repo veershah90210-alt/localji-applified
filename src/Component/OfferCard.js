@@ -67,11 +67,6 @@ const OfferCard = ({ item, onPress, compact = false, hero = false }) => {
             ellipsizeMode="tail">
             {item?.business_name || 'Local Store'}
           </Text>
-          {item?.remaining_coupons !== undefined ? (
-            <Text style={[styles.remainingText, { color: t.success }]}>
-              {item.remaining_coupons} left
-            </Text>
-          ) : null}
         </View>
       </View>
     </ScalePressable>

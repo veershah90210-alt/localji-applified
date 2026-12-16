@@ -4,10 +4,9 @@ import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 
 /**
- * Theme-aware GPU-animated skeleton placeholder for ExploreScreen (2-col grid)
- * and WalletScreen (coupon ticket list).
+ * Theme-aware GPU-animated skeleton placeholder for ExploreScreen and WalletScreen.
  */
-const ListSkeleton = ({ variant = 'grid' }) => {
+const ListSkeleton = ({ variant = 'deals' }) => {
   const { theme } = useBasicContext();
   const t = theme || colors;
   const pulse = useRef(new Animated.Value(0.45)).current;
@@ -31,24 +30,24 @@ const ListSkeleton = ({ variant = 'grid' }) => {
     return () => loop.stop();
   }, [pulse]);
 
-  if (variant === 'list') {
+  if (variant === 'list' || variant === 'stores') {
     return (
       <View style={styles.listWrap}>
-        {Array.from({ length: 4 }).map((_, idx) => (
+        {Array.from({ length: 5 }).map((_, idx) => (
           <Animated.View
             key={idx}
             style={[
-              styles.ticketCard,
+              styles.rowCard,
               {
                 opacity: pulse,
                 backgroundColor: t.surface,
                 borderColor: t.border,
               },
             ]}>
-            <View style={[styles.ticketLeft, { backgroundColor: t.surfaceLight }]} />
-            <View style={styles.ticketBody}>
-              <View style={[styles.lineMd, { backgroundColor: t.surfaceLight }]} />
+            <View style={[styles.rowThumb, { backgroundColor: t.surfaceLight }]} />
+            <View style={styles.rowBody}>
               <View style={[styles.lineLg, { backgroundColor: t.surfaceLight }]} />
+              <View style={[styles.lineMd, { backgroundColor: t.surfaceLight }]} />
               <View style={[styles.lineSm, { backgroundColor: t.surfaceLight }]} />
             </View>
           </Animated.View>
@@ -58,38 +57,21 @@ const ListSkeleton = ({ variant = 'grid' }) => {
   }
 
   return (
-    <View style={styles.gridWrap}>
-      {/* Spotlight Card Skeleton */}
-      <Animated.View
-        style={[
-          styles.spotlightCard,
-          { opacity: pulse, backgroundColor: t.surface, borderColor: t.border },
-        ]}>
-        <View style={[styles.spotlightThumb, { backgroundColor: t.surfaceLight }]} />
-        <View style={styles.spotlightInfo}>
-          <View style={[styles.pillSm, { backgroundColor: t.surfaceLight }]} />
-          <View style={[styles.lineLg, { backgroundColor: t.surfaceLight }]} />
-          <View style={[styles.lineSm, { backgroundColor: t.surfaceLight }]} />
-        </View>
-      </Animated.View>
-
-      {/* 2x2 Grid Skeleton */}
-      <View style={styles.gridRow}>
-        {Array.from({ length: 4 }).map((_, idx) => (
-          <Animated.View
-            key={idx}
-            style={[
-              styles.gridCard,
-              { opacity: pulse, backgroundColor: t.surface, borderColor: t.border },
-            ]}>
-            <View style={[styles.gridImg, { backgroundColor: t.surfaceLight }]} />
-            <View style={styles.gridBody}>
-              <View style={[styles.lineLg, { backgroundColor: t.surfaceLight }]} />
-              <View style={[styles.lineSm, { backgroundColor: t.surfaceLight }]} />
-            </View>
-          </Animated.View>
-        ))}
-      </View>
+    <View style={styles.feedWrap}>
+      {Array.from({ length: 3 }).map((_, idx) => (
+        <Animated.View
+          key={idx}
+          style={[
+            styles.feedCard,
+            { opacity: pulse, backgroundColor: t.surface, borderColor: t.border },
+          ]}>
+          <View style={[styles.feedImg, { backgroundColor: t.surfaceLight }]} />
+          <View style={styles.feedBody}>
+            <View style={[styles.lineLg, { backgroundColor: t.surfaceLight }]} />
+            <View style={[styles.lineMd, { backgroundColor: t.surfaceLight }]} />
+          </View>
+        </Animated.View>
+      ))}
     </View>
   );
 };
@@ -98,87 +80,58 @@ export default ListSkeleton;
 
 const styles = StyleSheet.create({
   listWrap: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingTop: 10,
     gap: 12,
   },
-  ticketCard: {
+  rowCard: {
     flexDirection: 'row',
     borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
-    gap: 12,
-    alignItems: 'center',
-  },
-  ticketLeft: {
-    width: 64,
-    height: 64,
-    borderRadius: 14,
-  },
-  ticketBody: {
-    flex: 1,
-    gap: 8,
-  },
-  gridWrap: {
-    paddingHorizontal: 14,
-    paddingTop: 6,
-    gap: 14,
-  },
-  spotlightCard: {
-    flexDirection: 'row',
-    borderRadius: 18,
     borderWidth: 1,
     padding: 12,
     gap: 12,
     alignItems: 'center',
   },
-  spotlightThumb: {
+  rowThumb: {
     width: 72,
     height: 72,
-    borderRadius: 14,
+    borderRadius: 12,
   },
-  spotlightInfo: {
+  rowBody: {
     flex: 1,
     gap: 8,
   },
-  pillSm: {
-    width: 74,
-    height: 18,
-    borderRadius: 8,
+  feedWrap: {
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    gap: 14,
   },
-  gridRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  gridCard: {
-    width: '48.2%',
+  feedCard: {
     borderRadius: 18,
     borderWidth: 1,
     overflow: 'hidden',
   },
-  gridImg: {
+  feedImg: {
     width: '100%',
-    height: 112,
+    height: 170,
   },
-  gridBody: {
-    padding: 12,
-    gap: 8,
+  feedBody: {
+    padding: 14,
+    gap: 9,
   },
   lineLg: {
-    height: 14,
+    height: 15,
     borderRadius: 7,
-    width: '88%',
+    width: '82%',
   },
   lineMd: {
     height: 12,
     borderRadius: 6,
-    width: '55%',
+    width: '58%',
   },
   lineSm: {
     height: 11,
     borderRadius: 6,
-    width: '62%',
+    width: '40%',
   },
 });

@@ -122,6 +122,7 @@ function runMigrations(db = getDb()) {
     delLegacyMerchant.run(name);
   }
   db.exec('DELETE FROM merchants WHERE category_id IS NULL OR category_id NOT IN (SELECT id FROM categories)');
+  db.exec('UPDATE coupon_campaigns SET total_limit = 0 WHERE total_limit > 0');
 }
 
 function withTransaction(fn, db = getDb()) {

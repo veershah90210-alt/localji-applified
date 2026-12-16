@@ -11,20 +11,18 @@ import {
   ActivityIndicator,
   Modal,
   RefreshControl,
-  Dimensions,
   StatusBar,
   StyleSheet,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import LinearGradient from 'react-native-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useBasicContext } from '../../context/basic_context';
 import { useOfferContext } from '../../context/offer_context';
 import { useTabBarVisibility } from '../../context/tab_bar_context';
 import CustomHeader from '../../Component/CustomHeader';
-import GlassCard from '../../Component/GlassCard';
 import BrandOfferCard from '../../Component/BrandOfferCard';
-import Loader from '../../Component/Loader';
 import ListSkeleton from '../../Component/ListSkeleton';
 import EmptyState from '../../Component/EmptyState';
 import SlidingSegmentedTabs from '../../Component/SlidingSegmentedTabs';
@@ -34,9 +32,6 @@ import colors from '../../Utils/colors';
 import { getOfferImageUri, getMerchantImageUri } from '../../Utils/media';
 import { formatCurrency } from '../../Utils/validation';
 import { fonts } from '../../Utils/typography';
-
-const { width: SCREEN_W } = Dimensions.get('window');
-const GRID_CARD_WIDTH = (SCREEN_W - 44) / 2;
 
 const ScalePressable = ({ children, onPress, style }) => {
   const scale = useRef(new Animated.Value(1)).current;
@@ -72,7 +67,7 @@ const ScalePressable = ({ children, onPress, style }) => {
   );
 };
 
-const OfferGridCard = React.memo(({ item, onPress, t }) => {
+const OfferFeedCard = React.memo(({ item, onPress, t, isTopPick = false }) => {
   const discountLabel =
     item?.discount_type === 'percentage'
       ? `${item.discount_value}% OFF`
@@ -80,18 +75,54 @@ const OfferGridCard = React.memo(({ item, onPress, t }) => {
       ? `${formatCurrency(item.discount_value)} OFF`
       : 'DEAL';
 
+  const metaParts = [item?.business_name || 'Local Store'];
+  if (Number(item?.min_purchase) > 0) {
+    metaParts.push(`Min. ${formatCurrency(item.min_purchase)}`);
+  }
+
   return (
-    <ScalePressable style={styles.gridCol} onPress={() => onPress(item)}>
-      <GlassCard style={[styles.gridCard, { backgroundColor: t.surface, borderColor: t.border }]}>
-        <View style={[styles.thumbWrap, { backgroundColor: t.surfaceLight }]}>
+    <ScalePressable
+      scaleTo={0.98}
+      style={styles.feedCardWrap}
+      onPress={() => onPress(item)}>
+      <View
+        style={[
+          styles.feedCard,
+          { backgroundColor: t.surface, borderColor: t.border },
+          isTopPick && { borderColor: t.gold },
+        ]}>
+        <View
+          style={[
+            styles.feedImgWrap,
+            { backgroundColor: t.surfaceLight },
+            isTopPick && styles.feedHeroImgWrap,
+          ]}>
           <Image
             source={{ uri: getOfferImageUri(item) }}
             style={styles.thumbImg}
             resizeMode="cover"
           />
-          <View style={[styles.discountBadge, { backgroundColor: t.gold }]}>
-            <Text style={styles.discountBadgeText}>{discountLabel}</Text>
-          </View>
+          <LinearGradient
+            colors={['rgba(0, 0, 0, 0.04)', 'rgba(11, 13, 18, 0.72)']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={styles.heroScrim}
+          />
+          {isTopPick ? (
+            <>
+              <View style={styles.topPickGlassBadge}>
+                <Ionicons name="sparkles" size={11} color="#FC8019" />
+                <Text style={styles.topPickGlassText}>TOP PICK</Text>
+              </View>
+              <View style={[styles.discountRibbonHero, { backgroundColor: t.gold }]}>
+                <Text style={styles.discountBadgeText}>{discountLabel}</Text>
+              </View>
+            </>
+          ) : (
+            <View style={[styles.discountBadge, { backgroundColor: t.gold }]}>
+              <Text style={styles.discountBadgeText}>{discountLabel}</Text>
+            </View>
+          )}
           {item?.distance_km !== null && item?.distance_km !== undefined ? (
             <View style={styles.distanceBadge}>
               <LocaljiIcon name="location" size={10} inkColor="#FFFFFF" accentColor="#FFFFFF" />
@@ -100,63 +131,85 @@ const OfferGridCard = React.memo(({ item, onPress, t }) => {
           ) : null}
         </View>
 
-        <View style={styles.cardBody}>
-          <Text style={[styles.cardTitle, { color: t.textWhite }]} numberOfLines={2}>
-            {item?.title || 'Local Offer'}
-          </Text>
-          <Text style={[styles.cardSub, { color: t.textMuted }]} numberOfLines={1}>
-            {item?.business_name || 'Local Store'}
-          </Text>
-          {item?.remaining_coupons !== undefined ? (
-            <Text style={[styles.cardLeft, { color: t.success }]} numberOfLines={1}>
-              {item.remaining_coupons} left
+        <View style={styles.feedBody}>
+          <View style={styles.feedTextCol}>
+            <Text
+              style={[
+                styles.feedTitle,
+                { color: t.textWhite },
+                isTopPick && styles.feedHeroTitle,
+              ]}
+              numberOfLines={1}
+              ellipsizeMode="tail">
+              {item?.title || 'Local Offer'}
             </Text>
-          ) : null}
+            <Text style={[styles.feedMeta, { color: t.textMuted }]} numberOfLines={1} ellipsizeMode="tail">
+              {metaParts.join(' • ')}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.feedCtaPill,
+              isTopPick
+                ? { backgroundColor: t.gold, borderColor: t.gold }
+                : { backgroundColor: t.goldFaint, borderColor: t.gold },
+            ]}>
+            <Text
+              style={[
+                styles.feedCtaText,
+                { color: isTopPick ? '#FFFFFF' : t.gold },
+              ]}>
+              {isTopPick ? 'Claim Deal' : 'View Deal'}
+            </Text>
+          </View>
         </View>
-      </GlassCard>
+      </View>
     </ScalePressable>
   );
 });
 
-const MerchantGridCard = React.memo(({ item, onPress, t }) => (
-  <ScalePressable style={styles.gridCol} onPress={() => onPress(item)}>
-    <GlassCard style={[styles.gridCard, { backgroundColor: t.surface, borderColor: t.border }]}>
-      <View style={[styles.thumbWrap, { backgroundColor: t.surfaceLight }]}>
-        <Image
-          source={{ uri: getMerchantImageUri(item) }}
-          style={styles.thumbImg}
-          resizeMode="cover"
-        />
-        <View style={styles.dealsBadge}>
-          <Text style={styles.dealsBadgeText}>
-            {(() => {
-              const count = item?.active_campaigns_count || 0;
-              return `${count} ${count === 1 ? 'deal' : 'deals'}`;
-            })()}
-          </Text>
-        </View>
-      </View>
+const MerchantRowCard = React.memo(({ item, onPress, t }) => {
+  const count = item?.active_campaigns_count || 0;
+  const dealLabel = `${count} ${count === 1 ? 'deal' : 'deals'}`;
 
-      <View style={styles.cardBody}>
-        <Text style={[styles.cardTitle, { color: t.textWhite }]} numberOfLines={2}>
-          {item?.business_name}
-        </Text>
-        <Text style={[styles.cardSub, { color: t.textMuted }]} numberOfLines={1}>
-          {item?.category_name || 'Local Store'} • {item?.city}
-        </Text>
-        {item?.distance_km !== null && item?.distance_km !== undefined ? (
-          <Text style={[styles.cardDist, { color: t.gold }]} numberOfLines={1}>
-            {item.distance_km} km away
+  return (
+    <ScalePressable
+      scaleTo={0.98}
+      style={styles.storeRowWrap}
+      onPress={() => onPress(item)}>
+      <View style={[styles.storeRowCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+        <View style={[styles.storeThumbWrap, { backgroundColor: t.surfaceLight }]}>
+          <Image
+            source={{ uri: getMerchantImageUri(item) }}
+            style={styles.thumbImg}
+            resizeMode="cover"
+          />
+        </View>
+
+        <View style={styles.storeRowBody}>
+          <Text style={[styles.storeRowTitle, { color: t.textWhite }]} numberOfLines={1} ellipsizeMode="tail">
+            {item?.business_name}
           </Text>
-        ) : (
-          <Text style={[styles.cardDist, { color: t.textMuted }]} numberOfLines={1}>
-            {item?.city || 'Rajkot'}
+          <Text style={[styles.storeRowSub, { color: t.textMuted }]} numberOfLines={1} ellipsizeMode="tail">
+            {item?.category_name || 'Local Store'} • {item?.city || 'Rajkot'}
           </Text>
-        )}
+          <View style={styles.storeRowMeta}>
+            <View style={[styles.storeDealPill, { backgroundColor: t.goldFaint }]}>
+              <Text style={[styles.storeDealPillText, { color: t.gold }]}>{dealLabel}</Text>
+            </View>
+            {item?.distance_km !== null && item?.distance_km !== undefined ? (
+              <Text style={[styles.storeDistText, { color: t.textSecondary }]} numberOfLines={1}>
+                • {item.distance_km} km away
+              </Text>
+            ) : null}
+          </View>
+        </View>
+
+        <Ionicons name="chevron-forward" size={18} color={t.textMuted} />
       </View>
-    </GlassCard>
-  </ScalePressable>
-));
+    </ScalePressable>
+  );
+});
 
 const ExploreScreen = props => {
   const initialCategory = props?.route?.params?.categoryId || null;
@@ -305,9 +358,7 @@ const ExploreScreen = props => {
     setRefreshing(false);
   };
 
-  const spotlightOffer =
-    !query.trim() && search_results?.length > 0 ? search_results[0] : null;
-  const gridOffers = spotlightOffer ? search_results.slice(1) : search_results || [];
+  const feedOffers = search_results || [];
 
   return (
     <View style={[styles.container, { backgroundColor: t.background }]}>
@@ -457,25 +508,22 @@ const ExploreScreen = props => {
           </View>
 
           {(!search_loaded || search_loading) && !refreshing && (!search_results || search_results.length === 0) ? (
-            <ListSkeleton variant="grid" />
+            <ListSkeleton variant="deals" />
           ) : (
             <FlatList
               keyboardShouldPersistTaps="handled"
               removeClippedSubviews
-              initialNumToRender={8}
-              maxToRenderPerBatch={8}
+              initialNumToRender={6}
+              maxToRenderPerBatch={6}
               windowSize={5}
               scrollEventThrottle={16}
-          onScroll={e => onScrollOffset(e.nativeEvent.contentOffset.y)}
-          onScrollEndDrag={onScrollEnd}
-          onMomentumScrollEnd={onScrollEnd}
-              data={gridOffers}
-              numColumns={2}
-              key="offers-grid-2col"
+              onScroll={e => onScrollOffset(e.nativeEvent.contentOffset.y)}
+              onScrollEndDrag={onScrollEnd}
+              onMomentumScrollEnd={onScrollEnd}
+              data={feedOffers}
+              key="offers-feed-1col"
               keyExtractor={item => String(item.id)}
-              columnWrapperStyle={styles.gridRow}
               keyboardDismissMode="on-drag"
-              keyboardShouldPersistTaps="handled"
               bounces
               overScrollMode="always"
               decelerationRate="normal"
@@ -488,55 +536,18 @@ const ExploreScreen = props => {
                   tintColor="#FF6200"
                 />
               }
-              ListHeaderComponent={
-                spotlightOffer ? (
-                  <ScalePressable
-                    style={styles.spotlightWrap}
-                    onPress={() =>
-                      props.navigation.navigate('OfferDetailsScreen', {
-                        offerId: spotlightOffer.id,
-                        offer: spotlightOffer,
-                      })
-                    }>
-                    <GlassCard peach style={styles.spotlightCard}>
-                      <View style={styles.spotlightRow}>
-                        <Image
-                          source={{ uri: getOfferImageUri(spotlightOffer) }}
-                          style={styles.spotlightThumb}
-                          resizeMode="cover"
-                        />
-                        <View style={styles.spotlightInfo}>
-                          <View style={styles.spotlightBadge}>
-                            <Text style={styles.spotlightBadgeText}>FEATURED</Text>
-                          </View>
-                          <Text style={[styles.spotlightTitle, { color: t.textWhite }]} numberOfLines={2}>
-                            {spotlightOffer.title}
-                          </Text>
-                          <Text style={[styles.spotlightSub, { color: t.textMuted }]} numberOfLines={1}>
-                            {spotlightOffer.business_name}
-                          </Text>
-                        </View>
-                        <View style={styles.spotlightCta}>
-                          <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
-                        </View>
-                      </View>
-                    </GlassCard>
-                  </ScalePressable>
-                ) : null
-              }
               ListEmptyComponent={
-                !spotlightOffer ? (
-                  <EmptyState
-                    icon="search-outline"
-                    title="No Matching Deals"
-                    subtitle="Try adjusting your search or filter options."
-                  />
-                ) : null
+                <EmptyState
+                  icon="search-outline"
+                  title="No Matching Deals"
+                  subtitle="Try adjusting your search or filter options."
+                />
               }
-              renderItem={({ item }) => (
-                <OfferGridCard
+              renderItem={({ item, index }) => (
+                <OfferFeedCard
                   item={item}
                   t={t}
+                  isTopPick={index === 0 && !query.trim()}
                   onPress={offer =>
                     props.navigation.navigate('OfferDetailsScreen', {
                       offerId: offer.id,
@@ -586,7 +597,7 @@ const ExploreScreen = props => {
             ) : null}
           </View>
           {(!merchants_loaded || merchants_list_loading) && !refreshing && (!merchants_list_array || merchants_list_array.length === 0) ? (
-            <ListSkeleton variant="grid" />
+            <ListSkeleton variant="stores" />
           ) : (
             <FlatList
               keyboardShouldPersistTaps="handled"
@@ -595,20 +606,17 @@ const ExploreScreen = props => {
               maxToRenderPerBatch={8}
               windowSize={5}
               scrollEventThrottle={16}
-          onScroll={e => onScrollOffset(e.nativeEvent.contentOffset.y)}
-          onScrollEndDrag={onScrollEnd}
-          onMomentumScrollEnd={onScrollEnd}
+              onScroll={e => onScrollOffset(e.nativeEvent.contentOffset.y)}
+              onScrollEndDrag={onScrollEnd}
+              onMomentumScrollEnd={onScrollEnd}
               data={merchants_list_array}
-              numColumns={2}
-              key="merchants-grid-2col"
+              key="merchants-row-1col"
               keyExtractor={item => `m-${item.id}`}
-              columnWrapperStyle={styles.gridRow}
               keyboardDismissMode="on-drag"
-              keyboardShouldPersistTaps="handled"
               bounces
               overScrollMode="always"
               decelerationRate="normal"
-              contentContainerStyle={[styles.listContent, { paddingBottom: 110 + insets.bottom }]}
+              contentContainerStyle={[styles.storeListContent, { paddingBottom: 110 + insets.bottom }]}
               refreshControl={
                 <RefreshControl
                   refreshing={refreshing}
@@ -629,7 +637,7 @@ const ExploreScreen = props => {
                 />
               }
               renderItem={({ item }) => (
-                <MerchantGridCard
+                <MerchantRowCard
                   item={item}
                   t={t}
                   onPress={m =>
@@ -931,167 +939,194 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '800',
   },
-  spotlightWrap: {
+  feedCardWrap: {
     paddingHorizontal: 16,
-    marginBottom: 12,
+    marginBottom: 14,
   },
-  spotlightCard: {
-    borderRadius: 16,
-    padding: 12,
+  feedCard: {
+    borderRadius: 18,
+    borderWidth: 1,
     overflow: 'hidden',
   },
-  spotlightRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  spotlightThumb: {
-    width: 66,
-    height: 66,
-    borderRadius: 12,
-    backgroundColor: '#FFE7D4',
-  },
-  spotlightInfo: {
-    flex: 1,
-    flexShrink: 1,
-  },
-  spotlightBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#FF6200',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    marginBottom: 4,
-  },
-  spotlightBadgeText: {
-    fontFamily: fonts.heading,
-    color: '#FFFFFF',
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 0.8,
-  },
-  spotlightTitle: {
-    fontFamily: fonts.display,
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#1A1512',
-    lineHeight: 20,
-  },
-  spotlightSub: {
-    fontFamily: fonts.medium,
-    fontSize: 12,
-    color: '#6E6259',
-    marginTop: 2,
-  },
-  spotlightCta: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: '#FF6200',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  gridRow: {
-    paddingHorizontal: 16,
-    gap: 12,
-    marginBottom: 12,
-  },
-  gridCol: {
-    width: GRID_CARD_WIDTH,
-  },
-  gridCard: {
-    borderRadius: 16,
-    padding: 10,
-  },
-  thumbWrap: {
-    height: 110,
+  feedImgWrap: {
+    height: 168,
     width: '100%',
-    borderRadius: 12,
-    overflow: 'hidden',
+    position: 'relative',
+  },
+  feedHeroImgWrap: {
+    height: 204,
+  },
+  heroScrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 84,
   },
   thumbImg: {
     width: '100%',
     height: '100%',
   },
-  discountBadge: {
+  topPickGlassBadge: {
     position: 'absolute',
-    top: 8,
-    left: 8,
-    backgroundColor: '#FF6200',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
+    top: 12,
+    left: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(11, 13, 18, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
   },
-  discountBadgeText: {
+  topPickGlassText: {
+    fontFamily: fonts.heading,
     color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '900',
+    letterSpacing: 0.7,
+  },
+  discountRibbonHero: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  discountBadge: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    backgroundColor: '#FC8019',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 9,
+  },
+  discountBadgeText: {
+    fontFamily: fonts.heading,
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 0.3,
   },
   distanceBadge: {
     position: 'absolute',
-    bottom: 8,
-    right: 8,
+    bottom: 10,
+    right: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    backgroundColor: 'rgba(26, 21, 18, 0.72)',
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 8,
-  },
-  distanceBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  dealsBadge: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    backgroundColor: 'rgba(26, 21, 18, 0.72)',
+    gap: 4,
+    backgroundColor: 'rgba(11, 13, 18, 0.74)',
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: 9,
   },
-  dealsBadgeText: {
+  distanceBadgeText: {
+    fontFamily: fonts.medium,
     color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800',
+    fontSize: 11,
+    fontWeight: '700',
   },
-  cardBody: {
-    paddingTop: 10,
-    paddingHorizontal: 2,
+  feedBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  },
+  feedTextCol: {
+    flex: 1,
+    flexShrink: 1,
     gap: 3,
   },
-  cardTitle: {
-    flexShrink: 1,
-    fontFamily: fonts.heading,
-    fontSize: 14,
+  feedTitle: {
+    fontFamily: fonts.display,
+    fontSize: 15.5,
     fontWeight: '800',
-    color: '#1A1512',
-    lineHeight: 19,
-    minHeight: 38,
+    lineHeight: 20,
   },
-  cardSub: {
-    flexShrink: 1,
+  feedHeroTitle: {
+    fontSize: 17,
+    lineHeight: 22,
+  },
+  feedMeta: {
     fontFamily: fonts.medium,
-    fontSize: 12,
-    color: '#6E6259',
+    fontSize: 12.5,
     fontWeight: '600',
   },
-  cardLeft: {
-    fontFamily: fonts.heading,
-    fontSize: 11,
-    color: '#16A34A',
-    fontWeight: '700',
-    marginTop: 2,
+  feedCtaPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
   },
-  cardDist: {
+  feedCtaText: {
+    fontFamily: fonts.heading,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  storeListContent: {
+    paddingTop: 12,
+    paddingBottom: 120,
+    flexGrow: 1,
+  },
+  storeRowWrap: {
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  storeRowCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  storeThumbWrap: {
+    width: 76,
+    height: 76,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  storeRowBody: {
+    flex: 1,
+    flexShrink: 1,
+    gap: 3,
+  },
+  storeRowTitle: {
+    fontFamily: fonts.display,
+    fontSize: 15.5,
+    fontWeight: '800',
+  },
+  storeRowSub: {
+    fontFamily: fonts.medium,
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  storeRowMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 3,
+  },
+  storeDealPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 7,
+  },
+  storeDealPillText: {
     fontFamily: fonts.heading,
     fontSize: 11,
-    color: '#FF6200',
-    fontWeight: '700',
-    marginTop: 2,
+    fontWeight: '800',
+  },
+  storeDistText: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    fontWeight: '600',
   },
   listContent: {
     paddingTop: 6,

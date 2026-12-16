@@ -173,9 +173,17 @@ const HomeScreen = props => {
     return results.slice(0, 6);
   }, [homeSearchQuery, home_feed]);
 
-  const spotlightItems = (
-    home_feed?.featured?.length ? home_feed.featured : home_feed?.nearby || []
-  ).slice(0, 5);
+  const spotlightItems = useMemo(() => {
+    const picked = [];
+    const seen = new Set();
+    for (const o of [...(home_feed?.featured || []), ...(home_feed?.nearby || [])]) {
+      if (!o?.id || seen.has(o.id)) continue;
+      seen.add(o.id);
+      picked.push(o);
+      if (picked.length >= 5) break;
+    }
+    return picked;
+  }, [home_feed]);
   const isLooping = spotlightItems.length > 1;
   const loopedSpotlights = isLooping
     ? [
@@ -233,13 +241,39 @@ const HomeScreen = props => {
     };
   }, [isLooping, spotlightItems.length, spotlightSnapInterval, spotlightScrollX]);
 
-  const hotDeals = (home_feed?.nearby || home_feed?.featured || []).filter(
-    d => !spotlightItems[0] || d.id !== spotlightItems[0].id,
-  );
+  const { hotDeals, trendingDeals, recommendedDeals, recentDeals } = useMemo(() => {
+    const spotlightIdSet = new Set(spotlightItems.map(o => o.id));
+    const nearbyPool = home_feed?.nearby || home_feed?.featured || [];
+    const nonSpotlightNearby = nearbyPool.filter(d => !spotlightIdSet.has(d.id));
+    const hot = (
+      nonSpotlightNearby.length > 0
+        ? nonSpotlightNearby
+        : nearbyPool.filter(d => !spotlightItems[0] || d.id !== spotlightItems[0].id)
+    ).slice(0, 6);
+
+    const usedIds = new Set([...spotlightIdSet, ...hot.map(d => d.id)]);
+    const trending = (home_feed?.trending || [])
+      .filter(d => d?.id && !usedIds.has(d.id))
+      .slice(0, 5);
+    trending.forEach(d => usedIds.add(d.id));
+
+    const recommended = (home_feed?.recommended || [])
+      .filter(d => d?.id && !usedIds.has(d.id))
+      .slice(0, 4);
+    recommended.forEach(d => usedIds.add(d.id));
+
+    const recent = (home_feed?.recent || [])
+      .filter(d => d?.id && !usedIds.has(d.id))
+      .slice(0, 4);
+
+    return {
+      hotDeals: hot,
+      trendingDeals: trending,
+      recommendedDeals: recommended,
+      recentDeals: recent,
+    };
+  }, [home_feed, spotlightItems]);
   const topMerchants = home_feed?.popular_merchants || [];
-  const trendingDeals = (home_feed?.trending || []).slice(0, 5);
-  const recommendedDeals = (home_feed?.recommended || []).slice(0, 4);
-  const recentDeals = (home_feed?.recent || []).slice(0, 4);
   const brandDeals = (home_feed?.brand_offers || []).slice(0, 4);
   const topCategories = (categories_array || []).slice(0, 8);
   const totalSaved = Math.round(user_info?.stats?.total_saved || 0);
@@ -676,11 +710,6 @@ const HomeScreen = props => {
                               <Text style={[styles.spotlightMeta, { color: t.textMuted }]} numberOfLines={1}>
                                 Min. bill {formatCurrency(item.min_purchase || 0)}
                               </Text>
-                              {item.remaining_coupons !== undefined ? (
-                                <Text style={[styles.spotlightLeft, { color: t.success }]} numberOfLines={1}>
-                                  {item.remaining_coupons} left
-                                </Text>
-                              ) : null}
                             </View>
                             <View style={[styles.claimBtn, { backgroundColor: t.surface, borderColor: t.gold }]}>
                               <Text style={[styles.claimBtnText, { color: t.gold }]}>SAVE COUPON</Text>

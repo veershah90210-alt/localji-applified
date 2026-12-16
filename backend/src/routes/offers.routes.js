@@ -11,7 +11,10 @@ function enrichOffer(row, lat, lng) {
   return {
     ...row,
     distance_km,
-    remaining_coupons: Math.max(0, (row.total_limit || 0) - (row.issued_count || 0)),
+    remaining_coupons:
+      row.total_limit && row.total_limit > 0
+        ? Math.max(0, row.total_limit - (row.issued_count || 0))
+        : null,
   };
 }
 
@@ -28,8 +31,9 @@ function baseOfferQuery() {
     JOIN merchants m ON m.id = o.merchant_id
     JOIN users u ON u.id = m.owner_user_id
     LEFT JOIN categories c ON c.id = o.category_id
-    LEFT JOIN coupon_campaigns cc ON cc.offer_id = o.id
+    INNER JOIN coupon_campaigns cc ON cc.offer_id = o.id
       AND cc.status = 'active'
+      AND (cc.total_limit <= 0 OR cc.issued_count < cc.total_limit)
       AND cc.valid_from <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
       AND cc.valid_until >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
     WHERE o.status = 'active' AND m.status = 'approved' AND u.is_active = 1
@@ -164,9 +168,14 @@ router.get('/offers/search', optionalAuth, (req, res) => {
     rows = rows.filter(r => String(r.city).toLowerCase() === String(city).toLowerCase());
   }
   if (min_discount) {
-    rows = rows.filter(
-      r => r.discount_type === 'percentage' && Number(r.discount_value) >= Number(min_discount),
-    );
+    const minPct = Number(min_discount);
+    rows = rows.filter(r => {
+      const val = Number(r.discount_value) || 0;
+      if (r.discount_type === 'percentage') return val >= minPct;
+      const minBill = Number(r.min_purchase) || 0;
+      if (minBill <= 0) return val > 0;
+      return (val / minBill) * 100 >= minPct;
+    });
   }
 
   let enriched = rows.map(r => enrichOffer(r, lat, lng));
@@ -208,7 +217,10 @@ router.get('/offers/:id', optionalAuth, (req, res) => {
        JOIN merchants m ON m.id = o.merchant_id
        JOIN users u ON u.id = m.owner_user_id
        LEFT JOIN categories c ON c.id = o.category_id
-       LEFT JOIN coupon_campaigns cc ON cc.offer_id = o.id AND cc.status = 'active' AND cc.valid_until >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+       LEFT JOIN coupon_campaigns cc ON cc.offer_id = o.id
+         AND cc.status = 'active'
+         AND cc.valid_from <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         AND cc.valid_until >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE o.id = ? AND o.status = 'active' AND m.status = 'approved' AND u.is_active = 1`,
     )
     .get(req.params.id);
@@ -225,7 +237,13 @@ router.get('/offers/:id', optionalAuth, (req, res) => {
 
   let is_favorite = false;
   let user_claimed_count = 0;
+  let user_coupon = null;
   if (req.user) {
+    const nowIso = new Date().toISOString();
+    db.prepare(
+      "UPDATE user_coupons SET status = 'expired' WHERE user_id = ? AND status = 'active' AND expires_at < ?",
+    ).run(req.user.id, nowIso);
+
     is_favorite = Boolean(
       db
         .prepare('SELECT 1 FROM favorite_offers WHERE user_id = ? AND offer_id = ?')
@@ -236,6 +254,20 @@ router.get('/offers/:id', optionalAuth, (req, res) => {
         .prepare('SELECT COUNT(*) AS cnt FROM user_coupons WHERE campaign_id = ? AND user_id = ?')
         .get(row.campaign_id, req.user.id);
       user_claimed_count = cnt?.cnt || 0;
+
+      user_coupon =
+        db
+          .prepare(
+            `SELECT uc.id, uc.campaign_id, uc.coupon_code, uc.qr_payload, uc.issued_at, uc.expires_at, uc.status,
+                    cc.title AS offer_title, cc.discount_type, cc.discount_value, cc.min_purchase, cc.max_discount,
+                    m.id AS merchant_id, m.business_name, m.address
+             FROM user_coupons uc
+             JOIN coupon_campaigns cc ON cc.id = uc.campaign_id
+             JOIN merchants m ON m.id = cc.merchant_id
+             WHERE uc.campaign_id = ? AND uc.user_id = ?
+             ORDER BY uc.issued_at DESC LIMIT 1`,
+          )
+          .get(row.campaign_id, req.user.id) || null;
     }
   }
 
@@ -246,6 +278,7 @@ router.get('/offers/:id', optionalAuth, (req, res) => {
       ...enrichOffer(row, lat, lng),
       is_favorite,
       user_claimed_count,
+      user_coupon,
     },
   });
 });
@@ -342,7 +375,11 @@ router.get('/merchants/:id', optionalAuth, (req, res) => {
       `SELECT o.*, cc.id AS campaign_id, cc.discount_type, cc.discount_value, cc.min_purchase, cc.max_discount,
               cc.total_limit, cc.issued_count, cc.valid_until
        FROM offers o
-       LEFT JOIN coupon_campaigns cc ON cc.offer_id = o.id AND cc.status = 'active' AND cc.valid_until >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+       INNER JOIN coupon_campaigns cc ON cc.offer_id = o.id
+         AND cc.status = 'active'
+         AND (cc.total_limit <= 0 OR cc.issued_count < cc.total_limit)
+         AND cc.valid_from <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         AND cc.valid_until >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE o.merchant_id = ? AND o.status = 'active'`,
     )
     .all(merchant.id);
