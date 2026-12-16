@@ -1,53 +1,54 @@
 # Localji — Hyperlocal Deals Discovery & Digital Coupon Platform
 
-Localji is a mobile-first hyperlocal deals discovery and digital coupon platform for **Android** and **iOS**, built with React Native CLI (Context + `useReducer` state management, centralized `axios` service layer, and an orange-and-white liquid-glass + Blinkit-inspired design system) paired with a Node.js + Express + SQLite ACID backend.
+Localji is a mobile-first hyperlocal deals discovery and digital coupon platform for **Android** and **iOS**, built with React Native CLI (Context + `useReducer` state management, centralized `axios` service layer, dual light/dark themes inspired by Swiggy & Uber) paired with a Node.js + Express + SQLite ACID backend.
 
 ---
 
 ## 1. Architecture Overview
 
-- **Mobile App (Root `App.js`, `index.js`, `src/`):**
-  - **Design System:** Warm alabaster/white & `#FF6200` orange palette (`src/theme/liquidGlassTheme.js`, `src/Utils/colors.js`) with `GlassCard`, `AppScreenWrapper`, `CustomHeader`, `CustomButton`, `CustomInput`, and `KeyboardAwareContainer` (dynamic keyboard height tracking + auto-scroll to focused inputs).
-  - **State Management:** Native React Context API + `useReducer` + action constants (`src/Utils/actions.js`), partitioned across `login_context.js`, `basic_context.js`, `offer_context.js`, `coupon_context.js`, `merchant_context.js`, and `admin_context.js`.
-  - **Navigation:** `@react-navigation/native` v7 Native Stack (`src/Navigation.js`) + role-aware Bottom Tabs (`src/Screens/MainTab.js`) for **Customer** (Home, Explore, Wallet), **Merchant** (Dashboard, Campaigns, Scan QR, Profile), and **Admin** (Overview, Merchants, Reports, Brands, Profile).
+- **Mobile App (`App.js`, `index.js`, `src/`):**
+  - **Design System:** Light (`#F4F5F7` canvas / `#FFFFFF` cards) and sleek Dark (`#0B0D12` canvas / `#151821` cards) themes accented with `#FC8019` brand orange (`src/theme/liquidGlassTheme.js`, `src/Utils/colors.js`), custom dual-tone SVG icon suite (`LocaljiIcon`, `LocaljiLogo`), `ScalePressable`, `HomeSkeleton`, `ListSkeleton`, `SlidingSegmentedTabs`, `CustomHeader`, `CustomButton`, `CustomInput`, and `KeyboardAwareContainer`.
+  - **State Management:** Native React Context API + `useReducer` + action constants (`src/Utils/actions.js`), partitioned across `login_context.js`, `basic_context.js`, `offer_context.js`, `coupon_context.js`, `merchant_context.js`, and `admin_context.js`, with `hasFetched` (`*_loaded`) gates so uncached screens show skeletons until initial data arrives.
+  - **Navigation:** `@react-navigation/native` v7 Native Stack (`src/Navigation.js`) + custom spring/bezier sliding-pill `AnimatedTabBar` (`src/Screens/MainTab.js`) for **Customer** (Home, Explore, Saved), **Merchant** (Dashboard, Campaigns, Scan QR, Profile), and **Admin** (Overview, Merchants, Reports, Brands, Profile).
 - **Backend (`backend/`):**
   - **API Server:** Express.js (`/api/v1/*`) with `helmet`, `cors`, `express-rate-limit`, `bcryptjs`, `10mb` JSON payload limit (for base64 photo uploads), and JWT access + refresh token rotation.
-  - **Database:** Normalized relational schema (`backend/src/db/schema.sql`) using SQLite (`node:sqlite` `DatabaseSync`) with idempotent column migrations (`backend/src/db/connection.js`), foreign keys, check constraints, and `BEGIN IMMEDIATE` atomic transactions.
-  - **Coupon Integrity:** Separates `coupon_campaigns`, `user_coupons`, and `redemptions`. Uses atomic conditional updates for issuance and idempotent two-step QR validation + redemption confirmation.
+  - **Database:** Normalized relational schema (`backend/src/db/schema.sql`) using SQLite (`node:sqlite` `DatabaseSync`) with idempotent migrations (`backend/src/db/connection.js`), foreign keys, check constraints, and `BEGIN IMMEDIATE` atomic transactions.
+  - **Coupon Integrity:** Campaigns support unlimited total claims (`total_limit = 0`) with 1 pass per customer inside the active `valid_from`–`valid_until` window (and still enforce `issued_count < total_limit` if an explicit cap `> 0` is set). Updating campaign `valid_until` automatically syncs `expires_at` on active claimed passes, and QR validation + redemption confirmation remain idempotent.
 
 ---
 
 ## 2. Core App Functionalities
 
 ### Onboarding & Authentication
-- **Liquid-Glass Welcome Screen:** Interactive swipe-up glass dome (`WelcomeScreen.js`) that transitions seamlessly into `LoginScreen`.
+- **Swipe-Up Welcome Screen:** Interactive welcome dome (`WelcomeScreen.js`) that transitions smoothly into `LoginScreen`.
 - **GPS-Default Registration:** New users automatically default to their detected GPS city/coordinates (`RegisterScreen.js` + `BasicContext`), with password whitespace trimming on login, signup, and password change.
-- **Account Management:** Edit profile photo (camera/gallery), name, phone, city, neighborhood/address, and bio (`EditProfileScreen.js`), change password (`ChangePasswordScreen.js`), personalize deal interests (`OnboardingInterestsScreen.js`), or permanently delete account.
+- **Account Management:** Edit profile photo (camera/gallery), name, phone, city, neighborhood/address, and bio (`EditProfileScreen.js`), toggle Dark/Light theme, change password (`ChangePasswordScreen.js`), personalize deal interests (`OnboardingInterestsScreen.js`), or permanently delete account.
 
 ### Customer Experience
 - **Home Discovery (`HomeScreen.js`):**
-  - Sticky header with Localji logo, greeting, GPS/city selector (fast 120ms Indian city search), **Total Saved (`₹...`)** pill, notifications bell, and profile avatar button.
-  - Sticky search bar and **2×4 category icon grid** that smoothly collapses into **1 compact row** while scrolling.
-  - **Total Saved** summary banner (taps to `SavingsScreen`), Spotlight deal card, **Hot Deals Near You**, and **Popular Local Stores**.
+  - Constant top header with `Localji` logo + wordmark, greeting, GPS/city selector, **Total Saved (`₹...`)** pill, notifications bell, and profile avatar.
+  - **Live Inline Search Bar** between the 2×4 category grid and **Total Saved** banner, showing instant quick matches (`DEAL`, `STORE`, `BRAND`) and handing off queries directly to `ExploreTab`.
+  - **Infinite Featured Carousel** (`spotlightItems`, prioritized by `is_featured` and backfilled up to 5 from nearby offers) with a native-driver sliding pill indicator, followed by deduplicated horizontal sections: **Hot Deals Near You**, **Neighborhood Favorites**, **Trending Right Now**, **Handpicked For You**, **Online Brand Offers**, and **Just Dropped Nearby**.
 - **Explore & Filtering (`ExploreScreen.js`):**
-  - 3 modes: **Offers**, **Merchants**, and **Brands**.
-  - Search bar with integrated **Filter** (category, 20%+ off) and **Sort** (newest, nearest, highest %, popular) modal sheets, plus horizontal category pills and 2-column discovery grids.
+  - Smooth `SlidingSegmentedTabs` switching between **Live Deals** (full-width Swiggy-style feed cards with a **`TOP PICK`** hero banner), **Stores** (horizontal store rows with active deal counts & distance), and **Brand Perks**.
+  - Theme-aware **Filter** (category, 20%+ off covering both percentage & fixed deals) and **Sort** (newest, nearest, highest discount, popular) modal sheets.
 - **Offer & Store Pages (`OfferDetailsScreen.js`, `MerchantProfileScreen.js`):**
-  - Swipeable multi-photo store gallery with full-screen tap-to-zoom preview, highlights, opening hours, website, and Follow/Unfollow store.
-  - **Instant Coupon Claiming:** Claiming turns the CTA immediately to **Already Claimed (Check Wallet)** and opens the signed QR voucher (`CouponQRScreen.js`).
-  - **Reviews & Ratings:** Top average rating pill (`★ 4.7 (3)`), `5★..1★` rating breakdown bars, and full **Write / Edit / Delete** support for a user's own reviews.
-- **Wallet, Following & Savings (`WalletScreen.js`, `FollowingMerchantsScreen.js`, `SavingsScreen.js`):**
-  - Manage active/redeemed/expired vouchers, view followed businesses from the Profile stats row, and inspect total savings & redemption history.
+  - Multi-photo store gallery with full-screen tap-to-zoom preview, direct **Call Store** (`tel:`) and **Google Maps** links, highlights, opening hours, and Follow/Unfollow store.
+  - **Sticky Claim CTA & State Sync:** Instant Wallet update on claim, plus automatic detection of `Active` (**Already in Saved • View Pass**), `Redeemed` (**Already Redeemed • View Receipt**), `Expired` (**Offer Expired • View Details**), and paused/unavailable states.
+  - **Reviews & Ratings:** Average rating pill, `5★..1★` breakdown bars, and full **Write / Edit / Delete** review management.
+- **Saved Passes, Following & Savings (`WalletScreen.js`, `CouponQRScreen.js`, `FollowingMerchantsScreen.js`, `SavingsScreen.js`):**
+  - Filter **Active / Redeemed / Expired** passes via `SlidingSegmentedTabs`, tap Coupon IDs to share QR passes (`CouponQRScreen.js`), view followed businesses, and track verified savings history.
 
 ### Merchant & Staff Portal
 - **Business Profile & Photo Gallery (`MerchantRegisterScreen.js`, `MerchantSettingsScreen.js`):**
-  - Multi-photo gallery upload (camera/gallery, up to 10 photos) with cover tag and full-screen preview, plus opening hours, price range, website, highlights, and rich business description.
+  - Multi-photo gallery upload (camera/gallery, up to 10 photos) with cover badge and preview, plus opening hours, price range, website, highlights, OpenStreetMap store picker / manual fallback, and full Indian city selector.
 - **Merchant Hub (`MerchantDashboardScreen.js`):**
-  - Live views, coupons issued, redemptions, redemption rate, discounts given, recent redemption feed, and **Customer Reviews** summary + list.
-- **Campaigns & QR Redemption (`CampaignListScreen.js`, `AddEditCampaignScreen.js`, `QRScannerScreen.js`):**
-  - Create, edit, pause, and activate percentage or fixed-amount coupon campaigns with cover images.
-  - Camera QR scanner + manual token/code validation with live bill discount preview and idempotent redemption confirmation.
-- **Team & Staff Roles:** Invite existing users as **Staff** (QR scan) or **Manager** (QR scan + campaign management) with user consent invitations (`ProfileScreen.js`).
+  - Live offer views, coupons issued, redemptions, redemption rate, discounts given, recent redemption feed, and customer reviews.
+- **Offer Studio (`AddEditCampaignScreen.js`, `CampaignListScreen.js`):**
+  - Live Customer Card Preview, 1-tap discount chips (`10%–50%` / `₹100–₹500`), validity duration presets (`7–90 Days`), quick terms chips, cover image upload, and limit-free publishing (`1 pass per user` within chosen dates; pause/edit anytime).
+- **QR Validation & Team Roles (`QRScannerScreen.js`, `MerchantSettingsScreen.js`):**
+  - On-demand camera QR scanner + manual token/code validation with bill discount calculation and idempotent confirmation.
+  - Invite users as **Staff / Cashier** (QR scan) or **Manager** (QR scan + offer management) via consent invitations (`ProfileScreen.js`).
 
 ### Admin Console
 - **Platform Governance:** Overview analytics (`AdminDashboardScreen.js`), merchant application approvals/rejections/suspensions (`AdminMerchantsScreen.js`), reported offer moderation (`AdminModerationScreen.js`), external brand offers (`AdminBrandOffersScreen.js`), category management (`AdminCategoriesScreen.js`), and audit logs (`AdminAuditLogsScreen.js`).
@@ -73,6 +74,9 @@ npm run migrate
 npm run seed
 ```
 
+### Seeded Categories
+`Fashion`, `Jewellery`, `Furniture`, `Electronics`, `Restaurants`, `Beauty`, `Fitness`, `Hotels`
+
 ### Seeded Development Accounts
 
 #### Admin
@@ -80,45 +84,38 @@ npm run seed
 | :--- | :--- | :--- | :--- |
 | **Admin** | `admin@localji.in` | `Admin@123` | Bengaluru |
 
-#### Customers (10 Accounts — Password: `Customer@123`)
+#### Customers (Rajkot — Password: `Customer@123`)
 | Name | Email | Password | City |
 | :--- | :--- | :--- | :--- |
-| Aarav Sharma | `customer@localji.in` | `Customer@123` | Bengaluru |
-| Neha Verma | `neha@localji.in` | `Customer@123` | Bengaluru |
-| Rohan Kulkarni | `rohan@localji.in` | `Customer@123` | Bengaluru |
-| Ananya Rao | `ananya@localji.in` | `Customer@123` | Bengaluru |
-| Vikram Menon | `vikram@localji.in` | `Customer@123` | Bengaluru |
-| Kavya Shetty | `kavya@localji.in` | `Customer@123` | Bengaluru |
-| Devansh Patel | `devansh@localji.in` | `Customer@123` | Rajkot |
-| Diya Jadeja | `diya.jadeja@localji.in` | `Customer@123` | Rajkot |
-| Karan Parmar | `karan@localji.in` | `Customer@123` | Rajkot |
-| Meera Shah | `meera@localji.in` | `Customer@123` | Rajkot |
+| Riya Kotecha | `customer@localji.in` | `Customer@123` | Rajkot |
+| Ishaan Jadeja | `ishaan@localji.in` | `Customer@123` | Rajkot |
+| Mahi Vaghela | `mahi@localji.in` | `Customer@123` | Rajkot |
+| Kunjal Doshi | `kunjal@localji.in` | `Customer@123` | Rajkot |
+| Harshil Gohil | `harshil@localji.in` | `Customer@123` | Rajkot |
+| Bhumi Parmar | `bhumi@localji.in` | `Customer@123` | Rajkot |
+| Yashraj Solanki | `yashraj@localji.in` | `Customer@123` | Rajkot |
 
-#### Merchants (15 Approved Businesses — Password: `Merchant@123`)
-**Bengaluru (10 Businesses across all 8 categories):**
+#### Merchants (16 Approved Rajkot Businesses across all 8 Categories — Password: `Merchant@123`)
 | Business Name | Category | Email | Password |
 | :--- | :--- | :--- | :--- |
-| Roma Artisan Pizzeria | Food & Dining | `merchant@localji.in` | `Merchant@123` |
-| Koramangala Roast & Brew | Cafes & Bakery | `coffee@localji.in` | `Merchant@123` |
-| Aura Wellness Salon & Spa | Salon & Spa | `aura@localji.in` | `Merchant@123` |
-| IronPeak Strength & Pilates | Fitness & Gym | `ironpeak@localji.in` | `Merchant@123` |
-| Loom & Linen Studio | Fashion & Retail | `loom@localji.in` | `Merchant@123` |
-| VoltHub Gadgets & Audio | Electronics | `volthub@localji.in` | `Merchant@123` |
-| GreenBasket Organic Market | Groceries | `greenbasket@localji.in` | `Merchant@123` |
-| CineDome Bowling & Arcade | Entertainment | `cinedome@localji.in` | `Merchant@123` |
-| SpiceTrail Coastal Kitchen | Food & Dining | `spicetrail@localji.in` | `Merchant@123` |
-| Crumb & Butter Patisserie | Cafes & Bakery | `crumb@localji.in` | `Merchant@123` |
+| Saffron Courtyard Kitchen | Restaurants | `merchant@localji.in` | `Merchant@123` |
+| The Spice Veranda | Restaurants | `veranda.rajkot@localji.in` | `Merchant@123` |
+| Kalaari Handloom & Couture | Fashion | `kalaari.rajkot@localji.in` | `Merchant@123` |
+| VastraVibe Streetwear | Fashion | `vastravibe.rajkot@localji.in` | `Merchant@123` |
+| SwarnaMahal Fine Jewels | Jewellery | `swarnamahal.rajkot@localji.in` | `Merchant@123` |
+| KundanKraft Silver Studio | Jewellery | `kundankraft.rajkot@localji.in` | `Merchant@123` |
+| TeakCraft Living Studio | Furniture | `teakcraft.rajkot@localji.in` | `Merchant@123` |
+| ModNest Home & Decor | Furniture | `modnest.rajkot@localji.in` | `Merchant@123` |
+| SonicWave Audio & Tech | Electronics | `sonicwave.rajkot@localji.in` | `Merchant@123` |
+| PixelPulse Gadget Hub | Electronics | `pixelpulse.rajkot@localji.in` | `Merchant@123` |
+| VelvetBloom Salon & Aesthetics | Beauty | `velvetbloom.rajkot@localji.in` | `Merchant@123` |
+| Noor Botanicals Spa | Beauty | `noor.rajkot@localji.in` | `Merchant@123` |
+| PulseForge Athletic Club | Fitness | `pulseforge.rajkot@localji.in` | `Merchant@123` |
+| ZenCore Movement Studio | Fitness | `zencore.rajkot@localji.in` | `Merchant@123` |
+| The Imperial Courtyard Hotel | Hotels | `imperial.rajkot@localji.in` | `Merchant@123` |
+| Regency Crest Boutique Stay | Hotels | `regency.rajkot@localji.in` | `Merchant@123` |
 
-**Rajkot (5 Businesses):**
-| Business Name | Category | Email | Password |
-| :--- | :--- | :--- | :--- |
-| Kathiyawad Haveli Dining | Food & Dining | `haveli.rajkot@localji.in` | `Merchant@123` |
-| Saffron & Steam Cafe | Cafes & Bakery | `saffron.rajkot@localji.in` | `Merchant@123` |
-| Royal Glow Salon & Studio | Salon & Spa | `royalglow.rajkot@localji.in` | `Merchant@123` |
-| Saurashtra Threads & Ethnic | Fashion & Retail | `threads.rajkot@localji.in` | `Merchant@123` |
-| TechZone Mobile & Audio | Electronics | `techzone.rajkot@localji.in` | `Merchant@123` |
-
-*(Each seeded merchant includes 3–4 gallery photos, detailed descriptions, opening hours, highlights, price ranges, active coupon campaigns, and 3–4 customer reviews.)*
+*(Each seeded merchant includes gallery photos, descriptions, opening hours, highlights, price ranges, active campaigns, and customer reviews.)*
 
 ---
 
@@ -139,7 +136,7 @@ npm start
 # In another terminal:
 npm run android   # or npm run ios
 ```
-*Note: Update `BASE_URL` in `src/Utils/baseUrl.js` to your PC's LAN IP (e.g., `http://192.168.1.40:4000/api/v1/`) when running on a physical Android phone over Wi-Fi, or run `adb reverse tcp:8081 tcp:8081` if Metro isn't reachable.*
+*Note: Update `BASE_URL` in `src/Utils/baseUrl.js` if connecting over LAN instead of `adb reverse tcp:4000 tcp:4000` & `adb reverse tcp:8081 tcp:8081`.*
 
 ---
 
@@ -155,15 +152,13 @@ npm run android   # or npm run ios
 
 ## 7. Testing
 
-### Backend Integration & Concurrency Tests
+Run all mobile unit tests and backend integration tests from the repository root:
+```bash
+npm test
+```
+Or run backend tests directly:
 ```bash
 cd backend
 npm test
 ```
-Tests cover auth, token expiry, password change, extended profile & merchant photo updates, RBAC, merchant approval gating, campaign validation, atomic concurrent coupon claims, QR validation vs redemption separation, idempotent concurrent redemption, staff consent/hierarchy, savings calculation, and admin brand offers.
-
-### Mobile Unit Tests
-```bash
-# From repository root
-npx jest __tests__/ --watchAll=false
-```
+Test suites cover location geo-distance helpers (`__tests__/location.test.js`), validation/formatting helpers (`__tests__/validation.test.js`), auth/coupon/merchant/theme reducers (`__tests__/reducers.test.js`), and full backend API + concurrency + RBAC flows (`backend/tests/api.test.js`).
