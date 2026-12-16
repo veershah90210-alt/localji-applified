@@ -4,6 +4,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import MerchantCard from '../../Component/MerchantCard';
@@ -14,6 +15,7 @@ import { ACCEPT_HEADER, BASE_URL } from '../../Utils/baseUrl';
 
 const FollowingMerchantsScreen = props => {
   const { theme } = useBasicContext();
+  const insets = useSafeAreaInsets();
   const t = theme || colors;
   const [merchants, setMerchants] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -52,7 +54,7 @@ const FollowingMerchantsScreen = props => {
 
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title="Followed Businesses"
         subtitle="YOUR FAVORITE STORES"
@@ -64,7 +66,7 @@ const FollowingMerchantsScreen = props => {
         <FlatList
           data={merchants}
           keyExtractor={item => `f-${item.id}`}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: 32 + insets.bottom }]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

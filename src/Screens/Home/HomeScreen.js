@@ -27,7 +27,7 @@ import EmptyState from '../../Component/EmptyState';
 import ScalePressable from '../../Component/ScalePressable';
 import FadeImage from '../../Component/FadeImage';
 import LocaljiIcon, { getCategorySvgIconName } from '../../Component/LocaljiIcon';
-import { triggerLightImpact } from '../../Utils/haptics';
+import { triggerLightImpact, triggerSelectionHaptic } from '../../Utils/haptics';
 import colors from '../../Utils/colors';
 import { getOfferImageUri } from '../../Utils/media';
 import { formatCurrency } from '../../Utils/validation';
@@ -298,6 +298,8 @@ const HomeScreen = props => {
             overScrollMode="never"
             decelerationRate="normal"
             scrollEventThrottle={16}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
             nestedScrollEnabled
             onScroll={Animated.event(
               [{ nativeEvent: { contentOffset: { y: scrollY } } }],
@@ -337,9 +339,10 @@ const HomeScreen = props => {
                         styles.categoryTile,
                         { backgroundColor: t.surfaceLight, borderColor: t.border },
                       ]}
-                      onPress={() =>
-                        props.navigation.navigate('ExploreTab', { categoryId: cat.id })
-                      }>
+                      onPress={() => {
+                        triggerSelectionHaptic();
+                        props.navigation.navigate('ExploreTab', { categoryId: cat.id });
+                      }}>
                       <LocaljiIcon name={getCategorySvgIconName(cat.name)} size={28} />
                     </TouchableOpacity>
                     <Text style={[styles.categoryLabel, { color: t.textSecondary }]} numberOfLines={1} ellipsizeMode="tail">

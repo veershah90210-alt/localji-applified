@@ -2,6 +2,8 @@ import React, { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, StatusBar, StyleSheet } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { triggerSelectionHaptic } from '../../Utils/haptics';
 import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import NotificationCard from '../../Component/NotificationCard';
@@ -18,6 +20,7 @@ const NotificationsScreen = props => {
     theme,
   } = useBasicContext();
   const t = theme || colors;
+  const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
@@ -34,7 +37,7 @@ const NotificationsScreen = props => {
 
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title="Notifications"
         subtitle="UPDATES & ALERTS"
@@ -47,7 +50,7 @@ const NotificationsScreen = props => {
         <FlatList
           data={notifications_array}
           keyExtractor={item => String(item.id)}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: 32 + insets.bottom }]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -66,7 +69,10 @@ const NotificationsScreen = props => {
           renderItem={({ item }) => (
             <NotificationCard
               item={item}
-              onPress={n => MarkNotificationRead(n.id, props)}
+              onPress={n => {
+                triggerSelectionHaptic();
+                MarkNotificationRead(n.id, props);
+              }}
             />
           )}
         />

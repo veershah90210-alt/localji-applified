@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCouponContext } from '../../context/coupon_context';
 import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
@@ -42,6 +43,7 @@ const SavingsItem = ({ item, t }) => (
 const SavingsScreen = props => {
   const { FetchSavings, savings_summary, savings_loading } = useCouponContext();
   const { theme } = useBasicContext();
+  const insets = useSafeAreaInsets();
   const t = theme || colors;
   const [refreshing, setRefreshing] = useState(false);
 
@@ -68,7 +70,7 @@ const SavingsScreen = props => {
         <FlatList
           data={savings_summary?.history || []}
           keyExtractor={item => String(item.id)}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: 32 + insets.bottom }]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

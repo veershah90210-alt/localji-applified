@@ -1,8 +1,11 @@
 import React, { useCallback } from 'react';
-import { View, Text, ScrollView, StatusBar, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Share, StatusBar, StyleSheet } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import QRCode from 'react-native-qrcode-svg';
+import { triggerSelectionHaptic } from '../../Utils/haptics';
 import { useCouponContext } from '../../context/coupon_context';
 import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
@@ -15,6 +18,7 @@ const CouponQRScreen = props => {
   const fallbackCoupon = props?.route?.params?.coupon;
   const { FetchCouponDetail, selected_coupon, coupon_detail_loading } = useCouponContext();
   const { theme } = useBasicContext();
+  const insets = useSafeAreaInsets();
   const t = theme || colors;
 
   useFocusEffect(
@@ -45,7 +49,9 @@ const CouponQRScreen = props => {
       {coupon_detail_loading && !coupon ? (
         <Loader />
       ) : (
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView
+          contentContainerStyle={[styles.scroll, { paddingBottom: 40 + insets.bottom }]}
+          showsVerticalScrollIndicator={false}>
           <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
             <View style={[styles.discountBadge, { backgroundColor: t.gold }]}>
               <Text style={[styles.discountText, { color: t.white }]}>{discountLabel}</Text>
@@ -70,9 +76,23 @@ const CouponQRScreen = props => {
                   </Text>
                 </View>
               )}
-              <Text selectable style={[styles.couponId, { color: t.textWhite }]}>
-                Coupon ID: {coupon?.coupon_code}
-              </Text>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => {
+                  if (!coupon?.coupon_code) return;
+                  triggerSelectionHaptic();
+                  Share.share({
+                    message: `My Localji coupon for ${coupon?.business_name}: ${coupon.coupon_code}`,
+                  }).catch(() => {});
+                }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text selectable style={[styles.couponId, { color: t.textWhite }]}>
+                  Coupon ID: {coupon?.coupon_code}
+                </Text>
+                {coupon?.coupon_code ? (
+                  <Ionicons name="share-outline" size={16} color={t.gold} />
+                ) : null}
+              </TouchableOpacity>
               <Text style={[styles.securityNote, { color: t.textMuted }]}>
                 Show this pass at the counter for instant verification — zero hassle, zero paper.
               </Text>

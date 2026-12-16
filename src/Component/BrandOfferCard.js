@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, Image, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import ScalePressable from './ScalePressable';
 import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 import { getBrandImageUri } from '../Utils/media';
@@ -9,14 +10,13 @@ const BrandOfferCard = ({ item, onPress, compact = false }) => {
   const { theme } = useBasicContext();
   const t = theme || colors;
   return (
-    <TouchableOpacity
+    <ScalePressable
       style={[
         styles.card,
         { backgroundColor: t.surface, borderColor: t.border },
         compact && styles.compactCard,
       ]}
-      onPress={() => onPress && onPress(item)}
-      activeOpacity={0.85}>
+      onPress={() => onPress && onPress(item)}>
       <View style={[styles.imageWrap, { backgroundColor: t.surfaceLight }]}>
         <Image
           source={{ uri: getBrandImageUri(item) }}
@@ -42,7 +42,7 @@ const BrandOfferCard = ({ item, onPress, compact = false }) => {
           </View>
         ) : null}
       </View>
-    </TouchableOpacity>
+    </ScalePressable>
   );
 };
 

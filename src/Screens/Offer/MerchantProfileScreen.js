@@ -4,6 +4,7 @@ import {
   Text,
   Image,
   ScrollView,
+  RefreshControl,
   TouchableOpacity,
   Modal,
   Linking,
@@ -11,7 +12,9 @@ import {
   StyleSheet,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { triggerSelectionHaptic } from '../../Utils/haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
@@ -42,7 +45,9 @@ const MerchantProfileScreen = props => {
   } = useOfferContext();
   const { theme, selected_location } = useBasicContext();
   const { user_info } = useLoginContext();
+  const insets = useSafeAreaInsets();
   const t = theme || colors;
+  const [refreshing, setRefreshing] = useState(false);
 
   const [reviewModal, setReviewModal] = useState(false);
   const [editingReview, setEditingReview] = useState(null);
@@ -74,6 +79,7 @@ const MerchantProfileScreen = props => {
     if (lat === null || lat === undefined || lng === null || lng === undefined) {
       return;
     }
+    triggerSelectionHaptic();
     const url = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
     Linking.openURL(url).catch(() => {
       Toast.show({
@@ -177,16 +183,34 @@ const MerchantProfileScreen = props => {
 
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title="Merchant Store"
         subtitle="LOCAL PARTNER"
         onBack={() => props.navigation.goBack()}
       />
-      {merchant_detail_loading || !merchant ? (
+      {(merchant_detail_loading && !refreshing) || !merchant ? (
         <Loader />
       ) : (
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView
+          contentContainerStyle={[styles.scroll, { paddingBottom: 40 + insets.bottom }]}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={async () => {
+                setRefreshing(true);
+                await FetchMerchantDetail(
+                  merchantId,
+                  { lat: selected_location?.latitude, lng: selected_location?.longitude },
+                  props,
+                );
+                setRefreshing(false);
+              }}
+              colors={[t.gold]}
+              tintColor={t.gold}
+            />
+          }>
           <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
             <View style={styles.galleryWrap}>
               <ScrollView

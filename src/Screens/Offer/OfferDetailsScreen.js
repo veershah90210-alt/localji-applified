@@ -16,6 +16,7 @@ import LocaljiIcon from '../../Component/LocaljiIcon';
 import colors from '../../Utils/colors';
 import { formatCurrency, formatDate } from '../../Utils/validation';
 import { getOfferImageUri } from '../../Utils/media';
+import { triggerSelectionHaptic, triggerSuccessHaptic } from '../../Utils/haptics';
 
 const OfferDetailsScreen = props => {
   const offerId = props?.route?.params?.offerId || props?.route?.params?.offer?.id;
@@ -29,12 +30,13 @@ const OfferDetailsScreen = props => {
     ReportOffer,
     report_loading,
   } = useOfferContext();
-  const { ClaimCoupon, claim_loading } = useCouponContext();
+  const { ClaimCoupon, claim_loading, wallet } = useCouponContext();
 
   const [reportModal, setReportModal] = useState(false);
   const [reportReason, setReportReason] = useState('Misleading offer details');
   const [reportDetails, setReportDetails] = useState('');
   const [justClaimed, setJustClaimed] = useState(false);
+  const [claimedCoupon, setClaimedCoupon] = useState(null);
 
   useEffect(() => {
     if (offerId) {
@@ -49,6 +51,7 @@ const OfferDetailsScreen = props => {
   const offer = selected_offer;
 
   const handleCallStore = async phone => {
+    triggerSelectionHaptic();
     const cleaned = String(phone || '').replace(/[^\d+]/g, '');
     if (!cleaned) {
       Toast.show({
@@ -71,9 +74,17 @@ const OfferDetailsScreen = props => {
 
   const handleGetCoupon = async () => {
     if (!offer?.campaign_id) return;
+    triggerSelectionHaptic();
     const claimed = await ClaimCoupon(offer.campaign_id, props);
     if (claimed) {
+      triggerSuccessHaptic();
       setJustClaimed(true);
+      setClaimedCoupon(claimed);
+      FetchOfferDetail(
+        offerId,
+        { lat: selected_location?.latitude, lng: selected_location?.longitude },
+        props,
+      );
       props.navigation.navigate('CouponQRScreen', { couponId: claimed.id, coupon: claimed });
     }
   };
@@ -101,9 +112,36 @@ const OfferDetailsScreen = props => {
       ? `${formatCurrency(offer.discount_value)} OFF`
       : 'SPECIAL OFFER';
 
+  const matchingWalletCoupon =
+    claimedCoupon ||
+    (wallet?.active || []).find(
+      c =>
+        (offer?.campaign_id && String(c.campaign_id) === String(offer.campaign_id)) ||
+        (offer?.id && String(c.offer_id) === String(offer.id)),
+    );
+
   const alreadyClaimed =
-    justClaimed || offer?.user_claimed_count >= (offer?.per_user_limit || 1);
-  const soldOut = (offer?.remaining_coupons || 0) <= 0;
+    justClaimed ||
+    Boolean(matchingWalletCoupon) ||
+    (offer?.user_claimed_count || 0) >= (offer?.per_user_limit || 1);
+
+  const displayRemaining = Math.max(
+    0,
+    (offer?.remaining_coupons || 0) - (justClaimed && (offer?.user_claimed_count || 0) === 0 ? 1 : 0),
+  );
+  const soldOut = displayRemaining <= 0;
+
+  const handleViewPass = () => {
+    triggerSelectionHaptic();
+    if (matchingWalletCoupon?.id) {
+      props.navigation.navigate('CouponQRScreen', {
+        couponId: matchingWalletCoupon.id,
+        coupon: matchingWalletCoupon,
+      });
+      return;
+    }
+    props.navigation.navigate('MainTab', { screen: 'WalletTab' });
+  };
 
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
@@ -117,7 +155,7 @@ const OfferDetailsScreen = props => {
       {detail_loading || !offer ? (
         <Loader />
       ) : (
-        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 48 + insets.bottom }]}>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 110 + insets.bottom }]}>
           <View style={[styles.heroCard, { backgroundColor: t.surface, borderColor: t.border }]}>
             <View style={[styles.heroImageWrap, { backgroundColor: t.surfaceLight }]}>
               <Image
@@ -178,7 +216,7 @@ const OfferDetailsScreen = props => {
             <View style={styles.infoRow}>
               <Text style={[styles.infoLabel, { color: t.textMuted }]}>Availability</Text>
               <Text style={[styles.infoValue, { color: soldOut ? t.danger : t.success }]}>
-                {soldOut ? 'Sold Out' : `${offer.remaining_coupons} coupons left`}
+                {soldOut ? 'Sold Out' : `${displayRemaining} coupons left`}
               </Text>
             </View>
           </View>
@@ -222,25 +260,6 @@ const OfferDetailsScreen = props => {
             </View>
           ) : null}
 
-          <CustomButton
-            title={
-              alreadyClaimed
-                ? 'Already in Wallet • View Pass'
-                : soldOut
-                ? 'All Coupons Claimed'
-                : 'Claim This Deal'
-            }
-            onPress={
-              alreadyClaimed
-                ? () => props.navigation.navigate('WalletTab')
-                : handleGetCoupon
-            }
-            loading={claim_loading}
-            disabled={soldOut && !alreadyClaimed}
-            icon="ticket-outline"
-            style={styles.claimBtn}
-          />
-
           <TouchableOpacity
             style={styles.reportBtn}
             onPress={() => setReportModal(true)}>
@@ -249,6 +268,32 @@ const OfferDetailsScreen = props => {
           </TouchableOpacity>
         </ScrollView>
       )}
+
+      {!detail_loading && offer ? (
+        <View
+          style={[
+            styles.stickyBar,
+            {
+              backgroundColor: t.surface,
+              borderTopColor: t.border,
+              paddingBottom: Math.max(insets.bottom, 12),
+            },
+          ]}>
+          <CustomButton
+            title={
+              alreadyClaimed
+                ? 'Already in Saved • View Pass'
+                : soldOut
+                ? 'All Coupons Claimed'
+                : 'Claim This Deal'
+            }
+            onPress={alreadyClaimed ? handleViewPass : handleGetCoupon}
+            loading={claim_loading}
+            disabled={soldOut && !alreadyClaimed}
+            icon={alreadyClaimed ? 'qr-code-outline' : 'ticket-outline'}
+          />
+        </View>
+      ) : null}
 
       <Modal visible={reportModal} transparent animationType="fade">
         <View style={[styles.modalOverlay, { backgroundColor: t.overlay }]}>
@@ -299,6 +344,15 @@ export default OfferDetailsScreen;
 const styles = StyleSheet.create({
   container: { flex: 1 },
   scroll: { padding: 16, paddingBottom: 40 },
+  stickyBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+  },
   heroCard: {
     backgroundColor: colors.surface,
     borderRadius: 10,

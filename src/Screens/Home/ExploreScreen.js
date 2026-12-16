@@ -24,8 +24,10 @@ import CustomHeader from '../../Component/CustomHeader';
 import GlassCard from '../../Component/GlassCard';
 import BrandOfferCard from '../../Component/BrandOfferCard';
 import Loader from '../../Component/Loader';
+import ListSkeleton from '../../Component/ListSkeleton';
 import EmptyState from '../../Component/EmptyState';
 import LocaljiIcon, { getCategorySvgIconName } from '../../Component/LocaljiIcon';
+import { triggerSelectionHaptic } from '../../Utils/haptics';
 import colors from '../../Utils/colors';
 import { getOfferImageUri, getMerchantImageUri } from '../../Utils/media';
 import { formatCurrency } from '../../Utils/validation';
@@ -291,7 +293,10 @@ const ExploreScreen = props => {
               key={tab.key}
               activeOpacity={0.85}
               style={[styles.tabPill, active && { backgroundColor: t.gold }]}
-              onPress={() => setTabMode(tab.key)}>
+              onPress={() => {
+                triggerSelectionHaptic();
+                setTabMode(tab.key);
+              }}>
               <Text style={[styles.tabText, { color: t.textMuted }, active && styles.tabTextActive]}>
                 {tab.label}
               </Text>
@@ -334,6 +339,7 @@ const ExploreScreen = props => {
               <TouchableOpacity
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 onPress={() => {
+                  triggerSelectionHaptic();
                   setQuery('');
                   setDebouncedQuery('');
                 }}>
@@ -346,7 +352,10 @@ const ExploreScreen = props => {
                 { backgroundColor: t.surfaceLight, borderColor: t.border },
                 (selectedCategory || minDiscount) && { backgroundColor: t.goldFaint, borderColor: t.gold },
               ]}
-              onPress={() => setSheetMode('filter')}>
+              onPress={() => {
+                triggerSelectionHaptic();
+                setSheetMode('filter');
+              }}>
               <LocaljiIcon
                 name="filter"
                 size={16}
@@ -402,7 +411,10 @@ const ExploreScreen = props => {
                       { backgroundColor: t.surface, borderColor: t.border },
                       active && { backgroundColor: t.gold, borderColor: t.gold },
                     ]}
-                    onPress={() => setSelectedCategory(active ? null : cat.id)}>
+                    onPress={() => {
+                      triggerSelectionHaptic();
+                      setSelectedCategory(active ? null : cat.id);
+                    }}>
                     <LocaljiIcon
                       name={getCategorySvgIconName(cat.name)}
                       size={14}
@@ -424,7 +436,7 @@ const ExploreScreen = props => {
           </View>
 
           {search_loading && !refreshing && (!search_results || search_results.length === 0) ? (
-            <Loader />
+            <ListSkeleton variant="grid" />
           ) : (
             <FlatList
               keyboardShouldPersistTaps="handled"
@@ -442,6 +454,7 @@ const ExploreScreen = props => {
               keyExtractor={item => String(item.id)}
               columnWrapperStyle={styles.gridRow}
               keyboardDismissMode="on-drag"
+              keyboardShouldPersistTaps="handled"
               bounces
               overScrollMode="always"
               decelerationRate="normal"
@@ -552,7 +565,7 @@ const ExploreScreen = props => {
             ) : null}
           </View>
           {merchants_list_loading && !refreshing && (!merchants_list_array || merchants_list_array.length === 0) ? (
-            <Loader />
+            <ListSkeleton variant="grid" />
           ) : (
             <FlatList
               keyboardShouldPersistTaps="handled"
@@ -570,6 +583,7 @@ const ExploreScreen = props => {
               keyExtractor={item => `m-${item.id}`}
               columnWrapperStyle={styles.gridRow}
               keyboardDismissMode="on-drag"
+              keyboardShouldPersistTaps="handled"
               bounces
               overScrollMode="always"
               decelerationRate="normal"

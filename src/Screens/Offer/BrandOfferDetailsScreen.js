@@ -1,20 +1,24 @@
 import React from 'react';
-import { View, Text, ScrollView, Linking, StatusBar, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Share, Linking, StatusBar, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
+import { triggerSelectionHaptic } from '../../Utils/haptics';
 import colors from '../../Utils/colors';
 import { formatDate } from '../../Utils/validation';
 
 const BrandOfferDetailsScreen = props => {
   const brandOffer = props?.route?.params?.brandOffer || {};
   const { theme } = useBasicContext();
+  const insets = useSafeAreaInsets();
   const t = theme || colors;
 
   const handleOpenOfficial = () => {
+    triggerSelectionHaptic();
     if (!brandOffer?.redemption_url) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
@@ -34,13 +38,15 @@ const BrandOfferDetailsScreen = props => {
 
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title={brandOffer.brand_name || 'Brand Offer'}
         subtitle="EXTERNAL BRAND PROMOTION"
         onBack={() => props.navigation.goBack()}
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: 40 + insets.bottom }]}
+        showsVerticalScrollIndicator={false}>
         <View style={styles.noticeBox}>
           <Ionicons name="information-circle-outline" size={20} color={t.info} />
           <Text style={[styles.noticeText, { color: t.textSecondary }]}>
@@ -54,10 +60,18 @@ const BrandOfferDetailsScreen = props => {
           <Text style={[styles.desc, { color: t.textSecondary }]}>{brandOffer.description}</Text>
 
           {brandOffer.coupon_code ? (
-            <View style={[styles.codeBox, { backgroundColor: t.background, borderColor: t.gold }]}>
-              <Text style={[styles.codeLabel, { color: t.textMuted }]}>PROMO CODE</Text>
-              <Text style={[styles.codeValue, { color: t.gold }]}>{brandOffer.coupon_code}</Text>
-            </View>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => {
+                triggerSelectionHaptic();
+                Share.share({
+                  message: `${brandOffer.brand_name || 'Brand'} promo code: ${brandOffer.coupon_code}`,
+                }).catch(() => {});
+              }}
+              style={[styles.codeBox, { backgroundColor: t.background, borderColor: t.gold }]}>
+              <Text style={[styles.codeLabel, { color: t.textMuted }]}>PROMO CODE • TAP TO SHARE</Text>
+              <Text selectable style={[styles.codeValue, { color: t.gold }]}>{brandOffer.coupon_code}</Text>
+            </TouchableOpacity>
           ) : null}
 
           <View style={styles.metaRow}>

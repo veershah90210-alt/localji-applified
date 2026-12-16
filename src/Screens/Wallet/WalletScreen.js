@@ -9,13 +9,15 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { triggerSelectionHaptic } from '../../Utils/haptics';
 import { useCouponContext } from '../../context/coupon_context';
 import { useBasicContext } from '../../context/basic_context';
 import { useLoginContext } from '../../context/login_context';
 import { useTabBarVisibility } from '../../context/tab_bar_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CouponCard from '../../Component/CouponCard';
-import Loader from '../../Component/Loader';
+import ListSkeleton from '../../Component/ListSkeleton';
 import EmptyState from '../../Component/EmptyState';
 import colors from '../../Utils/colors';
 import { fonts } from '../../Utils/typography';
@@ -25,6 +27,7 @@ const WalletScreen = props => {
   const { theme } = useBasicContext();
   const { token } = useLoginContext();
   const { onScrollOffset, onScrollEnd } = useTabBarVisibility();
+  const insets = useSafeAreaInsets();
   const t = theme || colors;
   const [activeTab, setActiveTab] = useState('active');
   const [refreshing, setRefreshing] = useState(false);
@@ -57,7 +60,10 @@ const WalletScreen = props => {
           <TouchableOpacity
             key={tab.key}
             style={[styles.tabBtn, activeTab === tab.key && styles.tabBtnActive]}
-            onPress={() => setActiveTab(tab.key)}>
+            onPress={() => {
+              triggerSelectionHaptic();
+              setActiveTab(tab.key);
+            }}>
             <Text
               style={[
                 styles.tabText,
@@ -70,12 +76,12 @@ const WalletScreen = props => {
       </View>
 
       {wallet_loading && !refreshing && currentList.length === 0 && !(wallet?.active?.length || wallet?.redeemed?.length || wallet?.expired?.length) ? (
-        <Loader />
+        <ListSkeleton variant="list" />
       ) : (
         <FlatList
           data={currentList}
           keyExtractor={item => String(item.id)}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: 110 + insets.bottom }]}
           scrollEventThrottle={16}
           onScroll={e => onScrollOffset(e.nativeEvent.contentOffset.y)}
           onScrollEndDrag={onScrollEnd}

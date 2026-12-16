@@ -18,12 +18,22 @@ const coupon_reducer = (state, action) => {
   switch (action.type) {
     case CLAIM_COUPON_BEGIN:
       return { ...state, claim_loading: true };
-    case CLAIM_COUPON_SUCCESS:
+    case CLAIM_COUPON_SUCCESS: {
+      const claimed = action.payload || null;
+      const prevActive = state.wallet?.active || [];
+      const nextActive = claimed
+        ? [claimed, ...prevActive.filter(c => String(c.id) !== String(claimed.id))]
+        : prevActive;
       return {
         ...state,
         claim_loading: false,
-        last_claimed_coupon: action.payload || null,
+        last_claimed_coupon: claimed,
+        wallet: {
+          ...(state.wallet || { active: [], redeemed: [], expired: [] }),
+          active: nextActive,
+        },
       };
+    }
     case CLAIM_COUPON_ERROR:
       return { ...state, claim_loading: false };
 
