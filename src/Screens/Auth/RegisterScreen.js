@@ -15,6 +15,7 @@ import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import LocaljiLogo from '../../Component/LocaljiLogo';
+import LocaljiIcon from '../../Component/LocaljiIcon';
 import { isValidEmail, isValidMobile, isNonEmpty } from '../../Utils/validation';
 import { fonts } from '../../Utils/typography';
 
@@ -119,10 +120,11 @@ const RegisterScreen = props => {
                 style={[styles.roleCard, active && styles.roleCardActive]}
                 onPress={() => setRole(item.key)}>
                 <View style={[styles.roleIconBox, active && styles.roleIconBoxActive]}>
-                  <Ionicons
-                    name={item.icon}
+                  <LocaljiIcon
+                    name={item.key === 'customer' ? 'customer' : 'business'}
                     size={20}
-                    color={active ? '#FFFFFF' : '#FF6200'}
+                    inkColor={active ? '#FFFFFF' : undefined}
+                    accentColor={active ? '#FFFFFF' : undefined}
                   />
                 </View>
                 <Text style={[styles.roleTitle, active && styles.roleTitleActive]}>

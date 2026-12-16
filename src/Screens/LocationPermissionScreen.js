@@ -13,6 +13,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
 import ScalePressable from '../Component/ScalePressable';
 import LocaljiLogo from '../Component/LocaljiLogo';
+import LocaljiIcon from '../Component/LocaljiIcon';
 import { fonts } from '../Utils/typography';
 
 const LocationPermissionScreen = () => {
@@ -40,10 +41,9 @@ const LocationPermissionScreen = () => {
 
       <View style={styles.centerBlock}>
         <View style={[styles.iconCircle, { backgroundColor: t.goldFaint, borderColor: t.border }]}>
-          <Ionicons
-            name={isGpsError ? 'navigate-outline' : 'location'}
+          <LocaljiIcon
+            name={isGpsError ? 'directions' : 'location'}
             size={36}
-            color={t.gold}
           />
         </View>
 

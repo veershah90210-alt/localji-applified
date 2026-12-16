@@ -26,9 +26,10 @@ import HomeSkeleton from '../../Component/HomeSkeleton';
 import EmptyState from '../../Component/EmptyState';
 import ScalePressable from '../../Component/ScalePressable';
 import FadeImage from '../../Component/FadeImage';
+import LocaljiIcon, { getCategorySvgIconName } from '../../Component/LocaljiIcon';
 import { triggerLightImpact } from '../../Utils/haptics';
 import colors from '../../Utils/colors';
-import { getCategoryIconSource, getOfferImageUri } from '../../Utils/media';
+import { getOfferImageUri } from '../../Utils/media';
 import { formatCurrency } from '../../Utils/validation';
 import { fonts } from '../../Utils/typography';
 
@@ -261,36 +262,21 @@ const HomeScreen = props => {
                 },
               ]}>
               <View style={styles.categoryRowCompact}>
-                {topCategories.map(cat => {
-                  const iconSource = getCategoryIconSource(cat.name);
-                  return (
-                    <TouchableOpacity
-                      key={cat.id}
-                      activeOpacity={0.8}
-                      style={[
-                        styles.categoryTileCompact,
-                        { backgroundColor: t.surfaceLight, borderColor: t.border },
-                      ]}
-                      onPress={() => {
-                        triggerLightImpact();
-                        props.navigation.navigate('ExploreTab', { categoryId: cat.id });
-                      }}>
-                      {iconSource ? (
-                        <Image
-                          source={iconSource}
-                          style={styles.categoryIcon}
-                          resizeMode="contain"
-                        />
-                      ) : (
-                        <Ionicons
-                          name={cat.icon || 'pricetag-outline'}
-                          size={18}
-                          color="#FC8019"
-                        />
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
+                {topCategories.map(cat => (
+                  <TouchableOpacity
+                    key={cat.id}
+                    activeOpacity={0.8}
+                    style={[
+                      styles.categoryTileCompact,
+                      { backgroundColor: t.surfaceLight, borderColor: t.border },
+                    ]}
+                    onPress={() => {
+                      triggerLightImpact();
+                      props.navigation.navigate('ExploreTab', { categoryId: cat.id });
+                    }}>
+                    <LocaljiIcon name={getCategorySvgIconName(cat.name)} size={20} />
+                  </TouchableOpacity>
+                ))}
               </View>
               <TouchableOpacity
                 activeOpacity={0.85}
@@ -299,9 +285,9 @@ const HomeScreen = props => {
                   { backgroundColor: t.background, borderColor: t.border },
                 ]}
                 onPress={() => props.navigation.navigate('ExploreTab')}>
-                <Ionicons name="search" size={16} color={t.gold} />
+                <LocaljiIcon name="search" size={16} />
                 <Text style={[styles.compactSearchPlaceholder, { color: t.textMuted }]} numberOfLines={1} ellipsizeMode="tail">
-                  Search for stores, cafes, or deals
+                  Search stores, restaurants, or deals
                 </Text>
               </TouchableOpacity>
             </Animated.View>
@@ -319,7 +305,7 @@ const HomeScreen = props => {
             )}
             onScrollEndDrag={onScrollEnd}
             onMomentumScrollEnd={onScrollEnd}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 + insets.bottom }]}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
@@ -343,39 +329,24 @@ const HomeScreen = props => {
                 }
               }}>
               <View style={styles.categoryGrid}>
-                {topCategories.map(cat => {
-                  const iconSource = getCategoryIconSource(cat.name);
-                  return (
-                    <View key={cat.id} style={styles.categoryCell}>
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        style={[
-                          styles.categoryTile,
-                          { backgroundColor: t.surfaceLight, borderColor: t.border },
-                        ]}
-                        onPress={() =>
-                          props.navigation.navigate('ExploreTab', { categoryId: cat.id })
-                        }>
-                        {iconSource ? (
-                          <Image
-                            source={iconSource}
-                            style={styles.categoryIcon}
-                            resizeMode="contain"
-                          />
-                        ) : (
-                          <Ionicons
-                            name={cat.icon || 'pricetag-outline'}
-                            size={22}
-                            color={t.gold}
-                          />
-                        )}
-                      </TouchableOpacity>
-                      <Text style={[styles.categoryLabel, { color: t.textSecondary }]} numberOfLines={1} ellipsizeMode="tail">
-                        {cat.name}
-                      </Text>
-                    </View>
-                  );
-                })}
+                {topCategories.map(cat => (
+                  <View key={cat.id} style={styles.categoryCell}>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      style={[
+                        styles.categoryTile,
+                        { backgroundColor: t.surfaceLight, borderColor: t.border },
+                      ]}
+                      onPress={() =>
+                        props.navigation.navigate('ExploreTab', { categoryId: cat.id })
+                      }>
+                      <LocaljiIcon name={getCategorySvgIconName(cat.name)} size={28} />
+                    </TouchableOpacity>
+                    <Text style={[styles.categoryLabel, { color: t.textSecondary }]} numberOfLines={1} ellipsizeMode="tail">
+                      {cat.name}
+                    </Text>
+                  </View>
+                ))}
               </View>
             </View>
           ) : null}
@@ -405,9 +376,9 @@ const HomeScreen = props => {
                 { backgroundColor: t.surface, borderColor: t.border },
               ]}
               onPress={() => props.navigation.navigate('ExploreTab')}>
-              <Ionicons name="search" size={18} color={t.gold} />
+              <LocaljiIcon name="search" size={18} />
               <Text style={[styles.searchPlaceholder, { color: t.textMuted }]} numberOfLines={1} ellipsizeMode="tail">
-                Search for stores, cafes, or deals
+                Search stores, restaurants, or deals
               </Text>
             </TouchableOpacity>
           </Animated.View>
@@ -421,7 +392,7 @@ const HomeScreen = props => {
             ]}
             onPress={() => props.navigation.navigate('SavingsScreen')}>
             <View style={[styles.savingsIconBox, { backgroundColor: t.surfaceMint }]}>
-              <Ionicons name="wallet-outline" size={20} color={t.success} />
+              <LocaljiIcon name="savings" size={20} accentColor={t.success} />
             </View>
             <View style={styles.savingsTextWrap}>
               <Text style={[styles.savingsTitle, { color: t.textWhite }]} numberOfLines={1} ellipsizeMode="tail">
@@ -688,7 +659,7 @@ const HomeScreen = props => {
                         <View style={[styles.verticalDealBadge, { backgroundColor: t.goldFaint }]}>
                           <Text style={[styles.verticalDealBadgeText, { color: t.gold }]}>{discountLabel}</Text>
                         </View>
-                        <Text style={[styles.verticalDealTitle, { color: t.textWhite }]} numberOfLines={1}>
+                        <Text style={[styles.verticalDealTitle, { color: t.textWhite }]} numberOfLines={2}>
                           {item.title}
                         </Text>
                         <Text style={[styles.verticalDealMeta, { color: t.textMuted }]} numberOfLines={1}>
@@ -743,7 +714,7 @@ const HomeScreen = props => {
                       props.navigation.navigate('BrandOfferDetailsScreen', { offer: brand })
                     }>
                     <View style={[styles.brandIconCircle, { backgroundColor: t.goldFaint }]}>
-                      <Ionicons name="pricetag-outline" size={18} color={t.gold} />
+                      <LocaljiIcon name="offers" size={18} />
                     </View>
                     <View style={styles.verticalDealBody}>
                       <Text style={[styles.brandName, { color: t.gold }]}>{brand.brand_name}</Text>
@@ -819,7 +790,7 @@ const HomeScreen = props => {
             ]}
             onPress={() => props.navigation.navigate('ExploreTab')}>
             <View style={[styles.exploreCtaIcon, { backgroundColor: t.goldFaint }]}>
-              <Ionicons name="compass-outline" size={20} color={t.gold} />
+              <LocaljiIcon name="explore" size={20} />
             </View>
             <View style={styles.savingsTextWrap}>
               <Text style={[styles.exploreCtaTitle, { color: t.textWhite }]} numberOfLines={1} ellipsizeMode="tail">

@@ -25,6 +25,7 @@ import GlassCard from '../../Component/GlassCard';
 import BrandOfferCard from '../../Component/BrandOfferCard';
 import Loader from '../../Component/Loader';
 import EmptyState from '../../Component/EmptyState';
+import LocaljiIcon, { getCategorySvgIconName } from '../../Component/LocaljiIcon';
 import colors from '../../Utils/colors';
 import { getOfferImageUri, getMerchantImageUri } from '../../Utils/media';
 import { formatCurrency } from '../../Utils/validation';
@@ -66,7 +67,7 @@ const ScalePressable = ({ children, onPress, style }) => {
   );
 };
 
-const OfferGridCard = ({ item, onPress, t }) => {
+const OfferGridCard = React.memo(({ item, onPress, t }) => {
   const discountLabel =
     item?.discount_type === 'percentage'
       ? `${item.discount_value}% OFF`
@@ -88,7 +89,7 @@ const OfferGridCard = ({ item, onPress, t }) => {
           </View>
           {item?.distance_km !== null && item?.distance_km !== undefined ? (
             <View style={styles.distanceBadge}>
-              <Ionicons name="location" size={10} color="#FFFFFF" />
+              <LocaljiIcon name="location" size={10} inkColor="#FFFFFF" accentColor="#FFFFFF" />
               <Text style={styles.distanceBadgeText}>{item.distance_km} km</Text>
             </View>
           ) : null}
@@ -110,9 +111,9 @@ const OfferGridCard = ({ item, onPress, t }) => {
       </GlassCard>
     </ScalePressable>
   );
-};
+});
 
-const MerchantGridCard = ({ item, onPress, t }) => (
+const MerchantGridCard = React.memo(({ item, onPress, t }) => (
   <ScalePressable style={styles.gridCol} onPress={() => onPress(item)}>
     <GlassCard style={[styles.gridCard, { backgroundColor: t.surface, borderColor: t.border }]}>
       <View style={[styles.thumbWrap, { backgroundColor: t.surfaceLight }]}>
@@ -123,7 +124,10 @@ const MerchantGridCard = ({ item, onPress, t }) => (
         />
         <View style={styles.dealsBadge}>
           <Text style={styles.dealsBadgeText}>
-            {item?.active_campaigns_count || 0} deals
+            {(() => {
+              const count = item?.active_campaigns_count || 0;
+              return `${count} ${count === 1 ? 'deal' : 'deals'}`;
+            })()}
           </Text>
         </View>
       </View>
@@ -143,7 +147,7 @@ const MerchantGridCard = ({ item, onPress, t }) => (
       </View>
     </GlassCard>
   </ScalePressable>
-);
+));
 
 const ExploreScreen = props => {
   const initialCategory = props?.route?.params?.categoryId || null;
@@ -307,7 +311,7 @@ const ExploreScreen = props => {
                 borderColor: searchFocused ? t.gold : t.border,
               },
             ]}>
-            <Ionicons name="search" size={18} color={t.gold} />
+            <LocaljiIcon name="search" size={18} />
             <TextInput
               value={query}
               onChangeText={setQuery}
@@ -317,7 +321,7 @@ const ExploreScreen = props => {
               }}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setSearchFocused(false)}
-              placeholder="Search deals, stores, cafes..."
+              placeholder="Search deals, stores, restaurants..."
               placeholderTextColor={t.textMuted}
               style={[styles.searchInput, { color: t.textWhite }]}
               returnKeyType="search"
@@ -343,10 +347,10 @@ const ExploreScreen = props => {
                 (selectedCategory || minDiscount) && { backgroundColor: t.goldFaint, borderColor: t.gold },
               ]}
               onPress={() => setSheetMode('filter')}>
-              <Ionicons
-                name="options-outline"
+              <LocaljiIcon
+                name="filter"
                 size={16}
-                color={selectedCategory || minDiscount ? t.gold : t.textMuted}
+                active={Boolean(selectedCategory || minDiscount)}
               />
             </TouchableOpacity>
             <TouchableOpacity
@@ -356,10 +360,10 @@ const ExploreScreen = props => {
                 sortBy !== 'recent' && { backgroundColor: t.goldFaint, borderColor: t.gold },
               ]}
               onPress={() => setSheetMode('sort')}>
-              <Ionicons
-                name="swap-vertical-outline"
+              <LocaljiIcon
+                name="sort"
                 size={16}
-                color={sortBy !== 'recent' ? t.gold : t.textMuted}
+                active={sortBy !== 'recent'}
               />
             </TouchableOpacity>
           </View>
@@ -399,10 +403,11 @@ const ExploreScreen = props => {
                       active && { backgroundColor: t.gold, borderColor: t.gold },
                     ]}
                     onPress={() => setSelectedCategory(active ? null : cat.id)}>
-                    <Ionicons
-                      name={cat.icon || 'pricetag-outline'}
-                      size={13}
-                      color={active ? '#FFFFFF' : t.gold}
+                    <LocaljiIcon
+                      name={getCategorySvgIconName(cat.name)}
+                      size={14}
+                      inkColor={active ? '#FFFFFF' : undefined}
+                      accentColor={active ? '#FFFFFF' : undefined}
                     />
                     <Text
                       style={[
@@ -423,6 +428,10 @@ const ExploreScreen = props => {
           ) : (
             <FlatList
               keyboardShouldPersistTaps="handled"
+              removeClippedSubviews
+              initialNumToRender={8}
+              maxToRenderPerBatch={8}
+              windowSize={5}
               scrollEventThrottle={16}
           onScroll={e => onScrollOffset(e.nativeEvent.contentOffset.y)}
           onScrollEndDrag={onScrollEnd}
@@ -456,7 +465,6 @@ const ExploreScreen = props => {
                       })
                     }>
                     <GlassCard peach style={styles.spotlightCard}>
-                      <View style={styles.spotlightTopHighlight} />
                       <View style={styles.spotlightRow}>
                         <Image
                           source={{ uri: getOfferImageUri(spotlightOffer) }}
@@ -513,7 +521,7 @@ const ExploreScreen = props => {
               styles.searchBox,
               { backgroundColor: t.surface, borderColor: searchFocused ? t.gold : t.border },
             ]}>
-            <Ionicons name="search" size={18} color={t.gold} />
+            <LocaljiIcon name="search" size={18} />
             <TextInput
               value={merchantQuery}
               onChangeText={setMerchantQuery}
@@ -548,6 +556,10 @@ const ExploreScreen = props => {
           ) : (
             <FlatList
               keyboardShouldPersistTaps="handled"
+              removeClippedSubviews
+              initialNumToRender={8}
+              maxToRenderPerBatch={8}
+              windowSize={5}
               scrollEventThrottle={16}
           onScroll={e => onScrollOffset(e.nativeEvent.contentOffset.y)}
           onScrollEndDrag={onScrollEnd}

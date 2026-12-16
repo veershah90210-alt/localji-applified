@@ -3,8 +3,25 @@ import { Text, ActivityIndicator, StyleSheet, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
 import ScalePressable from './ScalePressable';
+import LocaljiIcon from './LocaljiIcon';
 import colors from '../Utils/colors';
 import { fonts } from '../Utils/typography';
+
+const BUTTON_ICON_MAP = {
+  'log-in-outline': 'login',
+  'log-out-outline': 'logout',
+  'checkmark-circle-outline': 'success',
+  'ticket-outline': 'coupons',
+  'grid-outline': 'all',
+  'shield-checkmark-outline': 'verified',
+  'qr-code-outline': 'scan',
+  'create-outline': 'edit',
+  'share-social-outline': 'share',
+  'call-outline': 'call',
+  'storefront-outline': 'business',
+  'person-outline': 'customer',
+  'search-outline': 'search',
+};
 
 const CustomButton = ({
   title,
@@ -48,12 +65,22 @@ const CustomButton = ({
       ) : (
         <View style={styles.content}>
           {icon ? (
-            <Ionicons
-              name={icon}
-              size={18}
-              color={labelColor}
-              style={styles.icon}
-            />
+            BUTTON_ICON_MAP[icon] ? (
+              <LocaljiIcon
+                name={BUTTON_ICON_MAP[icon]}
+                size={18}
+                inkColor={labelColor}
+                accentColor={labelColor}
+                style={styles.icon}
+              />
+            ) : (
+              <Ionicons
+                name={icon}
+                size={18}
+                color={labelColor}
+                style={styles.icon}
+              />
+            )
           ) : null}
           <Text style={[styles.text, { color: labelColor }, textStyle]}>
             {title}

@@ -82,6 +82,46 @@ function runMigrations(db = getDb()) {
   if (!merchantCols.includes('address_source')) {
     db.exec("ALTER TABLE merchants ADD COLUMN address_source TEXT NOT NULL DEFAULT 'manual'");
   }
+
+  // Idempotent migration from legacy category names to the new 8-category taxonomy
+  const categoryRenames = [
+    ['Fashion & Retail', 'Fashion', 'shirt-outline'],
+    ['Groceries', 'Jewellery', 'diamond-outline'],
+    ['Entertainment', 'Furniture', 'bed-outline'],
+    ['Food & Dining', 'Restaurants', 'restaurant-outline'],
+    ['Salon & Spa', 'Beauty', 'sparkles-outline'],
+    ['Fitness & Gym', 'Fitness', 'barbell-outline'],
+    ['Cafes & Bakery', 'Hotels', 'business-outline'],
+    ['Electronics', 'Electronics', 'headset-outline'],
+  ];
+  const checkCatStmt = db.prepare('SELECT id FROM categories WHERE name = ?');
+  const renameCatStmt = db.prepare('UPDATE categories SET name = ?, icon = ? WHERE name = ?');
+  const updateCatIconStmt = db.prepare('UPDATE categories SET icon = ? WHERE name = ?');
+  for (const [oldName, newName, newIcon] of categoryRenames) {
+    if (oldName === newName) {
+      updateCatIconStmt.run(newIcon, oldName);
+      continue;
+    }
+    const oldRow = checkCatStmt.get(oldName);
+    const newRow = checkCatStmt.get(newName);
+    if (oldRow && !newRow) {
+      renameCatStmt.run(newName, newIcon, oldName);
+    }
+  }
+
+  // Remove any legacy mismatched stores or stores without a valid category
+  const legacyMismatched = [
+    'GreenBasket Organic Market',
+    'CineDome Bowling & Arcade',
+    'Koramangala Roast & Brew',
+    'Crumb & Butter Patisserie',
+    'Saffron & Steam Cafe',
+  ];
+  const delLegacyMerchant = db.prepare('DELETE FROM merchants WHERE business_name = ?');
+  for (const name of legacyMismatched) {
+    delLegacyMerchant.run(name);
+  }
+  db.exec('DELETE FROM merchants WHERE category_id IS NULL OR category_id NOT IN (SELECT id FROM categories)');
 }
 
 function withTransaction(fn, db = getDb()) {

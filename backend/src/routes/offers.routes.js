@@ -20,6 +20,7 @@ function baseOfferQuery() {
     SELECT
       o.id, o.title, o.description, o.terms, o.image_url, o.views_count, o.is_featured, o.created_at,
       m.id AS merchant_id, m.business_name, m.address, m.city, m.latitude, m.longitude, m.contact_number,
+      m.images_json AS merchant_images_json,
       c.id AS category_id, c.name AS category_name,
       cc.id AS campaign_id, cc.discount_type, cc.discount_value, cc.min_purchase, cc.max_discount,
       cc.total_limit, cc.issued_count, cc.per_user_limit, cc.valid_from, cc.valid_until, cc.status AS campaign_status

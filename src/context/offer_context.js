@@ -77,7 +77,7 @@ export const Offerprovider = ({ children }) => {
 
   // Pre-warm categories/home_feed from AsyncStorage on app boot for instant HomeScreen render
   React.useEffect(() => {
-    getCached('home:latest', 5 * 60 * 1000)
+    getCached('home_v2:latest', 5 * 60 * 1000)
       .then(cached => {
         if (cached?.data) {
           dispatch({ type: GET_HOME_FEED_SUCCESS, payload: cached.data });
@@ -95,7 +95,7 @@ export const Offerprovider = ({ children }) => {
   };
 
   const FetchHomeFeed = async (locationParams = {}, props, force = false) => {
-    const cacheKey = `home:${locationParams?.city || 'gps'}:${Math.round((locationParams?.lat || 0) * 100)}:${Math.round((locationParams?.lng || 0) * 100)}`;
+    const cacheKey = `home_v2:${locationParams?.city || 'gps'}:${Math.round((locationParams?.lat || 0) * 100)}:${Math.round((locationParams?.lng || 0) * 100)}`;
     const cached = !force ? await getCached(cacheKey, 90 * 1000) : null;
     if (cached) {
       dispatch({ type: GET_HOME_FEED_SUCCESS, payload: cached.data });
@@ -111,7 +111,7 @@ export const Offerprovider = ({ children }) => {
       });
       if (res.data?.success === 1 || res.data?.status === 'success') {
         await setCached(cacheKey, res.data.data);
-        await setCached('home:latest', res.data.data);
+        await setCached('home_v2:latest', res.data.data);
         dispatch({ type: GET_HOME_FEED_SUCCESS, payload: res.data.data });
       } else if (!cached) {
         dispatch({ type: GET_HOME_FEED_ERROR });
@@ -125,7 +125,7 @@ export const Offerprovider = ({ children }) => {
   };
 
   const SearchOffers = async (params = {}, props, force = false) => {
-    const cacheKey = `search:${JSON.stringify(params)}`;
+    const cacheKey = `search_v2:${JSON.stringify(params)}`;
     const cached = !force ? await getCached(cacheKey, 60 * 1000) : null;
     if (cached) {
       dispatch({ type: SEARCH_OFFERS_SUCCESS, payload: cached.data });
@@ -354,7 +354,7 @@ export const Offerprovider = ({ children }) => {
   };
 
   const FetchBrandOffers = async (force = false) => {
-    const cached = !force ? await getCached('brand_offers', 2 * 60 * 1000) : null;
+    const cached = !force ? await getCached('brand_offers_v2', 2 * 60 * 1000) : null;
     if (cached) {
       dispatch({ type: GET_BRAND_OFFERS_SUCCESS, payload: cached.data });
       if (cached.isFresh) return;
@@ -365,7 +365,7 @@ export const Offerprovider = ({ children }) => {
       const headers = await authHeaders();
       const res = await axios.get(get_brand_offers_url, { headers });
       if (res.data?.success === 1 || res.data?.status === 'success') {
-        await setCached('brand_offers', res.data.data);
+        await setCached('brand_offers_v2', res.data.data);
         dispatch({ type: GET_BRAND_OFFERS_SUCCESS, payload: res.data.data });
       } else if (!cached) {
         dispatch({ type: GET_BRAND_OFFERS_ERROR });
@@ -379,7 +379,7 @@ export const Offerprovider = ({ children }) => {
   };
 
   const FetchMerchantsList = async (params = {}, force = false) => {
-    const cacheKey = `merchants:${JSON.stringify(params)}`;
+    const cacheKey = `merchants_v2:${JSON.stringify(params)}`;
     const cached = !force ? await getCached(cacheKey, 60 * 1000) : null;
     if (cached) {
       dispatch({ type: 'GET_MERCHANTS_LIST_SUCCESS', payload: cached.data });

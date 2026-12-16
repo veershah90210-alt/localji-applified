@@ -1,15 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  ScrollView,
-  TouchableOpacity,
-  Modal,
-  Linking,
-  StatusBar,
-  StyleSheet,
-} from 'react-native';
+import { View, Text, Image, ScrollView, TouchableOpacity, Modal, Linking, StatusBar, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
@@ -21,6 +12,7 @@ import CustomButton from '../../Component/CustomButton';
 import CustomInput from '../../Component/CustomInput';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import Loader from '../../Component/Loader';
+import LocaljiIcon from '../../Component/LocaljiIcon';
 import colors from '../../Utils/colors';
 import { formatCurrency, formatDate } from '../../Utils/validation';
 import { getOfferImageUri } from '../../Utils/media';
@@ -29,6 +21,7 @@ const OfferDetailsScreen = props => {
   const offerId = props?.route?.params?.offerId || props?.route?.params?.offer?.id;
   const { selected_location, theme } = useBasicContext();
   const t = theme || colors;
+  const insets = useSafeAreaInsets();
   const {
     FetchOfferDetail,
     selected_offer,
@@ -124,7 +117,7 @@ const OfferDetailsScreen = props => {
       {detail_loading || !offer ? (
         <Loader />
       ) : (
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 48 + insets.bottom }]}>
           <View style={[styles.heroCard, { backgroundColor: t.surface, borderColor: t.border }]}>
             <View style={[styles.heroImageWrap, { backgroundColor: t.surfaceLight }]}>
               <Image
@@ -138,8 +131,8 @@ const OfferDetailsScreen = props => {
                     {discountLabel}
                   </Text>
                 </View>
-                <View style={styles.typeBadge}>
-                  <Text style={styles.typeText}>LOCALJI IN-STORE</Text>
+                <View style={[styles.typeBadge, { backgroundColor: t.surface, borderColor: t.border }]}>
+                  <Text style={[styles.typeText, { color: t.textWhite }]}>LOCALJI IN-STORE</Text>
                 </View>
               </View>
             </View>
@@ -193,7 +186,7 @@ const OfferDetailsScreen = props => {
           <View style={[styles.infoCard, { backgroundColor: t.surface, borderColor: t.border }]}>
             <Text style={[styles.sectionHeading, { color: t.gold }]}>MERCHANT LOCATION & CONTACT</Text>
             <View style={styles.locRow}>
-              <Ionicons name="location-outline" size={18} color={t.gold} />
+              <LocaljiIcon name="location" size={18} inkColor={t.textSecondary} accentColor={t.textSecondary} />
               <Text style={[styles.locText, { color: t.textSecondary }]}>
                 {offer.address}
                 {offer.city &&
@@ -210,13 +203,13 @@ const OfferDetailsScreen = props => {
                 activeOpacity={0.75}
                 style={styles.locRow}
                 onPress={() => handleCallStore(offer.contact_number)}>
-                <Ionicons name="call-outline" size={18} color={t.gold} />
+                <LocaljiIcon name="call" size={18} inkColor={t.textSecondary} accentColor={t.textSecondary} />
                 <Text style={[styles.locText, { color: t.textSecondary, flex: 1 }]}>
                   {offer.contact_number}
                 </Text>
-                <View style={[styles.callPill, { backgroundColor: t.goldFaint, borderColor: t.gold }]}>
-                  <Ionicons name="call" size={12} color={t.gold} />
-                  <Text style={[styles.callPillText, { color: t.gold }]}>Call Store</Text>
+                <View style={[styles.callPill, { backgroundColor: t.surfaceLight, borderColor: t.border }]}>
+                  <LocaljiIcon name="call" size={12} inkColor={t.textWhite} accentColor={t.textWhite} />
+                  <Text style={[styles.callPillText, { color: t.textWhite }]}>Call Store</Text>
                 </View>
               </TouchableOpacity>
             ) : null}

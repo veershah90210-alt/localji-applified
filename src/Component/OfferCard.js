@@ -4,6 +4,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
 import ScalePressable from './ScalePressable';
 import FadeImage from './FadeImage';
+import LocaljiIcon from './LocaljiIcon';
 import colors from '../Utils/colors';
 import { getOfferImageUri } from '../Utils/media';
 import { typography, spacing, fonts } from '../Utils/typography';
@@ -43,7 +44,7 @@ const OfferCard = ({ item, onPress, compact = false, hero = false }) => {
         </View>
         {item?.distance_km !== null && item?.distance_km !== undefined ? (
           <View style={styles.distanceBadge}>
-            <Ionicons name="location" size={11} color="#FFFFFF" />
+            <LocaljiIcon name="location" size={11} inkColor="#FFFFFF" accentColor="#FFFFFF" />
             <Text style={styles.distanceText}>{item.distance_km} km</Text>
           </View>
         ) : null}

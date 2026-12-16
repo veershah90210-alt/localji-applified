@@ -11,6 +11,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { useCouponContext } from '../../context/coupon_context';
 import { useBasicContext } from '../../context/basic_context';
+import { useLoginContext } from '../../context/login_context';
 import { useTabBarVisibility } from '../../context/tab_bar_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CouponCard from '../../Component/CouponCard';
@@ -22,6 +23,7 @@ import { fonts } from '../../Utils/typography';
 const WalletScreen = props => {
   const { FetchWallet, wallet, wallet_loading } = useCouponContext();
   const { theme } = useBasicContext();
+  const { token } = useLoginContext();
   const { onScrollOffset, onScrollEnd } = useTabBarVisibility();
   const t = theme || colors;
   const [activeTab, setActiveTab] = useState('active');
@@ -29,8 +31,9 @@ const WalletScreen = props => {
 
   useFocusEffect(
     useCallback(() => {
+      if (!token) return;
       FetchWallet(props);
-    }, []),
+    }, [token]),
   );
 
   const onRefresh = async () => {

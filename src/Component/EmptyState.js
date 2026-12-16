@@ -5,6 +5,19 @@ import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 import { fonts } from '../Utils/typography';
 import CustomButton from './CustomButton';
+import LocaljiIcon from './LocaljiIcon';
+
+const ICON_MAP = {
+  'pricetag-outline': 'offers',
+  'wallet-outline': 'wallet',
+  'location-outline': 'location',
+  'search-outline': 'search',
+  'storefront-outline': 'shop',
+  'globe-outline': 'deals',
+  'trending-up-outline': 'savings',
+  'notifications-outline': 'notifications',
+  'heart-outline': 'save',
+};
 
 const EmptyState = ({
   icon = 'pricetag-outline',
@@ -15,10 +28,15 @@ const EmptyState = ({
 }) => {
   const { theme } = useBasicContext();
   const t = theme || colors;
+  const mappedIcon = ICON_MAP[icon];
   return (
     <View style={styles.container}>
       <View style={[styles.iconWrap, { backgroundColor: t.goldFaint }]}>
-        <Ionicons name={icon} size={34} color={t.gold} />
+        {mappedIcon ? (
+          <LocaljiIcon name={mappedIcon} size={34} />
+        ) : (
+          <Ionicons name={icon} size={34} color={t.gold} />
+        )}
       </View>
       <Text style={[styles.title, { color: t.textWhite }]}>{title}</Text>
       <Text style={[styles.subtitle, { color: t.textMuted }]}>{subtitle}</Text>

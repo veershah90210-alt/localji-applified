@@ -13,6 +13,7 @@ import { useLoginContext } from '../../context/login_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
 import Loader from '../../Component/Loader';
+import LocaljiIcon, { getCategorySvgIconName } from '../../Component/LocaljiIcon';
 import colors from '../../Utils/colors';
 import { fonts } from '../../Utils/typography';
 
@@ -68,10 +69,11 @@ const OnboardingInterestsScreen = props => {
                     active && { backgroundColor: t.gold, borderColor: t.gold },
                   ]}
                   onPress={() => toggleCategory(cat.id)}>
-                  <Ionicons
-                    name={cat.icon || 'pricetag-outline'}
-                    size={18}
-                    color={active ? t.white : t.gold}
+                  <LocaljiIcon
+                    name={getCategorySvgIconName(cat.name)}
+                    size={20}
+                    inkColor={active ? '#FFFFFF' : undefined}
+                    accentColor={active ? '#FFFFFF' : undefined}
                   />
                   <Text
                     style={[

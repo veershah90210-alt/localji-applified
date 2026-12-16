@@ -33,9 +33,9 @@ const CustomInput = ({
       <View
         style={[
           styles.inputBox,
-          { backgroundColor: '#FFF9F4', borderColor: 'rgba(255, 130, 40, 0.22)' },
+          { backgroundColor: t.surfaceLight, borderColor: t.border },
           multiline && styles.multilineBox,
-          isFocused && { borderColor: '#FF6200', borderWidth: 1.5, backgroundColor: '#FFFFFF' },
+          isFocused && { borderColor: t.gold, borderWidth: 1.5, backgroundColor: t.surface },
           !editable && styles.disabledBox,
         ]}>
         {icon ? (
@@ -50,7 +50,7 @@ const CustomInput = ({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor="#8C7F75"
+          placeholderTextColor={t.textMuted}
           secureTextEntry={hidePassword}
           keyboardType={keyboardType}
           multiline={multiline}
@@ -63,7 +63,7 @@ const CustomInput = ({
             keyboardAware?.registerFocusedInput?.(wrapperRef.current);
           }}
           onBlur={() => setIsFocused(false)}
-          style={[styles.input, { color: '#1A1512' }, multiline && styles.multilineInput]}
+          style={[styles.input, { color: t.textWhite }, multiline && styles.multilineInput]}
         />
         {secureTextEntry ? (
           <TouchableOpacity onPress={() => setHidePassword(prev => !prev)}>

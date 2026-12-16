@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
 import LocaljiLogo from './LocaljiLogo';
+import LocaljiIcon from './LocaljiIcon';
 import colors from '../Utils/colors';
 import { fonts } from '../Utils/typography';
 
@@ -49,7 +50,13 @@ const CustomHeader = ({
             activeOpacity={0.75}
             style={[styles.iconBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
             onPress={onRightPress}>
-            <Ionicons name={rightIcon} size={20} color={t.textWhite} />
+            {rightIcon === 'settings-outline' ? (
+              <LocaljiIcon name="settings" size={20} />
+            ) : rightIcon === 'notifications-outline' ? (
+              <LocaljiIcon name="notifications" size={20} />
+            ) : (
+              <Ionicons name={rightIcon} size={20} color={t.textWhite} />
+            )}
             {rightBadgeCount > 0 ? (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>

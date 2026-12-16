@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useBasicContext } from '../context/basic_context';
 import ScalePressable from './ScalePressable';
+import LocaljiIcon from './LocaljiIcon';
 import colors from '../Utils/colors';
 import { formatCurrency, formatDate } from '../Utils/validation';
 import { fonts } from '../Utils/typography';
@@ -67,7 +68,7 @@ const CouponCard = ({ item, onPress }) => {
 
       {status === 'active' ? (
         <View style={[styles.qrHintRow, { backgroundColor: t.goldFaint }]}>
-          <Ionicons name="qr-code-outline" size={16} color={t.gold} />
+          <LocaljiIcon name="qr_code" size={16} />
           <Text style={[styles.qrHintText, { color: t.gold }]}>
             Redeem in-store
           </Text>

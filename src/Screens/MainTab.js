@@ -9,6 +9,7 @@ import { useBasicContext } from '../context/basic_context';
 import { TabBarProvider, useTabBarVisibility } from '../context/tab_bar_context';
 import { triggerSelectionHaptic } from '../Utils/haptics';
 import LocaljiLogo from '../Component/LocaljiLogo';
+import LocaljiIcon from '../Component/LocaljiIcon';
 import colors from '../Utils/colors';
 import { fonts } from '../Utils/typography';
 
@@ -62,7 +63,7 @@ const CustomerTopHeader = () => {
             style={tabStyles.locationPill}
             disabled={gps_loading}
             onPress={() => DetectAndPinpointCity(true)}>
-            <Ionicons name="location" size={13} color={t.gold} />
+            <LocaljiIcon name="location" size={13} inkColor={t.textSecondary} accentColor={t.textSecondary} />
             <Text style={[tabStyles.locationText, { color: t.textSecondary }]} numberOfLines={1} ellipsizeMode="tail">
               {gps_loading ? 'Locating...' : selected_location?.city || 'Locating...'}
             </Text>
@@ -80,7 +81,7 @@ const CustomerTopHeader = () => {
             },
           ]}
           onPress={() => navigation.navigate('SavingsScreen')}>
-          <Ionicons name="wallet-outline" size={13} color={t.success} />
+          <LocaljiIcon name="savings" size={13} accentColor={t.success} />
           <Text style={[tabStyles.savedPillText, { color: t.success }]} numberOfLines={1}>
             ₹{totalSaved}
           </Text>
@@ -90,7 +91,7 @@ const CustomerTopHeader = () => {
           activeOpacity={0.8}
           style={[tabStyles.notifBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
           onPress={() => navigation.navigate('NotificationsScreen')}>
-          <Ionicons name="notifications-outline" size={19} color={t.textWhite} />
+          <LocaljiIcon name="notifications" size={19} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -173,8 +174,8 @@ const MainTab = () => {
           headerShown: false,
           tabBarStyle: {
             backgroundColor: t.surface,
-            borderTopColor: t.border,
-            borderTopWidth: 1,
+            borderTopColor: 'transparent',
+            borderTopWidth: 0,
             height: 62 + Math.max(insets.bottom, 8),
             paddingBottom: Math.max(insets.bottom, 8),
             paddingTop: 6,
@@ -199,38 +200,27 @@ const MainTab = () => {
           fontWeight: '800',
           marginTop: 2,
         },
-        tabBarIcon: ({ focused, color, size }) => {
-          let iconName = 'home-outline';
-          if (route.name === 'HomeTab') iconName = focused ? 'home' : 'home-outline';
-          else if (route.name === 'ExploreTab')
-            iconName = focused ? 'compass' : 'compass-outline';
-          else if (route.name === 'WalletTab')
-            iconName = focused ? 'wallet' : 'wallet-outline';
-          else if (route.name === 'SavingsTab')
-            iconName = focused ? 'cash' : 'cash-outline';
-          else if (route.name === 'MerchantDashTab')
-            iconName = focused ? 'stats-chart' : 'stats-chart-outline';
-          else if (route.name === 'CampaignsTab')
-            iconName = focused ? 'pricetags' : 'pricetags-outline';
-          else if (route.name === 'ScannerTab')
-            iconName = focused ? 'qr-code' : 'qr-code-outline';
-          else if (route.name === 'AdminDashTab')
-            iconName = focused ? 'grid' : 'grid-outline';
-          else if (route.name === 'AdminMerchantsTab')
-            iconName = focused ? 'storefront' : 'storefront-outline';
-          else if (route.name === 'AdminModerationTab')
-            iconName = focused ? 'shield-checkmark' : 'shield-checkmark-outline';
-          else if (route.name === 'AdminBrandsTab')
-            iconName = focused ? 'globe' : 'globe-outline';
-          else if (route.name === 'ProfileTab')
-            iconName = focused ? 'person' : 'person-outline';
+        tabBarIcon: ({ focused }) => {
+          let iconName = 'home';
+          if (route.name === 'HomeTab') iconName = 'home';
+          else if (route.name === 'ExploreTab') iconName = 'explore';
+          else if (route.name === 'WalletTab') iconName = 'saved';
+          else if (route.name === 'SavingsTab') iconName = 'savings';
+          else if (route.name === 'MerchantDashTab') iconName = 'savings';
+          else if (route.name === 'CampaignsTab') iconName = 'offers';
+          else if (route.name === 'ScannerTab') iconName = 'scan';
+          else if (route.name === 'AdminDashTab') iconName = 'all';
+          else if (route.name === 'AdminMerchantsTab') iconName = 'business';
+          else if (route.name === 'AdminModerationTab') iconName = 'verified';
+          else if (route.name === 'AdminBrandsTab') iconName = 'deals';
+          else if (route.name === 'ProfileTab') iconName = 'profile';
           return (
             <View
               style={[
                 tabStyles.iconPill,
-                focused && { backgroundColor: 'rgba(255, 98, 0, 0.12)' },
+                focused && { backgroundColor: 'rgba(252, 128, 25, 0.14)' },
               ]}>
-              <Ionicons name={iconName} size={20} color={color} />
+              <LocaljiIcon name={iconName} size={20} active={focused} />
             </View>
           );
         },
@@ -301,7 +291,7 @@ const MainTab = () => {
           <Tab.Screen
             name="WalletTab"
             component={WalletScreen}
-            options={{ tabBarLabel: 'Wallet' }}
+            options={{ tabBarLabel: 'Saved' }}
           />
         </>
       )}
@@ -349,6 +339,8 @@ const tabStyles = StyleSheet.create({
   locationPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: 'transparent',
     gap: 3,
     marginTop: 1,
   },

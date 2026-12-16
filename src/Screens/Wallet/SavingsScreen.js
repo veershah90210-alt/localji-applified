@@ -14,6 +14,7 @@ import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import Loader from '../../Component/Loader';
 import EmptyState from '../../Component/EmptyState';
+import LocaljiIcon from '../../Component/LocaljiIcon';
 import colors from '../../Utils/colors';
 import { formatCurrency, formatDate } from '../../Utils/validation';
 import { fonts } from '../../Utils/typography';
@@ -80,7 +81,7 @@ const SavingsScreen = props => {
             <View style={styles.summaryWrap}>
               <View style={[styles.summaryCard, { backgroundColor: t.surface, borderColor: t.border }]}>
                 <View style={styles.summaryIconWrap}>
-                  <Ionicons name="checkmark-circle" size={26} color="#1BA672" />
+                  <LocaljiIcon name="total_savings" size={26} accentColor="#1BA672" />
                 </View>
                 <Text style={styles.totalLabel}>TOTAL CONFIRMED SAVINGS</Text>
                 <Text style={styles.totalValue}>

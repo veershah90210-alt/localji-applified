@@ -23,7 +23,16 @@ import { useMerchantContext } from '../../context/merchant_context';
 import GlassCard from '../../Component/GlassCard';
 import CustomButton from '../../Component/CustomButton';
 import LocaljiLogo from '../../Component/LocaljiLogo';
+import LocaljiIcon from '../../Component/LocaljiIcon';
 import colors from '../../Utils/colors';
+
+const PROFILE_ICON_MAP = {
+  'person-outline': 'edit',
+  'storefront-outline': 'business',
+  'heart-outline': 'save',
+  'help-circle-outline': 'help',
+  'log-out-outline': 'logout',
+};
 import { fonts } from '../../Utils/typography';
 
 const { width: SCREEN_W } = Dimensions.get('window');
@@ -60,14 +69,14 @@ const ScaleRow = ({ children, onPress, style, disabled = false }) => {
         onPressOut={handlePressOut}
         onPress={onPress}
         style={styles.scaleRowTouchable}>
-        {children}
+        <View style={styles.scaleRowInner}>{children}</View>
       </TouchableOpacity>
     </Animated.View>
   );
 };
 
 const ProfileScreen = props => {
-  const { user_info, setLogout, DeleteAccount, RefreshProfile } = useLoginContext();
+  const { user_info, token, setLogout, DeleteAccount, RefreshProfile } = useLoginContext();
   const insets = useSafeAreaInsets();
   const { theme, theme_mode, ToggleThemeMode } = useBasicContext();
   const {
@@ -89,12 +98,13 @@ const ProfileScreen = props => {
 
   useFocusEffect(
     useCallback(() => {
+      if (!token) return;
       FetchStaffInvitations(props);
       RefreshProfile();
       if (user_info?.role === 'merchant') {
         FetchMerchantDashboard(props);
       }
-    }, [user_info?.role]),
+    }, [token, user_info?.role]),
   );
 
   const stats = user_info?.stats || {};
@@ -126,31 +136,41 @@ const ProfileScreen = props => {
     <ScaleRow
       onPress={onPress}
       style={[
-        styles.settingRow,
         !isLast && [styles.settingDivider, { borderBottomColor: t.border }],
       ]}>
-      <View
-        style={[
-          styles.settingIconWrap,
-          { backgroundColor: danger ? 'rgba(220, 38, 38, 0.14)' : t.goldFaint },
-        ]}>
-        <Ionicons
-          name={icon}
-          size={18}
-          color={danger ? t.danger : t.gold}
-        />
-      </View>
-      <View style={styles.settingTextWrap}>
-        <Text
-          style={[styles.settingLabel, { color: t.textWhite }, danger && { color: t.danger }]}
-          numberOfLines={1}>
-          {label}
-        </Text>
-        {subtitle ? (
-          <Text style={[styles.settingSub, { color: t.textMuted }]} numberOfLines={1}>
-            {subtitle}
+      <View style={styles.settingRow}>
+        <View
+          style={[
+            styles.settingIconWrap,
+            { backgroundColor: danger ? 'rgba(220, 38, 38, 0.14)' : t.goldFaint },
+          ]}>
+          {PROFILE_ICON_MAP[icon] ? (
+            <LocaljiIcon
+              name={PROFILE_ICON_MAP[icon]}
+              size={18}
+              inkColor={danger ? t.danger : undefined}
+              accentColor={danger ? t.danger : undefined}
+            />
+          ) : (
+            <Ionicons
+              name={icon}
+              size={18}
+              color={danger ? t.danger : t.gold}
+            />
+          )}
+        </View>
+        <View style={styles.settingTextWrap}>
+          <Text
+            style={[styles.settingLabel, { color: t.textWhite }, danger && { color: t.danger }]}
+            numberOfLines={1}>
+            {label}
           </Text>
-        ) : null}
+          {subtitle ? (
+            <Text style={[styles.settingSub, { color: t.textMuted }]} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
       </View>
     </ScaleRow>
   );
@@ -191,12 +211,12 @@ const ProfileScreen = props => {
           activeOpacity={0.75}
           style={[styles.navIconBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
           onPress={() => props.navigation.navigate('NotificationsScreen')}>
-          <Ionicons name="notifications-outline" size={20} color={t.gold} />
+          <LocaljiIcon name="notifications" size={20} />
         </TouchableOpacity>
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: 120 + insets.bottom }]}
         bounces
         overScrollMode="always"
         decelerationRate="normal"
@@ -228,7 +248,7 @@ const ProfileScreen = props => {
               activeOpacity={0.85}
               style={[styles.editBadgeBtn, { borderColor: t.background }]}
               onPress={() => props.navigation.navigate('EditProfileScreen')}>
-              <Ionicons name="camera-outline" size={14} color="#FFFFFF" />
+              <LocaljiIcon name="camera" size={14} inkColor="#FFFFFF" accentColor="#FFFFFF" />
             </TouchableOpacity>
           </View>
 
@@ -246,7 +266,7 @@ const ProfileScreen = props => {
 
           <View style={styles.identityPills}>
             <View style={[styles.cityPill, { backgroundColor: t.surface, borderColor: t.border }]}>
-              <Ionicons name="location-outline" size={13} color={t.gold} />
+              <LocaljiIcon name="location" size={13} />
               <Text style={[styles.cityPillText, { color: t.textWhite }]} numberOfLines={1}>
                 {displayCity}
               </Text>
@@ -260,7 +280,7 @@ const ProfileScreen = props => {
             ) : null}
             {isMerchant && (merchant_profile?.business_name || user_info?.merchant?.business_name) ? (
               <View style={[styles.cityPill, { backgroundColor: t.surface, borderColor: t.border }]}>
-                <Ionicons name="storefront-outline" size={13} color={t.gold} />
+                <LocaljiIcon name="business" size={13} />
                 <Text style={[styles.cityPillText, { color: t.textWhite }]} numberOfLines={1}>
                   {merchant_profile?.business_name || user_info?.merchant?.business_name}
                 </Text>
@@ -484,13 +504,13 @@ const ProfileScreen = props => {
 
         {/* Dedicated Logout Pill Card */}
         <ScaleRow onPress={() => setLogoutModal(true)}>
-          <GlassCard style={styles.logoutCard}>
-            <Ionicons name="log-out-outline" size={20} color="#DC2626" />
-            <Text style={styles.logoutText}>Log Out</Text>
+          <GlassCard style={[styles.logoutCard, { backgroundColor: t.surface, borderColor: 'rgba(220, 38, 38, 0.35)' }]}>
+            <LocaljiIcon name="logout" size={20} inkColor={t.danger} accentColor={t.danger} />
+            <Text style={[styles.logoutText, { color: t.danger }]}>Log Out</Text>
           </GlassCard>
         </ScaleRow>
 
-        <Text style={styles.versionText}>Localji • Version 1.0.0</Text>
+        <Text style={[styles.versionText, { color: t.textMuted }]}>Localji • Version 1.0.0</Text>
       </ScrollView>
 
       {/* Support Modal */}
@@ -735,6 +755,7 @@ const styles = StyleSheet.create({
   },
   statCol: { flex: 1 },
   scaleRowTouchable: { width: '100%' },
+  scaleRowInner: { width: '100%' },
   statCard: {
     width: '100%',
     borderRadius: 16,
@@ -804,10 +825,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: 24,
+    borderRadius: 16,
     paddingVertical: 15,
-    backgroundColor: 'rgba(255, 255, 255, 0.90)',
-    borderColor: 'rgba(220, 38, 38, 0.22)',
   },
   logoutText: {
     fontSize: 15,

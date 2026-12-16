@@ -8,11 +8,12 @@ import { useAdminContext } from '../../context/admin_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
+import LocaljiIcon, { getCategorySvgIconName } from '../../Component/LocaljiIcon';
 import colors from '../../Utils/colors';
 
 const CategoryRow = ({ item, t }) => (
   <View style={[styles.catRow, { backgroundColor: t.surface, borderColor: t.border }]}>
-    <Ionicons name={item.icon || 'pricetag-outline'} size={20} color={t.gold} />
+    <LocaljiIcon name={getCategorySvgIconName(item.name)} size={22} />
     <Text style={[styles.catName, { color: t.textWhite }]}>{item.name}</Text>
   </View>
 );

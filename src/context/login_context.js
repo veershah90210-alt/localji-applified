@@ -4,6 +4,7 @@ import axios from 'axios';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import login_reducer from '../reducer/login_reducer';
 import { invalidateCache } from '../Utils/cache';
+import { resetToLogin } from '../Utils/navigationRef';
 import {
   ACCEPT_HEADER,
   login_check_url,
@@ -170,8 +171,9 @@ export const Loginprovider = ({ children }) => {
     await AsyncStorage.multiRemove(['token', 'refresh_token', 'user_info', 'islogin']);
     await invalidateCache();
     dispatch({ type: LOGOUT_SUCCESS });
+    resetToLogin();
     if (props?.navigation?.reset) {
-      props.navigation.reset({ index: 0, routes: [{ name: 'SplashScreen' }] });
+      props.navigation.reset({ index: 0, routes: [{ name: 'LoginScreen' }] });
     }
   };
 

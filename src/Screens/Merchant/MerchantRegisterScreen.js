@@ -21,6 +21,7 @@ import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import StoreAddressPicker from '../../Component/StoreAddressPicker';
+import LocaljiIcon, { getCategorySvgIconName } from '../../Component/LocaljiIcon';
 import colors from '../../Utils/colors';
 import { requestCameraPermission, requestStoragePermission } from '../../Utils/permissions';
 import { isNonEmpty, isValidEmail, isValidMobile } from '../../Utils/validation';
@@ -278,6 +279,22 @@ const MerchantRegisterScreen = props => {
             valueField="value"
             value={categoryId}
             placeholder="Select Category"
+            renderLeftIcon={() => {
+              const selectedCat = categoryOptions.find(c => c.value === categoryId);
+              return selectedCat ? (
+                <View style={{ marginRight: 8 }}>
+                  <LocaljiIcon name={getCategorySvgIconName(selectedCat.label)} size={18} />
+                </View>
+              ) : null;
+            }}
+            renderItem={item => (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12 }}>
+                <LocaljiIcon name={getCategorySvgIconName(item.label)} size={18} />
+                <Text style={{ color: t.textWhite, fontSize: 14, fontWeight: '600' }}>
+                  {item.label}
+                </Text>
+              </View>
+            )}
             onChange={item => setCategoryId(item.value)}
           />
 

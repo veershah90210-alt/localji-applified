@@ -31,7 +31,10 @@ const MerchantCard = ({ item, onPress, compact = false }) => {
             { backgroundColor: 'rgba(2, 6, 12, 0.78)' },
           ]}>
           <Text style={[styles.dealsText, { color: '#FFFFFF' }]}>
-            {item?.active_campaigns_count || 0} OFFERS
+            {(() => {
+              const count = item?.active_campaigns_count || 0;
+              return `${count} ${count === 1 ? 'OFFER' : 'OFFERS'}`;
+            })()}
           </Text>
         </View>
       </View>

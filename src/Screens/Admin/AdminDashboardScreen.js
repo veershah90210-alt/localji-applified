@@ -15,19 +15,36 @@ import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
 import Loader from '../../Component/Loader';
+import LocaljiIcon from '../../Component/LocaljiIcon';
 import colors from '../../Utils/colors';
 import { formatCurrency } from '../../Utils/validation';
 import { fonts } from '../../Utils/typography';
 
-const MetricCard = ({ label, value, icon, t, accent = '#FF5A00', bg = '#FFF1E6' }) => (
-  <View style={[styles.metricBox, { backgroundColor: t.surface, borderColor: t.border }]}>
-    <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: bg, justifyContent: 'center', alignItems: 'center' }}>
-      <Ionicons name={icon} size={20} color={accent} />
+const METRIC_ICON_MAP = {
+  'people-outline': 'customer',
+  'storefront-outline': 'business',
+  'time-outline': 'warning',
+  'pricetag-outline': 'offers',
+  'ticket-outline': 'coupons',
+  'checkmark-done-outline': 'redemptions',
+};
+
+const MetricCard = ({ label, value, icon, t, accent = '#FF5A00', bg = '#FFF1E6' }) => {
+  const mapped = METRIC_ICON_MAP[icon];
+  return (
+    <View style={[styles.metricBox, { backgroundColor: t.surface, borderColor: t.border }]}>
+      <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: bg, justifyContent: 'center', alignItems: 'center' }}>
+        {mapped ? (
+          <LocaljiIcon name={mapped} size={20} accentColor={accent} />
+        ) : (
+          <Ionicons name={icon} size={20} color={accent} />
+        )}
+      </View>
+      <Text style={[styles.metricValue, { color: t.textWhite, fontFamily: fonts.display }]}>{value}</Text>
+      <Text style={[styles.metricLabel, { color: t.textMuted, fontFamily: fonts.medium }]}>{label}</Text>
     </View>
-    <Text style={[styles.metricValue, { color: t.textWhite, fontFamily: fonts.display }]}>{value}</Text>
-    <Text style={[styles.metricLabel, { color: t.textMuted, fontFamily: fonts.medium }]}>{label}</Text>
-  </View>
-);
+  );
+};
 
 const AdminDashboardScreen = props => {
   const { FetchAdminAnalytics, analytics, analytics_loading } = useAdminContext();

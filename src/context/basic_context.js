@@ -84,7 +84,7 @@ export const Basicprovider = ({ children }) => {
         }
       })
       .catch(() => {});
-    getCached('categories', 5 * 60 * 1000)
+    getCached('categories_v2', 5 * 60 * 1000)
       .then(cached => {
         if (cached?.data) {
           dispatch({ type: GET_CATEGORIES_SUCCESS, payload: cached.data });
@@ -100,7 +100,7 @@ export const Basicprovider = ({ children }) => {
   };
 
   const FetchCategories = async (force = false) => {
-    const cached = !force ? await getCached('categories', 5 * 60 * 1000) : null;
+    const cached = !force ? await getCached('categories_v2', 5 * 60 * 1000) : null;
     if (cached) {
       dispatch({ type: GET_CATEGORIES_SUCCESS, payload: cached.data });
       if (cached.isFresh) return;
@@ -112,7 +112,7 @@ export const Basicprovider = ({ children }) => {
         headers: { Accept: ACCEPT_HEADER },
       });
       if (res.data?.success === 1 || res.data?.status === 'success') {
-        await setCached('categories', res.data.data);
+        await setCached('categories_v2', res.data.data);
         dispatch({ type: GET_CATEGORIES_SUCCESS, payload: res.data.data });
       } else if (!cached) {
         dispatch({ type: GET_CATEGORIES_ERROR });

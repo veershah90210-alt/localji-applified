@@ -18,6 +18,7 @@ import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification
 import { useOfferContext } from '../../context/offer_context';
 import { useBasicContext } from '../../context/basic_context';
 import { useLoginContext } from '../../context/login_context';
+import LocaljiIcon from '../../Component/LocaljiIcon';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
 import CustomInput from '../../Component/CustomInput';
@@ -274,8 +275,8 @@ const MerchantProfileScreen = props => {
               style={styles.detailItem}
               onPress={openInGoogleMaps}
               disabled={!merchant.latitude || !merchant.longitude}>
-              <View style={[styles.detailIconCircle, { backgroundColor: t.goldFaint }]}>
-                <Ionicons name="location-outline" size={16} color={t.gold} />
+              <View style={[styles.detailIconCircle, { backgroundColor: t.surfaceLight }]}>
+                <LocaljiIcon name="location" size={16} inkColor={t.textSecondary} accentColor={t.textSecondary} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.infoText, { color: t.textSecondary }]}>
@@ -284,8 +285,8 @@ const MerchantProfileScreen = props => {
                 </Text>
                 {merchant.latitude && merchant.longitude ? (
                   <View style={styles.mapsLinkRow}>
-                    <Ionicons name="navigate-outline" size={13} color={t.gold} />
-                    <Text style={[styles.mapsLinkText, { color: t.gold }]}>
+                    <LocaljiIcon name="directions" size={13} inkColor={t.textWhite} accentColor={t.textWhite} />
+                    <Text style={[styles.mapsLinkText, { color: t.textWhite }]}>
                       Open in Google Maps
                     </Text>
                   </View>
@@ -309,16 +310,16 @@ const MerchantProfileScreen = props => {
                     });
                   }
                 }}>
-                <View style={[styles.detailIconCircle, { backgroundColor: t.goldFaint }]}>
-                  <Ionicons name="call-outline" size={16} color={t.gold} />
+                <View style={[styles.detailIconCircle, { backgroundColor: t.surfaceLight }]}>
+                  <LocaljiIcon name="call" size={16} inkColor={t.textSecondary} accentColor={t.textSecondary} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.infoText, { color: t.textSecondary }]}>
                     {merchant.contact_number}
                   </Text>
                   <View style={styles.mapsLinkRow}>
-                    <Ionicons name="call" size={12} color={t.gold} />
-                    <Text style={[styles.mapsLinkText, { color: t.gold }]}>
+                    <LocaljiIcon name="call" size={12} inkColor={t.textWhite} accentColor={t.textWhite} />
+                    <Text style={[styles.mapsLinkText, { color: t.textWhite }]}>
                       Call Store
                     </Text>
                   </View>

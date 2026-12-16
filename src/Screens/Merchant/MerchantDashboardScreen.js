@@ -18,20 +18,40 @@ import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
 import ReviewCard from '../../Component/ReviewCard';
 import Loader from '../../Component/Loader';
+import LocaljiIcon from '../../Component/LocaljiIcon';
 import colors from '../../Utils/colors';
 import { ACCEPT_HEADER, BASE_URL } from '../../Utils/baseUrl';
 import { formatCurrency, formatDate } from '../../Utils/validation';
 import { fonts } from '../../Utils/typography';
 
-const StatBox = ({ label, value, icon, t, accent = '#FF5A00', bg = '#FFF1E6' }) => (
-  <View style={[styles.statBox, { backgroundColor: t.surface, borderColor: t.border }]}>
-    <View style={[styles.statIconCircle, { backgroundColor: bg }]}>
-      <Ionicons name={icon} size={20} color={accent} />
+const STAT_ICON_MAP = {
+  'pricetag-outline': 'offers',
+  'pricetags-outline': 'offers',
+  'ticket-outline': 'coupons',
+  'checkmark-done-outline': 'redemptions',
+  'checkmark-circle-outline': 'verified',
+  'eye-outline': 'explore',
+  'cash-outline': 'savings',
+  'star-outline': 'rate',
+  'people-outline': 'customer',
+};
+
+const StatBox = ({ label, value, icon, t, accent = '#FF5A00', bg = '#FFF1E6' }) => {
+  const mapped = STAT_ICON_MAP[icon];
+  return (
+    <View style={[styles.statBox, { backgroundColor: t.surface, borderColor: t.border }]}>
+      <View style={[styles.statIconCircle, { backgroundColor: bg }]}>
+        {mapped ? (
+          <LocaljiIcon name={mapped} size={20} accentColor={accent} />
+        ) : (
+          <Ionicons name={icon} size={20} color={accent} />
+        )}
+      </View>
+      <Text style={[styles.statVal, { color: t.textWhite, fontFamily: fonts.display }]}>{value}</Text>
+      <Text style={[styles.statLabel, { color: t.textMuted, fontFamily: fonts.medium }]}>{label}</Text>
     </View>
-    <Text style={[styles.statVal, { color: t.textWhite, fontFamily: fonts.display }]}>{value}</Text>
-    <Text style={[styles.statLabel, { color: t.textMuted, fontFamily: fonts.medium }]}>{label}</Text>
-  </View>
-);
+  );
+};
 
 const MerchantDashboardScreen = props => {
   const {

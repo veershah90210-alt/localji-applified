@@ -16,6 +16,7 @@ import CustomInput from '../Component/CustomInput';
 import CustomButton from '../Component/CustomButton';
 import KeyboardAwareContainer from '../Component/KeyboardAwareContainer';
 import LocaljiLogo from '../Component/LocaljiLogo';
+import LocaljiIcon from '../Component/LocaljiIcon';
 import colors from '../Utils/colors';
 import { isValidEmail, isNonEmpty } from '../Utils/validation';
 import { fonts } from '../Utils/typography';
@@ -100,7 +101,7 @@ const LoginScreen = props => {
           activeOpacity={0.8}
           style={[styles.secondaryPill, { backgroundColor: t.surface, borderColor: t.border }]}
           onPress={() => props.navigation.navigate('RegisterScreen')}>
-          <Ionicons name="person-add-outline" size={16} color={t.gold} />
+          <LocaljiIcon name="signup" size={16} />
           <Text style={[styles.secondaryPillText, { color: t.textMuted }]}>
             New to Localji? <Text style={[styles.secondaryBold, { color: t.gold }]}>Create an account</Text>
           </Text>

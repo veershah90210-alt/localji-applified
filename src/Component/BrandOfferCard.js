@@ -12,18 +12,18 @@ const BrandOfferCard = ({ item, onPress, compact = false }) => {
     <TouchableOpacity
       style={[
         styles.card,
-        { backgroundColor: t.surface },
+        { backgroundColor: t.surface, borderColor: t.border },
         compact && styles.compactCard,
       ]}
       onPress={() => onPress && onPress(item)}
       activeOpacity={0.85}>
-      <View style={styles.imageWrap}>
+      <View style={[styles.imageWrap, { backgroundColor: t.surfaceLight }]}>
         <Image
           source={{ uri: getBrandImageUri(item) }}
           style={styles.coverImage}
           resizeMode="cover"
         />
-        <View style={styles.brandBadge}>
+        <View style={[styles.brandBadge, { backgroundColor: t.gold }]}>
           <Text style={styles.brandText}>{item?.brand_name || 'BRAND'}</Text>
         </View>
         <View style={styles.extBadge}>
@@ -37,8 +37,8 @@ const BrandOfferCard = ({ item, onPress, compact = false }) => {
           {item?.title}
         </Text>
         {item?.coupon_code ? (
-          <View style={styles.codeBox}>
-            <Text style={styles.codeValue}>{item.coupon_code}</Text>
+          <View style={[styles.codeBox, { backgroundColor: t.goldFaint, borderColor: t.gold }]}>
+            <Text style={[styles.codeValue, { color: t.gold }]}>{item.coupon_code}</Text>
           </View>
         ) : null}
       </View>
