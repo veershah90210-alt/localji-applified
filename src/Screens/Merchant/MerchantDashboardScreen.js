@@ -36,15 +36,17 @@ const STAT_ICON_MAP = {
   'people-outline': 'customer',
 };
 
-const StatBox = ({ label, value, icon, t, accent = '#FF5A00', bg = '#FFF1E6' }) => {
+const StatBox = ({ label, value, icon, t, accent, bg }) => {
   const mapped = STAT_ICON_MAP[icon];
+  const resolvedAccent = accent || t?.gold || '#FF5A00';
+  const resolvedBg = bg || t?.goldFaint || '#FFF1E6';
   return (
     <View style={[styles.statBox, { backgroundColor: t.surface, borderColor: t.border }]}>
-      <View style={[styles.statIconCircle, { backgroundColor: bg }]}>
+      <View style={[styles.statIconCircle, { backgroundColor: resolvedBg }]}>
         {mapped ? (
-          <LocaljiIcon name={mapped} size={20} accentColor={accent} />
+          <LocaljiIcon name={mapped} size={20} accentColor={resolvedAccent} />
         ) : (
-          <Ionicons name={icon} size={20} color={accent} />
+          <Ionicons name={icon} size={20} color={resolvedAccent} />
         )}
       </View>
       <Text style={[styles.statVal, { color: t.textWhite, fontFamily: fonts.display }]}>{value}</Text>

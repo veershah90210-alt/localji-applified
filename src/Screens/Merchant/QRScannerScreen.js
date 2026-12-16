@@ -40,10 +40,6 @@ const QRScannerScreen = props => {
   const [purchaseAmount, setPurchaseAmount] = useState('');
 
   useEffect(() => {
-    (async () => {
-      const granted = await requestCameraPermission();
-      setHasCameraPerm(granted);
-    })();
     return () => ClearQRValidation();
   }, []);
 
@@ -185,6 +181,7 @@ const QRScannerScreen = props => {
 
             <CustomInput
               label="QR Token or Coupon Code"
+              placeholder="e.g. LOC-8F2A or scan QR"
               value={manualToken}
               onChangeText={setManualToken}
               autoCapitalize="none"
@@ -233,6 +230,7 @@ const QRScannerScreen = props => {
 
             <CustomInput
               label="Step 2: Customer Bill Amount (₹)"
+              placeholder="e.g. 850"
               value={purchaseAmount}
               onChangeText={setPurchaseAmount}
               keyboardType="numeric"

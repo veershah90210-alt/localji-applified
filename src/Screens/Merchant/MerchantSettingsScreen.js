@@ -15,6 +15,7 @@ import { Dropdown } from 'react-native-element-dropdown';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMerchantContext } from '../../context/merchant_context';
 import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
@@ -42,6 +43,7 @@ const MerchantSettingsScreen = props => {
     remove_staff_loading,
   } = useMerchantContext();
   const { theme, cities_array, FetchCities } = useBasicContext();
+  const insets = useSafeAreaInsets();
   const t = theme || colors;
   const citySearchTimerRef = useRef(null);
 
@@ -287,7 +289,7 @@ const MerchantSettingsScreen = props => {
       />
 
       <KeyboardAwareContainer
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: 40 + insets.bottom }]}
         keyboardVerticalOffset={72}>
         {!merchant_profile ? (
           <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
@@ -395,11 +397,17 @@ const MerchantSettingsScreen = props => {
                 search
                 searchPlaceholder="Search Indian city..."
                 onChangeText={handleCitySearch}
-                data={(cities_array || []).map(c => ({
-                  label: `${c.name}${c.state && c.state !== 'India' ? `, ${c.state}` : ''}`,
-                  value: c.name,
-                  cityObj: c,
-                }))}
+                data={(() => {
+                  const opts = (cities_array || []).map(c => ({
+                    label: `${c.name}${c.state && c.state !== 'India' ? `, ${c.state}` : ''}`,
+                    value: c.name,
+                    cityObj: c,
+                  }));
+                  if (city && !opts.some(o => o.value?.toLowerCase() === city.toLowerCase())) {
+                    opts.unshift({ label: city, value: city, cityObj: null });
+                  }
+                  return opts;
+                })()}
                 labelField="label"
                 valueField="value"
                 value={city}
@@ -593,12 +601,14 @@ const MerchantSettingsScreen = props => {
 
                   <CustomInput
                     label="Staff Member Name"
+                    placeholder="e.g. Priya Sharma"
                     value={staffName}
                     onChangeText={setStaffName}
                     style={styles.staffInput}
                   />
                   <CustomInput
                     label="Registered User Email"
+                    placeholder="staff@example.com"
                     value={staffEmail}
                     onChangeText={setStaffEmail}
                     autoCapitalize="none"

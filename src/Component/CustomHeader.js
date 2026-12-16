@@ -69,7 +69,7 @@ const CustomHeader = ({
           <View style={styles.placeholderBtn} />
         )}
       </View>
-      <View style={[styles.divider, { backgroundColor: '#E9E9EB' }]} />
+      <View style={[styles.divider, { backgroundColor: t.border }]} />
     </View>
   );
 };

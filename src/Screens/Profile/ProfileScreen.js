@@ -94,7 +94,7 @@ const ProfileScreen = props => {
   const [supportModal, setSupportModal] = useState(false);
 
   const isMerchant = user_info?.role === 'merchant';
-  const canGoBack = Boolean(props?.navigation?.canGoBack?.());
+  const canGoBack = Boolean(props?.navigation?.canGoBack?.()) && props?.route?.name !== 'ProfileTab';
 
   useFocusEffect(
     useCallback(() => {
@@ -517,8 +517,8 @@ const ProfileScreen = props => {
       <Modal visible={supportModal} transparent animationType="fade">
         <View style={[styles.modalOverlay, { backgroundColor: t.overlay }]}>
           <GlassCard style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Localji Help &amp; Support</Text>
-            <Text style={styles.modalSub}>
+            <Text style={[styles.modalTitle, { color: t.textWhite }]}>Localji Help &amp; Support</Text>
+            <Text style={[styles.modalSub, { color: t.textMuted }]}>
               Need help redeeming a voucher or managing your account? Show your active QR code from the Wallet tab at checkout. For support, contact support@localji.in.
             </Text>
             <CustomButton title="Got It" onPress={() => setSupportModal(false)} />
@@ -530,8 +530,8 @@ const ProfileScreen = props => {
       <Modal visible={logoutModal} transparent animationType="fade">
         <View style={[styles.modalOverlay, { backgroundColor: t.overlay }]}>
           <GlassCard style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Log Out</Text>
-            <Text style={styles.modalSub}>
+            <Text style={[styles.modalTitle, { color: t.textWhite }]}>Log Out</Text>
+            <Text style={[styles.modalSub, { color: t.textMuted }]}>
               Are you sure you want to sign out of Localji?
             </Text>
             <View style={styles.modalActions}>
@@ -559,10 +559,10 @@ const ProfileScreen = props => {
       <Modal visible={deleteModal} transparent animationType="fade">
         <View style={[styles.modalOverlay, { backgroundColor: t.overlay }]}>
           <GlassCard style={styles.modalCard}>
-            <Text style={[styles.modalTitle, { color: '#DC2626' }]}>
+            <Text style={[styles.modalTitle, { color: t.danger }]}>
               Permanently Delete Account?
             </Text>
-            <Text style={styles.modalSub}>
+            <Text style={[styles.modalSub, { color: t.textMuted }]}>
               This will permanently remove your account, coupons, and history from the database. This action cannot be undone.
             </Text>
             <View style={styles.modalActions}>

@@ -285,11 +285,13 @@ const AddEditCampaignScreen = props => {
 
             <CustomInput
               label="Campaign Title"
+              placeholder="e.g. 20% Off Courtyard Platters"
               value={title}
               onChangeText={setTitle}
             />
             <CustomInput
               label="Description"
+              placeholder="What's included and when it's valid..."
               value={description}
               onChangeText={setDescription}
               multiline
@@ -324,30 +326,35 @@ const AddEditCampaignScreen = props => {
 
             <CustomInput
               label={discountType === 'percentage' ? 'Discount (%)' : 'Discount (₹)'}
+              placeholder={discountType === 'percentage' ? 'e.g. 20' : 'e.g. 250'}
               value={discountValue}
               onChangeText={setDiscountValue}
               keyboardType="numeric"
             />
             <CustomInput
               label="Minimum Purchase (₹)"
+              placeholder="e.g. 300"
               value={minPurchase}
               onChangeText={setMinPurchase}
               keyboardType="numeric"
             />
             <CustomInput
               label="Maximum Discount Cap (₹, optional)"
+              placeholder="e.g. 150"
               value={maxDiscount}
               onChangeText={setMaxDiscount}
               keyboardType="numeric"
             />
             <CustomInput
               label="Total Coupon Limit"
+              placeholder="e.g. 100"
               value={totalLimit}
               onChangeText={setTotalLimit}
               keyboardType="numeric"
             />
             <CustomInput
               label="Per-User Claim Limit"
+              placeholder="e.g. 1"
               value={perUserLimit}
               onChangeText={setPerUserLimit}
               keyboardType="numeric"
@@ -370,16 +377,19 @@ const AddEditCampaignScreen = props => {
 
             <CustomInput
               label="Valid From (YYYY-MM-DD)"
+              placeholder="YYYY-MM-DD"
               value={validFrom}
               onChangeText={setValidFrom}
             />
             <CustomInput
               label="Valid Until (YYYY-MM-DD)"
+              placeholder="YYYY-MM-DD"
               value={validUntil}
               onChangeText={setValidUntil}
             />
             <CustomInput
               label="Terms & Conditions"
+              placeholder="e.g. Valid on dine-in only. Cannot be combined with other offers."
               value={terms}
               onChangeText={setTerms}
               multiline
