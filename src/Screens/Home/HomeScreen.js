@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   Image,
   ScrollView,
   FlatList,
@@ -58,6 +59,8 @@ const HomeScreen = props => {
   const [refreshing, setRefreshing] = useState(false);
   const [compactVisible, setCompactVisible] = useState(false);
   const [categoryBottomY, setCategoryBottomY] = useState(190);
+  const [homeSearchQuery, setHomeSearchQuery] = useState('');
+  const [homeSearchFocused, setHomeSearchFocused] = useState(false);
   const scrollY = useRef(new Animated.Value(0)).current;
   const spotlightScrollX = useRef(new Animated.Value(0)).current;
   const compactVisibleRef = useRef(false);
@@ -121,6 +124,54 @@ const HomeScreen = props => {
   const openMerchant = item => {
     props.navigation.navigate('MerchantProfileScreen', { merchantId: item.id });
   };
+
+  const submitHomeSearch = (overrideText = null, autoFocus = false) => {
+    const q = String(overrideText !== null ? overrideText : homeSearchQuery).trim();
+    triggerSelectionHaptic();
+    props.navigation.navigate('ExploreTab', {
+      initialQuery: q,
+      autoFocusSearch: autoFocus,
+      focusSearchTs: Date.now(),
+    });
+  };
+
+  const quickSearchResults = useMemo(() => {
+    const q = homeSearchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const results = [];
+    const seenOfferIds = new Set();
+    const offerPools = [
+      ...(home_feed?.featured || []),
+      ...(home_feed?.nearby || []),
+      ...(home_feed?.trending || []),
+      ...(home_feed?.recommended || []),
+      ...(home_feed?.recent || []),
+    ];
+    for (const o of offerPools) {
+      if (!o?.id || seenOfferIds.has(o.id)) continue;
+      seenOfferIds.add(o.id);
+      const hay = `${o.title || ''} ${o.business_name || ''} ${o.category_name || ''} ${o.description || ''}`.toLowerCase();
+      if (hay.includes(q)) {
+        results.push({ kind: 'offer', key: `o-${o.id}`, item: o });
+      }
+      if (results.length >= 4) break;
+    }
+    for (const m of home_feed?.popular_merchants || []) {
+      const hay = `${m.business_name || ''} ${m.category_name || ''} ${m.city || ''}`.toLowerCase();
+      if (hay.includes(q)) {
+        results.push({ kind: 'merchant', key: `m-${m.id}`, item: m });
+      }
+      if (results.length >= 6) break;
+    }
+    for (const b of home_feed?.brand_offers || []) {
+      const hay = `${b.brand_name || ''} ${b.title || ''} ${b.coupon_code || ''}`.toLowerCase();
+      if (hay.includes(q)) {
+        results.push({ kind: 'brand', key: `b-${b.id}`, item: b });
+      }
+      if (results.length >= 7) break;
+    }
+    return results.slice(0, 6);
+  }, [homeSearchQuery, home_feed]);
 
   const spotlightItems = (
     home_feed?.featured?.length ? home_feed.featured : home_feed?.nearby || []
@@ -267,7 +318,7 @@ const HomeScreen = props => {
                   styles.compactSearchBar,
                   { backgroundColor: t.background, borderColor: t.border },
                 ]}
-                onPress={() => props.navigation.navigate('ExploreTab')}>
+                onPress={() => submitHomeSearch(homeSearchQuery, true)}>
                 <LocaljiIcon name="search" size={16} />
                 <Text style={[styles.compactSearchPlaceholder, { color: t.textMuted }]} numberOfLines={1} ellipsizeMode="tail">
                   Search stores, restaurants, or deals
@@ -355,19 +406,106 @@ const HomeScreen = props => {
                 },
               ],
             }}>
-            <TouchableOpacity
-              activeOpacity={0.85}
+            <View
               style={[
                 styles.searchBar,
-                { backgroundColor: t.surface, borderColor: t.border },
-              ]}
-              onPress={() => props.navigation.navigate('ExploreTab')}>
+                {
+                  backgroundColor: t.surface,
+                  borderColor: homeSearchFocused ? t.gold : t.border,
+                },
+              ]}>
               <LocaljiIcon name="search" size={18} />
-              <Text style={[styles.searchPlaceholder, { color: t.textMuted }]} numberOfLines={1} ellipsizeMode="tail">
-                Search stores, restaurants, or deals
-              </Text>
-            </TouchableOpacity>
+              <TextInput
+                value={homeSearchQuery}
+                onChangeText={setHomeSearchQuery}
+                onFocus={() => setHomeSearchFocused(true)}
+                onBlur={() => setHomeSearchFocused(false)}
+                onSubmitEditing={() => submitHomeSearch()}
+                placeholder="Search stores, restaurants, or deals"
+                placeholderTextColor={t.textMuted}
+                style={[styles.searchInput, { color: t.textWhite }]}
+                returnKeyType="search"
+                autoCorrect={false}
+              />
+              {homeSearchQuery ? (
+                <TouchableOpacity
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  onPress={() => {
+                    triggerSelectionHaptic();
+                    setHomeSearchQuery('');
+                  }}>
+                  <Ionicons name="close-circle" size={18} color={t.textMuted} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
           </Animated.View>
+
+          {homeSearchQuery.trim().length > 0 ? (
+            <View
+              style={[
+                styles.quickResultsCard,
+                { backgroundColor: t.surface, borderColor: t.border },
+              ]}>
+              {quickSearchResults.length > 0 ? (
+                quickSearchResults.map(res => {
+                  const title =
+                    res.kind === 'merchant'
+                      ? res.item.business_name
+                      : res.item.title;
+                  const sub =
+                    res.kind === 'merchant'
+                      ? `${res.item.category_name || 'Store'} • ${res.item.city || 'Nearby'}`
+                      : res.kind === 'brand'
+                      ? `${res.item.brand_name} • Brand Perk`
+                      : `${res.item.business_name}${res.item.discount_value ? ` • ${res.item.discount_type === 'percentage' ? `${res.item.discount_value}% OFF` : `${formatCurrency(res.item.discount_value)} OFF`}` : ''}`;
+                  const badge =
+                    res.kind === 'merchant'
+                      ? 'STORE'
+                      : res.kind === 'brand'
+                      ? 'BRAND'
+                      : 'DEAL';
+                  return (
+                    <TouchableOpacity
+                      key={res.key}
+                      activeOpacity={0.75}
+                      style={[styles.quickResultRow, { borderBottomColor: t.border }]}
+                      onPress={() => {
+                        triggerSelectionHaptic();
+                        if (res.kind === 'merchant') openMerchant(res.item);
+                        else if (res.kind === 'brand') {
+                          props.navigation.navigate('BrandOfferDetailsScreen', { brandOffer: res.item });
+                        } else openOffer(res.item);
+                      }}>
+                      <View style={styles.quickResultTextWrap}>
+                        <Text style={[styles.quickResultTitle, { color: t.textWhite }]} numberOfLines={1}>
+                          {title}
+                        </Text>
+                        <Text style={[styles.quickResultSub, { color: t.textMuted }]} numberOfLines={1}>
+                          {sub}
+                        </Text>
+                      </View>
+                      <View style={[styles.quickResultBadge, { backgroundColor: t.goldFaint }]}>
+                        <Text style={[styles.quickResultBadgeText, { color: t.gold }]}>{badge}</Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })
+              ) : (
+                <Text style={[styles.quickResultEmpty, { color: t.textMuted }]}>
+                  No quick matches in local highlights. Search the full catalog in Explore.
+                </Text>
+              )}
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={styles.quickResultsFooter}
+                onPress={() => submitHomeSearch()}>
+                <Text style={[styles.quickResultsFooterText, { color: t.gold }]} numberOfLines={1}>
+                  See all results for "{homeSearchQuery.trim()}" in Explore
+                </Text>
+                <Ionicons name="arrow-forward" size={16} color={t.gold} />
+              </TouchableOpacity>
+            </View>
+          ) : null}
 
           {/* Savings Summary Card */}
           <ScalePressable
@@ -943,6 +1081,70 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     color: '#686B78',
     fontSize: 14,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 0,
+  },
+  quickResultsCard: {
+    marginHorizontal: 16,
+    marginTop: -6,
+    marginBottom: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  quickResultRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+  },
+  quickResultTextWrap: {
+    flex: 1,
+    flexShrink: 1,
+  },
+  quickResultTitle: {
+    fontFamily: fonts.heading,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  quickResultSub: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  quickResultBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  quickResultBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+  quickResultEmpty: {
+    fontSize: 13,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 6,
+  },
+  quickResultsFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  quickResultsFooterText: {
+    fontFamily: fonts.heading,
+    fontSize: 13,
+    fontWeight: '800',
+    flexShrink: 1,
   },
   categorySection: {
     backgroundColor: '#FFFFFF',

@@ -5,6 +5,7 @@ import ScalePressable from './ScalePressable';
 import { useBasicContext } from '../context/basic_context';
 import colors from '../Utils/colors';
 import { getBrandImageUri } from '../Utils/media';
+import { fonts } from '../Utils/typography';
 
 const BrandOfferCard = ({ item, onPress, compact = false }) => {
   const { theme } = useBasicContext();
@@ -52,8 +53,8 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     marginHorizontal: 16,
-    marginTop: 12,
-    borderRadius: 10,
+    marginBottom: 12,
+    borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(74, 144, 226, 0.45)',
@@ -62,10 +63,10 @@ const styles = StyleSheet.create({
     width: 245,
     marginHorizontal: 0,
     marginRight: 12,
-    marginTop: 0,
+    marginBottom: 0,
   },
   imageWrap: {
-    height: 110,
+    height: 124,
     width: '100%',
     backgroundColor: colors.themecolor,
   },
@@ -80,12 +81,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.info,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   brandText: {
+    fontFamily: fonts.heading,
     color: colors.white,
     fontWeight: '800',
-    fontSize: 11,
+    fontSize: 10,
+    letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
   extBadge: {
@@ -98,9 +101,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(26, 26, 26, 0.85)',
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   extText: {
+    fontFamily: fonts.medium,
     color: colors.white,
     fontSize: 10,
     fontWeight: '700',
@@ -109,10 +113,11 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   title: {
+    fontFamily: fonts.display,
     color: colors.white,
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 6,
+    fontSize: 15,
+    fontWeight: '800',
+    marginBottom: 8,
   },
   codeBox: {
     alignSelf: 'flex-start',
@@ -120,13 +125,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: colors.gold,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
   codeValue: {
+    fontFamily: fonts.heading,
     color: colors.gold,
     fontSize: 11,
     fontWeight: '800',
+    letterSpacing: 0.5,
   },
 });

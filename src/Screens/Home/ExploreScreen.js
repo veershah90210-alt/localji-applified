@@ -16,6 +16,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useBasicContext } from '../../context/basic_context';
 import { useOfferContext } from '../../context/offer_context';
@@ -35,6 +36,7 @@ import { formatCurrency } from '../../Utils/validation';
 import { fonts } from '../../Utils/typography';
 
 const { width: SCREEN_W } = Dimensions.get('window');
+const GRID_CARD_WIDTH = (SCREEN_W - 44) / 2;
 
 const ScalePressable = ({ children, onPress, style }) => {
   const scale = useRef(new Animated.Value(1)).current;
@@ -136,7 +138,7 @@ const MerchantGridCard = React.memo(({ item, onPress, t }) => (
       </View>
 
       <View style={styles.cardBody}>
-        <Text style={[styles.cardTitle, { color: t.textWhite }]} numberOfLines={1}>
+        <Text style={[styles.cardTitle, { color: t.textWhite }]} numberOfLines={2}>
           {item?.business_name}
         </Text>
         <Text style={[styles.cardSub, { color: t.textMuted }]} numberOfLines={1}>
@@ -146,7 +148,11 @@ const MerchantGridCard = React.memo(({ item, onPress, t }) => (
           <Text style={[styles.cardDist, { color: t.gold }]} numberOfLines={1}>
             {item.distance_km} km away
           </Text>
-        ) : null}
+        ) : (
+          <Text style={[styles.cardDist, { color: t.textMuted }]} numberOfLines={1}>
+            {item?.city || 'Rajkot'}
+          </Text>
+        )}
       </View>
     </GlassCard>
   </ScalePressable>
@@ -158,6 +164,7 @@ const ExploreScreen = props => {
 
   const { categories_array, selected_location, theme } = useBasicContext();
   const { onScrollOffset, onScrollEnd } = useTabBarVisibility();
+  const insets = useSafeAreaInsets();
   const t = theme || colors;
   const {
     SearchOffers,
@@ -185,6 +192,7 @@ const ExploreScreen = props => {
   const [tabMode, setTabMode] = useState('local'); // 'local' | 'merchants' | 'brands'
   const [refreshing, setRefreshing] = useState(false);
   const [sheetMode, setSheetMode] = useState(null); // 'filter' | 'sort' | null
+  const searchInputRef = useRef(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -210,6 +218,26 @@ const ExploreScreen = props => {
       setTabMode('local');
     }
   }, [props?.route?.params?.categoryId, props?.route?.params?.sort]);
+
+  useEffect(() => {
+    const { initialQuery, autoFocusSearch, focusSearchTs } = props?.route?.params || {};
+    if (initialQuery !== undefined) {
+      setTabMode('local');
+      setQuery(initialQuery);
+      setDebouncedQuery(initialQuery);
+    }
+    if (autoFocusSearch) {
+      setTabMode('local');
+      const focusTimer = setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 150);
+      return () => clearTimeout(focusTimer);
+    }
+  }, [
+    props?.route?.params?.initialQuery,
+    props?.route?.params?.autoFocusSearch,
+    props?.route?.params?.focusSearchTs,
+  ]);
 
   const activeCity =
     selected_location?.city && selected_location.city !== 'Nearby (GPS)'
@@ -287,6 +315,7 @@ const ExploreScreen = props => {
 
       {/* Offers vs Merchants vs Brands Switch */}
       <SlidingSegmentedTabs
+        style={styles.topTabs}
         tabs={[
           { key: 'local', label: 'Live Deals' },
           { key: 'merchants', label: 'Stores' },
@@ -309,6 +338,7 @@ const ExploreScreen = props => {
             ]}>
             <LocaljiIcon name="search" size={18} />
             <TextInput
+              ref={searchInputRef}
               value={query}
               onChangeText={setQuery}
               onSubmitEditing={() => {
@@ -317,7 +347,7 @@ const ExploreScreen = props => {
               }}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setSearchFocused(false)}
-              placeholder="Search deals, stores, restaurants..."
+              placeholder="Search deals or stores..."
               placeholderTextColor={t.textMuted}
               style={[styles.searchInput, { color: t.textWhite }]}
               returnKeyType="search"
@@ -449,7 +479,7 @@ const ExploreScreen = props => {
               bounces
               overScrollMode="always"
               decelerationRate="normal"
-              contentContainerStyle={styles.listContent}
+              contentContainerStyle={[styles.listContent, { paddingBottom: 110 + insets.bottom }]}
               refreshControl={
                 <RefreshControl
                   refreshing={refreshing}
@@ -578,7 +608,7 @@ const ExploreScreen = props => {
               bounces
               overScrollMode="always"
               decelerationRate="normal"
-              contentContainerStyle={styles.listContent}
+              contentContainerStyle={[styles.listContent, { paddingBottom: 110 + insets.bottom }]}
               refreshControl={
                 <RefreshControl
                   refreshing={refreshing}
@@ -625,7 +655,7 @@ const ExploreScreen = props => {
           bounces
           overScrollMode="always"
           decelerationRate="normal"
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.brandListContent, { paddingBottom: 110 + insets.bottom }]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -658,67 +688,96 @@ const ExploreScreen = props => {
           activeOpacity={1}
           style={[styles.sheetOverlay, { backgroundColor: t.overlay }]}
           onPress={() => setSheetMode(null)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheetCard}>
+          <TouchableOpacity
+            activeOpacity={1}
+            style={[
+              styles.sheetCard,
+              {
+                backgroundColor: t.surface,
+                borderColor: t.border,
+                paddingBottom: 24 + insets.bottom,
+              },
+            ]}>
             <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>
+              <Text style={[styles.sheetTitle, { color: t.textWhite }]}>
                 {sheetMode === 'filter' ? 'Filter Deals' : 'Sort Deals By'}
               </Text>
               <TouchableOpacity onPress={() => setSheetMode(null)}>
-                <Ionicons name="close" size={22} color="#6E6259" />
+                <Ionicons name="close" size={22} color={t.textMuted} />
               </TouchableOpacity>
             </View>
 
             {sheetMode === 'filter' ? (
               <>
-                <Text style={styles.sheetLabel}>CATEGORY</Text>
+                <Text style={[styles.sheetLabel, { color: t.gold }]}>CATEGORY</Text>
                 <View style={styles.sheetChips}>
                   <TouchableOpacity
-                    style={[styles.filterPill, !selectedCategory && styles.filterActive]}
+                    style={[
+                      styles.filterPill,
+                      { backgroundColor: t.surfaceLight, borderColor: t.border },
+                      !selectedCategory && { backgroundColor: t.gold, borderColor: t.gold },
+                    ]}
                     onPress={() => {
+                      triggerSelectionHaptic();
                       setSelectedCategory(null);
                       setSheetMode(null);
                     }}>
                     <Text
                       style={[
                         styles.filterText,
+                        { color: t.textSecondary },
                         !selectedCategory && styles.filterTextActive,
                       ]}>
                       All Categories
                     </Text>
                   </TouchableOpacity>
-                  {(categories_array || []).map(cat => (
-                    <TouchableOpacity
-                      key={cat.id}
-                      style={[
-                        styles.filterPill,
-                        selectedCategory === cat.id && styles.filterActive,
-                      ]}
-                      onPress={() => {
-                        setSelectedCategory(selectedCategory === cat.id ? null : cat.id);
-                        setSheetMode(null);
-                      }}>
-                      <Text
+                  {(categories_array || []).map(cat => {
+                    const active = selectedCategory === cat.id;
+                    return (
+                      <TouchableOpacity
+                        key={cat.id}
                         style={[
-                          styles.filterText,
-                          selectedCategory === cat.id && styles.filterTextActive,
-                        ]}>
-                        {cat.name}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
+                          styles.filterPill,
+                          { backgroundColor: t.surfaceLight, borderColor: t.border },
+                          active && { backgroundColor: t.gold, borderColor: t.gold },
+                        ]}
+                        onPress={() => {
+                          triggerSelectionHaptic();
+                          setSelectedCategory(active ? null : cat.id);
+                          setSheetMode(null);
+                        }}>
+                        <Text
+                          style={[
+                            styles.filterText,
+                            { color: t.textSecondary },
+                            active && styles.filterTextActive,
+                          ]}>
+                          {cat.name}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
 
-                <Text style={[styles.sheetLabel, { marginTop: 14 }]}>MINIMUM DISCOUNT</Text>
+                <Text style={[styles.sheetLabel, { color: t.gold, marginTop: 16 }]}>
+                  MINIMUM DISCOUNT
+                </Text>
                 <View style={styles.sheetChips}>
                   <TouchableOpacity
-                    style={[styles.filterPill, minDiscount === 20 && styles.filterActive]}
+                    style={[
+                      styles.filterPill,
+                      { backgroundColor: t.surfaceLight, borderColor: t.border },
+                      minDiscount === 20 && { backgroundColor: t.gold, borderColor: t.gold },
+                    ]}
                     onPress={() => {
+                      triggerSelectionHaptic();
                       setMinDiscount(minDiscount === 20 ? null : 20);
                       setSheetMode(null);
                     }}>
                     <Text
                       style={[
                         styles.filterText,
+                        { color: t.textSecondary },
                         minDiscount === 20 && styles.filterTextActive,
                       ]}>
                       20%+ Off Only
@@ -733,23 +792,32 @@ const ExploreScreen = props => {
                   { key: 'distance', label: 'Nearest to Me' },
                   { key: 'discount', label: 'Highest Discount %' },
                   { key: 'popular', label: 'Most Popular' },
-                ].map(s => (
-                  <TouchableOpacity
-                    key={s.key}
-                    style={[styles.filterPill, sortBy === s.key && styles.filterActive]}
-                    onPress={() => {
-                      setSortBy(s.key);
-                      setSheetMode(null);
-                    }}>
-                    <Text
+                ].map(s => {
+                  const active = sortBy === s.key;
+                  return (
+                    <TouchableOpacity
+                      key={s.key}
                       style={[
-                        styles.filterText,
-                        sortBy === s.key && styles.filterTextActive,
-                      ]}>
-                      {s.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                        styles.filterPill,
+                        { backgroundColor: t.surfaceLight, borderColor: t.border },
+                        active && { backgroundColor: t.gold, borderColor: t.gold },
+                      ]}
+                      onPress={() => {
+                        triggerSelectionHaptic();
+                        setSortBy(s.key);
+                        setSheetMode(null);
+                      }}>
+                      <Text
+                        style={[
+                          styles.filterText,
+                          { color: t.textSecondary },
+                          active && styles.filterTextActive,
+                        ]}>
+                        {s.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             )}
           </TouchableOpacity>
@@ -791,23 +859,24 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '800',
   },
+  topTabs: {
+    marginHorizontal: 16,
+    marginTop: 10,
+    marginBottom: 0,
+  },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    backgroundColor: '#FFFFFF',
     marginHorizontal: 16,
     marginTop: 12,
+    marginBottom: 2,
     paddingHorizontal: 14,
-    height: 48,
-    borderRadius: 18,
+    height: 46,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 130, 40, 0.25)',
-    shadowColor: '#FF6B00',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 2,
+    borderColor: '#EBECEF',
   },
   searchBoxFocused: {
     borderColor: '#FF6200',
@@ -864,20 +933,12 @@ const styles = StyleSheet.create({
   },
   spotlightWrap: {
     paddingHorizontal: 16,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   spotlightCard: {
-    borderRadius: 24,
-    padding: 14,
+    borderRadius: 16,
+    padding: 12,
     overflow: 'hidden',
-  },
-  spotlightTopHighlight: {
-    position: 'absolute',
-    top: 0,
-    left: 20,
-    right: 20,
-    height: 1.5,
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
   },
   spotlightRow: {
     flexDirection: 'row',
@@ -887,7 +948,7 @@ const styles = StyleSheet.create({
   spotlightThumb: {
     width: 66,
     height: 66,
-    borderRadius: 16,
+    borderRadius: 12,
     backgroundColor: '#FFE7D4',
   },
   spotlightInfo: {
@@ -899,22 +960,25 @@ const styles = StyleSheet.create({
     backgroundColor: '#FF6200',
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
+    borderRadius: 6,
     marginBottom: 4,
   },
   spotlightBadgeText: {
+    fontFamily: fonts.heading,
     color: '#FFFFFF',
     fontSize: 9,
     fontWeight: '900',
     letterSpacing: 0.8,
   },
   spotlightTitle: {
+    fontFamily: fonts.display,
     fontSize: 15,
     fontWeight: '800',
     color: '#1A1512',
     lineHeight: 20,
   },
   spotlightSub: {
+    fontFamily: fonts.medium,
     fontSize: 12,
     color: '#6E6259',
     marginTop: 2,
@@ -922,7 +986,7 @@ const styles = StyleSheet.create({
   spotlightCta: {
     width: 34,
     height: 34,
-    borderRadius: 12,
+    borderRadius: 10,
     backgroundColor: '#FF6200',
     justifyContent: 'center',
     alignItems: 'center',
@@ -933,19 +997,17 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   gridCol: {
-    flex: 1,
+    width: GRID_CARD_WIDTH,
   },
   gridCard: {
-    borderRadius: 22,
+    borderRadius: 16,
     padding: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
   },
   thumbWrap: {
-    height: 108,
+    height: 110,
     width: '100%',
-    borderRadius: 16,
+    borderRadius: 12,
     overflow: 'hidden',
-    backgroundColor: '#FFF1E6',
   },
   thumbImg: {
     width: '100%',
@@ -1003,6 +1065,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     flexShrink: 1,
+    fontFamily: fonts.heading,
     fontSize: 14,
     fontWeight: '800',
     color: '#1A1512',
@@ -1011,24 +1074,32 @@ const styles = StyleSheet.create({
   },
   cardSub: {
     flexShrink: 1,
+    fontFamily: fonts.medium,
     fontSize: 12,
     color: '#6E6259',
     fontWeight: '600',
   },
   cardLeft: {
+    fontFamily: fonts.heading,
     fontSize: 11,
     color: '#16A34A',
     fontWeight: '700',
     marginTop: 2,
   },
   cardDist: {
+    fontFamily: fonts.heading,
     fontSize: 11,
     color: '#FF6200',
     fontWeight: '700',
     marginTop: 2,
   },
   listContent: {
-    paddingTop: 4,
+    paddingTop: 6,
+    paddingBottom: 120,
+    flexGrow: 1,
+  },
+  brandListContent: {
+    paddingTop: 12,
     paddingBottom: 120,
     flexGrow: 1,
   },
