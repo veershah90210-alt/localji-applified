@@ -1,10 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Animated, StyleSheet } from 'react-native';
+import { useBasicContext } from '../context/basic_context';
+import colors from '../Utils/colors';
 
 /**
  * Lightweight GPU-animated skeleton matching HomeScreen's Savings, Spotlight, and Deals layout.
  */
 const HomeSkeleton = () => {
+  const { theme } = useBasicContext();
+  const t = theme || colors;
   const pulse = useRef(new Animated.Value(0.45)).current;
 
   useEffect(() => {
@@ -29,33 +33,46 @@ const HomeSkeleton = () => {
   return (
     <View style={styles.wrap}>
       {/* Category Grid Skeleton */}
-      <Animated.View style={[styles.catCard, { opacity: pulse }]}>
+      <Animated.View
+        style={[
+          styles.catCard,
+          { opacity: pulse, backgroundColor: t.surface, borderColor: t.border },
+        ]}>
         <View style={styles.catGrid}>
           {Array.from({ length: 8 }).map((_, idx) => (
             <View key={idx} style={styles.catCell}>
-              <View style={styles.catBox} />
-              <View style={styles.catLine} />
+              <View style={[styles.catBox, { backgroundColor: t.surfaceLight }]} />
+              <View style={[styles.catLine, { backgroundColor: t.surfaceLight }]} />
             </View>
           ))}
         </View>
       </Animated.View>
 
       {/* Savings Banner Skeleton */}
-      <Animated.View style={[styles.savingsBanner, { opacity: pulse }]} />
+      <Animated.View
+        style={[
+          styles.savingsBanner,
+          { opacity: pulse, backgroundColor: t.surface, borderColor: t.border },
+        ]}
+      />
 
       {/* Spotlight Card Skeleton */}
-      <Animated.View style={[styles.spotlightCard, { opacity: pulse }]}>
-        <View style={styles.spotlightImg} />
+      <Animated.View
+        style={[
+          styles.spotlightCard,
+          { opacity: pulse, backgroundColor: t.surface, borderColor: t.border },
+        ]}>
+        <View style={[styles.spotlightImg, { backgroundColor: t.surfaceLight }]} />
         <View style={styles.spotlightBody}>
-          <View style={styles.lineLg} />
-          <View style={styles.lineSm} />
+          <View style={[styles.lineLg, { backgroundColor: t.surfaceLight }]} />
+          <View style={[styles.lineSm, { backgroundColor: t.surfaceLight }]} />
         </View>
       </Animated.View>
 
       {/* Horizontal Row Skeleton */}
       <Animated.View style={[styles.rowWrap, { opacity: pulse }]}>
-        <View style={styles.smallCard} />
-        <View style={styles.smallCard} />
+        <View style={[styles.smallCard, { backgroundColor: t.surface, borderColor: t.border }]} />
+        <View style={[styles.smallCard, { backgroundColor: t.surface, borderColor: t.border }]} />
       </Animated.View>
     </View>
   );

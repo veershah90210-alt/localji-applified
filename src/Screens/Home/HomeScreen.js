@@ -52,13 +52,12 @@ const HomeScreen = props => {
     selected_location?.longitude !== null &&
     selected_location?.longitude !== undefined;
   const t = theme || colors;
-  const { FetchHomeFeed, home_feed, home_loading } = useOfferContext();
+  const { FetchHomeFeed, home_feed, home_loading, home_loaded } = useOfferContext();
   const { onScrollOffset, onScrollEnd } = useTabBarVisibility();
 
   const [refreshing, setRefreshing] = useState(false);
   const [compactVisible, setCompactVisible] = useState(false);
   const [categoryBottomY, setCategoryBottomY] = useState(190);
-  const [spotlightIndex, setSpotlightIndex] = useState(0);
   const scrollY = useRef(new Animated.Value(0)).current;
   const spotlightScrollX = useRef(new Animated.Value(0)).current;
   const compactVisibleRef = useRef(false);
@@ -66,7 +65,7 @@ const HomeScreen = props => {
   const spotlightListRef = useRef(null);
   const spotlightPausedRef = useRef(false);
   const loopIdxRef = useRef(1);
-  const spotlightIndexRef = useRef(0);
+  const wrapTimerRef = useRef(null);
 
   useEffect(() => {
     const id = scrollY.addListener(({ value }) => {
@@ -142,35 +141,18 @@ const HomeScreen = props => {
 
   useEffect(() => {
     if (!isLooping) {
-      setSpotlightIndex(0);
       loopIdxRef.current = 0;
       spotlightScrollX.setValue(0);
       return;
     }
     loopIdxRef.current = 1;
-    setSpotlightIndex(0);
+    spotlightScrollX.setValue(spotlightSnapInterval);
     const initTimer = setTimeout(() => {
       spotlightListRef.current?.scrollToOffset({
         offset: spotlightSnapInterval,
         animated: false,
       });
-      spotlightScrollX.setValue(spotlightSnapInterval);
-    }, 50);
-
-    const scrollListenerId = spotlightScrollX.addListener(({ value }) => {
-      const rawIdx = Math.round(value / spotlightSnapInterval);
-      let realIdx = rawIdx - 1;
-      if (rawIdx <= 0) {
-        realIdx = spotlightItems.length - 1;
-      } else if (rawIdx >= spotlightItems.length + 1) {
-        realIdx = 0;
-      }
-      realIdx = Math.max(0, Math.min(realIdx, spotlightItems.length - 1));
-      if (realIdx !== spotlightIndexRef.current) {
-        spotlightIndexRef.current = realIdx;
-        setSpotlightIndex(realIdx);
-      }
-    });
+    }, 30);
 
     const timer = setInterval(() => {
       if (spotlightPausedRef.current) return;
@@ -180,20 +162,23 @@ const HomeScreen = props => {
         offset: nextLoopIdx * spotlightSnapInterval,
         animated: true,
       });
+      if (wrapTimerRef.current) clearTimeout(wrapTimerRef.current);
       if (nextLoopIdx >= spotlightItems.length + 1) {
-        setTimeout(() => {
+        wrapTimerRef.current = setTimeout(() => {
+          if (spotlightPausedRef.current) return;
           loopIdxRef.current = 1;
           spotlightListRef.current?.scrollToOffset({
             offset: spotlightSnapInterval,
             animated: false,
           });
-        }, 380);
+          spotlightScrollX.setValue(spotlightSnapInterval);
+        }, 460);
       }
     }, 4000);
     return () => {
       clearTimeout(initTimer);
+      if (wrapTimerRef.current) clearTimeout(wrapTimerRef.current);
       clearInterval(timer);
-      spotlightScrollX.removeListener(scrollListenerId);
     };
   }, [isLooping, spotlightItems.length, spotlightSnapInterval, spotlightScrollX]);
 
@@ -223,10 +208,8 @@ const HomeScreen = props => {
             onAction={() => DetectAndPinpointCity(true)}
           />
         </View>
-      ) : home_loading && !refreshing && !home_feed ? (
+      ) : (!home_loaded || (home_loading && !refreshing)) && spotlightItems.length === 0 ? (
         <HomeSkeleton />
-      ) : home_loading && !refreshing ? (
-        <Loader />
       ) : (
         <View style={styles.feedWrap}>
           {topCategories.length > 0 ? (
@@ -434,29 +417,42 @@ const HomeScreen = props => {
                 )}
                 onScrollBeginDrag={() => {
                   spotlightPausedRef.current = true;
+                  if (wrapTimerRef.current) {
+                    clearTimeout(wrapTimerRef.current);
+                    wrapTimerRef.current = null;
+                  }
+                }}
+                onScrollEndDrag={e => {
+                  const vx = Math.abs(e?.nativeEvent?.velocity?.x || 0);
+                  if (vx < 0.05) {
+                    spotlightPausedRef.current = false;
+                  }
                 }}
                 onMomentumScrollEnd={e => {
+                  if (wrapTimerRef.current) {
+                    clearTimeout(wrapTimerRef.current);
+                    wrapTimerRef.current = null;
+                  }
                   if (!isLooping) return;
                   const x = e?.nativeEvent?.contentOffset?.x || 0;
                   const idx = Math.round(x / spotlightSnapInterval);
                   if (idx <= 0) {
                     const target = spotlightItems.length;
                     loopIdxRef.current = target;
-                    setSpotlightIndex(spotlightItems.length - 1);
                     spotlightListRef.current?.scrollToOffset({
                       offset: target * spotlightSnapInterval,
                       animated: false,
                     });
+                    spotlightScrollX.setValue(target * spotlightSnapInterval);
                   } else if (idx >= spotlightItems.length + 1) {
                     loopIdxRef.current = 1;
-                    setSpotlightIndex(0);
                     spotlightListRef.current?.scrollToOffset({
                       offset: spotlightSnapInterval,
                       animated: false,
                     });
+                    spotlightScrollX.setValue(spotlightSnapInterval);
                   } else {
                     loopIdxRef.current = idx;
-                    setSpotlightIndex(idx - 1);
                   }
                   spotlightPausedRef.current = false;
                 }}
@@ -513,7 +509,7 @@ const HomeScreen = props => {
                           { backgroundColor: t.surface, borderColor: t.border },
                         ]}
                         onPress={() => openOffer(item)}>
-                        <View style={styles.spotlightImgWrap}>
+                        <View style={[styles.spotlightImgWrap, { backgroundColor: t.surfaceLight }]}>
                           <FadeImage
                             source={{ uri: getOfferImageUri(item) }}
                             style={styles.spotlightImg}
@@ -558,24 +554,50 @@ const HomeScreen = props => {
                   );
                 }}
               />
-              {spotlightItems.length > 1 ? (
-                <View style={styles.dotsRow}>
-                  {spotlightItems.map((it, idx) => (
-                    <View
-                      key={`dot-${it.id}`}
-                      style={[styles.dot, idx === spotlightIndex && styles.dotActive]}
-                    />
-                  ))}
-                </View>
-              ) : null}
+              {spotlightItems.length > 1 ? (() => {
+                const count = spotlightItems.length;
+                const dotStep = 14;
+                const inputRange = Array.from({ length: count + 2 }, (_, k) => k * spotlightSnapInterval);
+                const outputRange = [
+                  (count - 1) * dotStep,
+                  ...Array.from({ length: count }, (_, k) => k * dotStep),
+                  0,
+                ];
+                const pillTranslateX = spotlightScrollX.interpolate({
+                  inputRange,
+                  outputRange,
+                  extrapolate: 'clamp',
+                });
+                return (
+                  <View style={styles.dotsRow}>
+                    <View style={[styles.dotsTrack, { width: count * dotStep }]}>
+                      {spotlightItems.map(it => (
+                        <View key={`dot-${it.id}`} style={styles.dotSlot}>
+                          <View style={[styles.dot, { backgroundColor: t.border }]} />
+                        </View>
+                      ))}
+                      <Animated.View
+                        pointerEvents="none"
+                        style={[
+                          styles.dotActivePill,
+                          {
+                            backgroundColor: t.gold,
+                            transform: [{ translateX: pillTranslateX }],
+                          },
+                        ]}
+                      />
+                    </View>
+                  </View>
+                );
+              })() : null}
             </View>
-          ) : (
+          ) : home_loaded ? (
             <EmptyState
               icon="location-outline"
               title="No Deals in This Area Yet"
               subtitle="Try switching cities or explore all local businesses."
             />
-          )}
+          ) : null}
 
           {/* Hot Deals With Images */}
           {hotDeals.length > 0 ? (
@@ -1070,8 +1092,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 6,
     marginTop: 10,
+  },
+  dotsTrack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    position: 'relative',
+    height: 10,
+  },
+  dotSlot: {
+    width: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dot: {
     width: 6,
@@ -1079,8 +1111,12 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: '#D1D5DB',
   },
-  dotActive: {
-    width: 18,
+  dotActivePill: {
+    position: 'absolute',
+    left: -1,
+    width: 16,
+    height: 6,
+    borderRadius: 3,
     backgroundColor: '#FF6200',
   },
   spotlightCard: {

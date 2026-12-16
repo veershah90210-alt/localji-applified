@@ -41,7 +41,7 @@ const SavingsItem = ({ item, t }) => (
 );
 
 const SavingsScreen = props => {
-  const { FetchSavings, savings_summary, savings_loading } = useCouponContext();
+  const { FetchSavings, savings_summary, savings_loading, savings_loaded } = useCouponContext();
   const { theme } = useBasicContext();
   const insets = useSafeAreaInsets();
   const t = theme || colors;
@@ -64,7 +64,7 @@ const SavingsScreen = props => {
       <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader title="Total Savings" subtitle="VERIFIED REDEMPTIONS" />
 
-      {savings_loading && !refreshing ? (
+      {(!savings_loaded || savings_loading) && !refreshing && !(savings_summary?.history?.length) ? (
         <Loader />
       ) : (
         <FlatList

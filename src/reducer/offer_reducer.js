@@ -32,6 +32,7 @@ const offer_reducer = (state, action) => {
       return {
         ...state,
         home_loading: false,
+        home_loaded: true,
         home_feed: action.payload || {
           featured: [],
           nearby: [],
@@ -43,14 +44,24 @@ const offer_reducer = (state, action) => {
         },
       };
     case GET_HOME_FEED_ERROR:
-      return { ...state, home_loading: false };
+      return { ...state, home_loading: false, home_loaded: true };
 
     case SEARCH_OFFERS_BEGIN:
       return { ...state, search_loading: true };
     case SEARCH_OFFERS_SUCCESS:
-      return { ...state, search_loading: false, search_results: action.payload || [] };
+      return {
+        ...state,
+        search_loading: false,
+        search_loaded: true,
+        search_results: action.payload || [],
+      };
     case SEARCH_OFFERS_ERROR:
-      return { ...state, search_loading: false, search_results: [] };
+      return {
+        ...state,
+        search_loading: false,
+        search_loaded: true,
+        search_results: [],
+      };
 
     case GET_OFFER_DETAIL_BEGIN:
       return { ...state, detail_loading: true };
@@ -121,17 +132,33 @@ const offer_reducer = (state, action) => {
       return {
         ...state,
         brand_offers_loading: false,
+        brand_offers_loaded: true,
         brand_offers_array: action.payload || [],
       };
     case GET_BRAND_OFFERS_ERROR:
-      return { ...state, brand_offers_loading: false, brand_offers_array: [] };
+      return {
+        ...state,
+        brand_offers_loading: false,
+        brand_offers_loaded: true,
+        brand_offers_array: [],
+      };
 
     case 'GET_MERCHANTS_LIST_BEGIN':
       return { ...state, merchants_list_loading: true };
     case 'GET_MERCHANTS_LIST_SUCCESS':
-      return { ...state, merchants_list_loading: false, merchants_list_array: action.payload || [] };
+      return {
+        ...state,
+        merchants_list_loading: false,
+        merchants_loaded: true,
+        merchants_list_array: action.payload || [],
+      };
     case 'GET_MERCHANTS_LIST_ERROR':
-      return { ...state, merchants_list_loading: false, merchants_list_array: [] };
+      return {
+        ...state,
+        merchants_list_loading: false,
+        merchants_loaded: true,
+        merchants_list_array: [],
+      };
 
     default:
       return { ...state };

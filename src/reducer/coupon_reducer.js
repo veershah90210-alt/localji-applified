@@ -43,12 +43,14 @@ const coupon_reducer = (state, action) => {
       return {
         ...state,
         wallet_loading: false,
+        wallet_loaded: true,
         wallet: action.payload || { active: [], redeemed: [], expired: [] },
       };
     case GET_WALLET_ERROR:
       return {
         ...state,
         wallet_loading: false,
+        wallet_loaded: true,
         wallet: { active: [], redeemed: [], expired: [] },
       };
 
@@ -69,6 +71,7 @@ const coupon_reducer = (state, action) => {
       return {
         ...state,
         savings_loading: false,
+        savings_loaded: true,
         savings_summary: action.payload || {
           total_saved: 0,
           redeemed_count: 0,
@@ -77,17 +80,19 @@ const coupon_reducer = (state, action) => {
         },
       };
     case GET_SAVINGS_ERROR:
-      return { ...state, savings_loading: false };
+      return { ...state, savings_loading: false, savings_loaded: true };
 
     case RESET_USER_SCOPED_STATE:
       return {
         claim_loading: false,
         last_claimed_coupon: null,
         wallet_loading: false,
+        wallet_loaded: false,
         wallet: { active: [], redeemed: [], expired: [] },
         coupon_detail_loading: false,
         selected_coupon: null,
         savings_loading: false,
+        savings_loaded: false,
         savings_summary: {
           total_saved: 0,
           redeemed_count: 0,

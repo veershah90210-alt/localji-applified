@@ -1,7 +1,18 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, Image, TouchableOpacity, Animated, Keyboard, Platform, StyleSheet } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  Image,
+  TouchableOpacity,
+  Animated,
+  Easing,
+  Dimensions,
+  Keyboard,
+  Platform,
+  StyleSheet,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createBottomTabNavigator, BottomTabBar } from '@react-navigation/bottom-tabs';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useLoginContext } from '../context/login_context';
@@ -111,9 +122,76 @@ const CustomerTopHeader = () => {
   );
 };
 
-const AnimatedTabBar = props => {
+const TAB_ICON_MAP = {
+  HomeTab: 'home',
+  ExploreTab: 'explore',
+  WalletTab: 'saved',
+  SavingsTab: 'savings',
+  MerchantDashTab: 'savings',
+  CampaignsTab: 'offers',
+  ScannerTab: 'scan',
+  AdminDashTab: 'all',
+  AdminMerchantsTab: 'business',
+  AdminModerationTab: 'verified',
+  AdminBrandsTab: 'deals',
+  ProfileTab: 'profile',
+};
+
+const AnimatedTabBar = ({ state, descriptors, navigation }) => {
   const { tabBarTranslateY } = useTabBarVisibility();
+  const { theme } = useBasicContext();
+  const insets = useSafeAreaInsets();
+  const t = theme || colors;
   const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const [barWidth, setBarWidth] = useState(() => Dimensions.get('window').width);
+  const activeIndex = state?.index || 0;
+  const [visualIndex, setVisualIndex] = useState(activeIndex);
+  const routes = state?.routes || [];
+  const routeCount = Math.max(routes.length, 1);
+  const slotWidth = barWidth / routeCount;
+
+  const pillX = useRef(new Animated.Value(activeIndex * slotWidth)).current;
+  const pillInitialized = useRef(false);
+  const animRef = useRef(null);
+
+  const slideToIndex = idx => {
+    if (slotWidth <= 0) return;
+    if (animRef.current) {
+      animRef.current.stop();
+    }
+    animRef.current = Animated.timing(pillX, {
+      toValue: idx * slotWidth,
+      duration: 135,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+      useNativeDriver: true,
+    });
+    animRef.current.start(() => {
+      animRef.current = null;
+    });
+  };
+
+  useEffect(() => {
+    if (slotWidth <= 0) return;
+    if (!pillInitialized.current) {
+      pillInitialized.current = true;
+      pillX.setValue(activeIndex * slotWidth);
+      setVisualIndex(activeIndex);
+      return;
+    }
+
+    // Wait just one frame after the target screen commits so the glide starts immediately without JS lag.
+    let cancelled = false;
+    const rafId = requestAnimationFrame(() => {
+      if (cancelled) return;
+      setVisualIndex(activeIndex);
+      slideToIndex(activeIndex);
+    });
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
+  }, [activeIndex, slotWidth]);
 
   useEffect(() => {
     let hideTimer = null;
@@ -134,6 +212,7 @@ const AnimatedTabBar = props => {
     });
     return () => {
       if (hideTimer) clearTimeout(hideTimer);
+      if (animRef.current) animRef.current.stop();
       showSub.remove();
       hideSub.remove();
     };
@@ -145,11 +224,92 @@ const AnimatedTabBar = props => {
 
   return (
     <Animated.View
+      onLayout={e => {
+        const w = e.nativeEvent.layout.width;
+        if (w > 0 && Math.abs(w - barWidth) > 1) {
+          setBarWidth(w);
+          const nextSlot = w / routeCount;
+          pillX.setValue(activeIndex * nextSlot);
+        }
+      }}
       style={[
         tabStyles.animatedTabWrap,
-        { transform: [{ translateY: tabBarTranslateY }] },
+        {
+          backgroundColor: t.surface,
+          paddingBottom: Math.max(insets.bottom, 8),
+          transform: [{ translateY: tabBarTranslateY }],
+        },
       ]}>
-      <BottomTabBar {...props} />
+      {slotWidth > 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            tabStyles.slidingGuideWrap,
+            {
+              width: slotWidth,
+              transform: [{ translateX: pillX }],
+            },
+          ]}>
+          <View style={[tabStyles.slidingTopBar, { backgroundColor: t.gold }]} />
+          <View style={[tabStyles.slidingIconPill, { backgroundColor: t.goldFaint }]} />
+        </Animated.View>
+      ) : null}
+
+      <View style={tabStyles.tabItemsRow}>
+        {routes.map((route, idx) => {
+          const { options } = descriptors[route.key];
+          const label =
+            typeof options.tabBarLabel === 'string'
+              ? options.tabBarLabel
+              : options.title || route.name;
+          const focused = visualIndex === idx;
+          const iconName = TAB_ICON_MAP[route.name] || 'home';
+
+          const onPress = () => {
+            const event = navigation.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (event.defaultPrevented) return;
+            if (activeIndex === idx) return;
+
+            triggerSelectionHaptic();
+            navigation.navigate(route.name);
+          };
+
+          const onLongPress = () => {
+            navigation.emit({
+              type: 'tabLongPress',
+              target: route.key,
+            });
+          };
+
+          return (
+            <TouchableOpacity
+              key={route.key}
+              accessibilityRole="button"
+              accessibilityState={focused ? { selected: true } : {}}
+              accessibilityLabel={options.tabBarAccessibilityLabel}
+              activeOpacity={0.85}
+              onPress={onPress}
+              onLongPress={onLongPress}
+              style={tabStyles.tabItemBtn}>
+              <View style={tabStyles.iconPill}>
+                <LocaljiIcon name={iconName} size={20} active={focused} />
+              </View>
+              <Text
+                numberOfLines={1}
+                style={[
+                  tabStyles.tabLabelText,
+                  { color: focused ? t.gold : t.textMuted },
+                ]}>
+                {label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
     </Animated.View>
   );
 };
@@ -215,11 +375,7 @@ const MainTab = () => {
           else if (route.name === 'AdminBrandsTab') iconName = 'deals';
           else if (route.name === 'ProfileTab') iconName = 'profile';
           return (
-            <View
-              style={[
-                tabStyles.iconPill,
-                focused && { backgroundColor: 'rgba(252, 128, 25, 0.14)' },
-              ]}>
+            <View style={tabStyles.iconPill}>
               <LocaljiIcon name={iconName} size={20} active={focused} />
             </View>
           );
@@ -401,12 +557,53 @@ const tabStyles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
+    zIndex: 50,
+    elevation: 10,
+  },
+  slidingGuideWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    height: 62,
+    alignItems: 'center',
+    zIndex: 1,
+  },
+  slidingTopBar: {
+    width: 30,
+    height: 3.5,
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
+  },
+  slidingIconPill: {
+    width: 46,
+    height: 30,
+    borderRadius: 15,
+    marginTop: 5,
+  },
+  tabItemsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 62,
+    zIndex: 2,
+  },
+  tabItemBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    paddingTop: 8,
+    height: 62,
   },
   iconPill: {
-    width: 42,
-    height: 28,
-    borderRadius: 12,
+    width: 46,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  tabLabelText: {
+    fontFamily: fonts.heading,
+    fontSize: 11,
+    fontWeight: '800',
+    marginTop: 3,
   },
 });

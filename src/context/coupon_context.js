@@ -34,10 +34,12 @@ const initialState = {
   claim_loading: false,
   last_claimed_coupon: null,
   wallet_loading: false,
+  wallet_loaded: false,
   wallet: { active: [], redeemed: [], expired: [] },
   coupon_detail_loading: false,
   selected_coupon: null,
   savings_loading: false,
+  savings_loaded: false,
   savings_summary: {
     total_saved: 0,
     redeemed_count: 0,

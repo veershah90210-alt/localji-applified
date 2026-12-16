@@ -26,6 +26,7 @@ import BrandOfferCard from '../../Component/BrandOfferCard';
 import Loader from '../../Component/Loader';
 import ListSkeleton from '../../Component/ListSkeleton';
 import EmptyState from '../../Component/EmptyState';
+import SlidingSegmentedTabs from '../../Component/SlidingSegmentedTabs';
 import LocaljiIcon, { getCategorySvgIconName } from '../../Component/LocaljiIcon';
 import { triggerSelectionHaptic } from '../../Utils/haptics';
 import colors from '../../Utils/colors';
@@ -162,11 +163,15 @@ const ExploreScreen = props => {
     SearchOffers,
     search_results,
     search_loading,
+    search_loaded,
     FetchBrandOffers,
     brand_offers_array,
+    brand_offers_loading,
+    brand_offers_loaded,
     FetchMerchantsList,
     merchants_list_array,
     merchants_list_loading,
+    merchants_loaded,
   } = useOfferContext();
 
   const [query, setQuery] = useState('');
@@ -281,29 +286,15 @@ const ExploreScreen = props => {
       <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
 
       {/* Offers vs Merchants vs Brands Switch */}
-      <View style={[styles.tabRow, { backgroundColor: t.surface, borderColor: t.border }]}>
-        {[
+      <SlidingSegmentedTabs
+        tabs={[
           { key: 'local', label: 'Live Deals' },
           { key: 'merchants', label: 'Stores' },
           { key: 'brands', label: 'Brand Perks' },
-        ].map(tab => {
-          const active = tabMode === tab.key;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              activeOpacity={0.85}
-              style={[styles.tabPill, active && { backgroundColor: t.gold }]}
-              onPress={() => {
-                triggerSelectionHaptic();
-                setTabMode(tab.key);
-              }}>
-              <Text style={[styles.tabText, { color: t.textMuted }, active && styles.tabTextActive]}>
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+        ]}
+        activeKey={tabMode}
+        onChange={setTabMode}
+      />
 
       {tabMode === 'local' ? (
         <>
@@ -435,7 +426,7 @@ const ExploreScreen = props => {
             </ScrollView>
           </View>
 
-          {search_loading && !refreshing && (!search_results || search_results.length === 0) ? (
+          {(!search_loaded || search_loading) && !refreshing && (!search_results || search_results.length === 0) ? (
             <ListSkeleton variant="grid" />
           ) : (
             <FlatList
@@ -564,7 +555,7 @@ const ExploreScreen = props => {
               </TouchableOpacity>
             ) : null}
           </View>
-          {merchants_list_loading && !refreshing && (!merchants_list_array || merchants_list_array.length === 0) ? (
+          {(!merchants_loaded || merchants_list_loading) && !refreshing && (!merchants_list_array || merchants_list_array.length === 0) ? (
             <ListSkeleton variant="grid" />
           ) : (
             <FlatList
@@ -619,6 +610,8 @@ const ExploreScreen = props => {
             />
           )}
         </>
+      ) : (!brand_offers_loaded || brand_offers_loading) && !refreshing && (!brand_offers_array || brand_offers_array.length === 0) ? (
+        <ListSkeleton variant="list" />
       ) : (
         <FlatList
           scrollEventThrottle={16}
@@ -628,6 +621,7 @@ const ExploreScreen = props => {
           data={brand_offers_array}
           keyExtractor={item => String(item.id)}
           keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
           bounces
           overScrollMode="always"
           decelerationRate="normal"

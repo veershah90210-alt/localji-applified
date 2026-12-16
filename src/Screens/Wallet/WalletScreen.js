@@ -19,11 +19,12 @@ import CustomHeader from '../../Component/CustomHeader';
 import CouponCard from '../../Component/CouponCard';
 import ListSkeleton from '../../Component/ListSkeleton';
 import EmptyState from '../../Component/EmptyState';
+import SlidingSegmentedTabs from '../../Component/SlidingSegmentedTabs';
 import colors from '../../Utils/colors';
 import { fonts } from '../../Utils/typography';
 
 const WalletScreen = props => {
-  const { FetchWallet, wallet, wallet_loading } = useCouponContext();
+  const { FetchWallet, wallet, wallet_loading, wallet_loaded } = useCouponContext();
   const { theme } = useBasicContext();
   const { token } = useLoginContext();
   const { onScrollOffset, onScrollEnd } = useTabBarVisibility();
@@ -51,31 +52,18 @@ const WalletScreen = props => {
     <View style={[styles.container, { backgroundColor: t.background }]}>
       <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
 
-      <View style={[styles.tabRow, { backgroundColor: t.surface, borderColor: t.border }]}>
-        {[
+      <SlidingSegmentedTabs
+        style={styles.walletTabs}
+        tabs={[
           { key: 'active', label: `Active (${wallet?.active?.length || 0})` },
           { key: 'redeemed', label: `Redeemed (${wallet?.redeemed?.length || 0})` },
           { key: 'expired', label: `Expired (${wallet?.expired?.length || 0})` },
-        ].map(tab => (
-          <TouchableOpacity
-            key={tab.key}
-            style={[styles.tabBtn, activeTab === tab.key && styles.tabBtnActive]}
-            onPress={() => {
-              triggerSelectionHaptic();
-              setActiveTab(tab.key);
-            }}>
-            <Text
-              style={[
-                styles.tabText,
-                activeTab === tab.key && styles.tabTextActive,
-              ]}>
-              {tab.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+        ]}
+        activeKey={activeTab}
+        onChange={setActiveTab}
+      />
 
-      {wallet_loading && !refreshing && currentList.length === 0 && !(wallet?.active?.length || wallet?.redeemed?.length || wallet?.expired?.length) ? (
+      {(!wallet_loaded || wallet_loading) && !refreshing && currentList.length === 0 && !(wallet?.active?.length || wallet?.redeemed?.length || wallet?.expired?.length) ? (
         <ListSkeleton variant="list" />
       ) : (
         <FlatList
@@ -136,33 +124,11 @@ export default WalletScreen;
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  tabRow: {
-    flexDirection: 'row',
+  walletTabs: {
     marginHorizontal: 16,
     marginTop: 12,
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    padding: 4,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  tabBtn: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  tabBtnActive: {
-    backgroundColor: colors.gold,
-  },
-  tabText: {
-    fontFamily: fonts.heading,
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  tabTextActive: {
-    color: '#FFFFFF',
+    marginBottom: 4,
+    borderRadius: 12,
   },
   listContent: {
     paddingBottom: 100,

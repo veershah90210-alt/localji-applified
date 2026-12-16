@@ -48,6 +48,7 @@ const OfferContext = React.createContext();
 
 const initialState = {
   home_loading: false,
+  home_loaded: false,
   home_feed: {
     featured: [],
     nearby: [],
@@ -58,6 +59,7 @@ const initialState = {
     brand_offers: [],
   },
   search_loading: false,
+  search_loaded: false,
   search_results: [],
   detail_loading: false,
   selected_offer: null,
@@ -66,8 +68,10 @@ const initialState = {
   review_loading: false,
   report_loading: false,
   brand_offers_loading: false,
+  brand_offers_loaded: false,
   brand_offers_array: [],
   merchants_list_loading: false,
+  merchants_loaded: false,
   merchants_list_array: [],
 };
 
