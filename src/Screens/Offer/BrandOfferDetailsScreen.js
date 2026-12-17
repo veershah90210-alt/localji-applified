@@ -12,7 +12,7 @@ import colors from '../../Utils/colors';
 import { formatDate } from '../../Utils/validation';
 
 const BrandOfferDetailsScreen = props => {
-  const brandOffer = props?.route?.params?.brandOffer || {};
+  const brandOffer = props?.route?.params?.brandOffer || props?.route?.params?.offer || {};
   const { theme } = useBasicContext();
   const insets = useSafeAreaInsets();
   const t = theme || colors;
@@ -64,8 +64,11 @@ const BrandOfferDetailsScreen = props => {
               activeOpacity={0.8}
               onPress={() => {
                 triggerSelectionHaptic();
+                const brandName = brandOffer.brand_name || 'this brand';
+                const offerTitle = brandOffer.title ? `\n🔥 ${brandOffer.title}` : '';
+                const linkLine = brandOffer.redemption_url ? `\n🔗 Redeem here: ${brandOffer.redemption_url}` : '';
                 Share.share({
-                  message: `${brandOffer.brand_name || 'Brand'} promo code: ${brandOffer.coupon_code}`,
+                  message: `🎉 Found an awesome deal on Localji! ✨\n\n🏷️ ${brandName}${offerTitle}\n🎟️ Promo Code: ${brandOffer.coupon_code}${linkLine}\n\n🧡 Discovered on Localji — Save more on your favourite brands!`,
                 }).catch(() => {});
               }}
               style={[styles.codeBox, { backgroundColor: t.background, borderColor: t.gold }]}>

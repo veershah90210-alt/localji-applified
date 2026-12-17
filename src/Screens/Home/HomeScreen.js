@@ -982,7 +982,7 @@ const HomeScreen = props => {
                       { backgroundColor: t.surface, borderColor: t.border },
                     ]}
                     onPress={() =>
-                      props.navigation.navigate('BrandOfferDetailsScreen', { offer: brand })
+                      props.navigation.navigate('BrandOfferDetailsScreen', { brandOffer: brand })
                     }>
                     <View style={[styles.brandIconCircle, { backgroundColor: t.goldFaint }]}>
                       <LocaljiIcon name="offers" size={18} />

@@ -91,7 +91,9 @@ const CouponQRScreen = props => {
   const handleShareCoupon = () => {
     if (!coupon?.coupon_code || sharing) return;
     triggerSelectionHaptic();
-    const message = `${discountLabel} at ${coupon?.business_name || 'Localji Partner'}\n${coupon?.offer_title || ''}\nCoupon ID: ${coupon.coupon_code}`;
+    const partnerName = coupon?.business_name || 'a Localji Partner';
+    const offerLine = coupon?.offer_title ? `\n✨ ${coupon.offer_title}` : '';
+    const message = `🎉 Check out this awesome deal on Localji! 🧡\n\n💥 ${discountLabel} at ${partnerName}${offerLine}\n🎟️ Coupon Code: ${coupon.coupon_code}\n\n📲 Show this pass at checkout & save big with Localji!`;
 
     const exportSvg = shareCardRef.current?.toDataURL
       ? shareCardRef.current

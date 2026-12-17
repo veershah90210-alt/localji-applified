@@ -191,6 +191,8 @@ const AnimatedTabBar = ({ state, descriptors, navigation }) => {
       lastWidthRef.current = slotWidth;
       setVisualIndex(activeIndex);
       slideToIndex(activeIndex);
+    } else if (visualIndex !== activeIndex) {
+      setVisualIndex(activeIndex);
     } else if (Math.abs(lastWidthRef.current - slotWidth) > 0.5) {
       lastWidthRef.current = slotWidth;
       if (animRef.current) {
@@ -282,6 +284,9 @@ const AnimatedTabBar = ({ state, descriptors, navigation }) => {
             if (event.defaultPrevented) return;
             if (activeIndex === idx) return;
 
+            lastIndexRef.current = idx;
+            setVisualIndex(idx);
+            slideToIndex(idx);
             triggerSelectionHaptic();
             navigation.navigate(route.name);
           };
