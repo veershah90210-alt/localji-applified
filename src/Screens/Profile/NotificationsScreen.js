@@ -35,6 +35,8 @@ const NotificationsScreen = props => {
     setRefreshing(false);
   };
 
+  const unreadCount = (notifications_array || []).filter(n => !n.is_read).length;
+
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
       <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
@@ -42,6 +44,15 @@ const NotificationsScreen = props => {
         title="Notifications"
         subtitle="UPDATES & ALERTS"
         onBack={() => props.navigation.goBack()}
+        rightIcon={unreadCount > 0 ? 'checkmark-done-outline' : undefined}
+        onRightPress={
+          unreadCount > 0
+            ? () => {
+                triggerSelectionHaptic();
+                MarkNotificationRead(null, props);
+              }
+            : undefined
+        }
       />
 
       {notifications_loading && !refreshing ? (

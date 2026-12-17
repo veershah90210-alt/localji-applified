@@ -33,6 +33,7 @@ import WalletScreen from './Wallet/WalletScreen';
 import MerchantDashboardScreen from './Merchant/MerchantDashboardScreen';
 import CampaignListScreen from './Merchant/CampaignListScreen';
 import QRScannerScreen from './Merchant/QRScannerScreen';
+import MerchantSettingsScreen from './Merchant/MerchantSettingsScreen';
 
 // Admin Tabs
 import AdminDashboardScreen from './Admin/AdminDashboardScreen';
@@ -49,9 +50,21 @@ const CustomerTopHeader = () => {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { user_info } = useLoginContext();
-  const { selected_location, gps_loading, DetectAndPinpointCity, theme } = useBasicContext();
+  const {
+    selected_location,
+    gps_loading,
+    DetectAndPinpointCity,
+    notifications_array,
+    FetchNotifications,
+    theme,
+  } = useBasicContext();
   const t = theme || colors;
   const totalSaved = Math.round(user_info?.stats?.total_saved || 0);
+  const unreadCount = (notifications_array || []).filter(n => !n.is_read).length;
+
+  useEffect(() => {
+    FetchNotifications();
+  }, []);
 
   return (
     <View
@@ -103,6 +116,25 @@ const CustomerTopHeader = () => {
           style={[tabStyles.notifBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
           onPress={() => navigation.navigate('NotificationsScreen')}>
           <LocaljiIcon name="notifications" size={19} />
+          {unreadCount > 0 ? (
+            <View
+              style={{
+                position: 'absolute',
+                top: -3,
+                right: -3,
+                minWidth: 16,
+                height: 16,
+                borderRadius: 8,
+                backgroundColor: t.gold,
+                justifyContent: 'center',
+                alignItems: 'center',
+                paddingHorizontal: 3,
+              }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </Text>
+            </View>
+          ) : null}
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -130,6 +162,7 @@ const TAB_ICON_MAP = {
   MerchantDashTab: 'savings',
   CampaignsTab: 'offers',
   ScannerTab: 'scan',
+  BusinessTab: 'business',
   AdminDashTab: 'all',
   AdminMerchantsTab: 'business',
   AdminModerationTab: 'verified',
@@ -382,6 +415,7 @@ const MainTab = () => {
           else if (route.name === 'MerchantDashTab') iconName = 'savings';
           else if (route.name === 'CampaignsTab') iconName = 'offers';
           else if (route.name === 'ScannerTab') iconName = 'scan';
+          else if (route.name === 'BusinessTab') iconName = 'business';
           else if (route.name === 'AdminDashTab') iconName = 'all';
           else if (route.name === 'AdminMerchantsTab') iconName = 'business';
           else if (route.name === 'AdminModerationTab') iconName = 'verified';
@@ -440,9 +474,9 @@ const MainTab = () => {
             options={{ tabBarLabel: 'Scan QR' }}
           />
           <Tab.Screen
-            name="ProfileTab"
-            component={ProfileScreen}
-            options={{ tabBarLabel: 'Profile' }}
+            name="BusinessTab"
+            component={MerchantSettingsScreen}
+            options={{ tabBarLabel: 'Business' }}
           />
         </>
       ) : (

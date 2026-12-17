@@ -3,6 +3,7 @@ import {
   View,
   Text,
   ScrollView,
+  TouchableOpacity,
   RefreshControl,
   StatusBar,
   StyleSheet,
@@ -29,11 +30,16 @@ const METRIC_ICON_MAP = {
   'checkmark-done-outline': 'redemptions',
 };
 
-const MetricCard = ({ label, value, icon, t, accent = '#FF5A00', bg = '#FFF1E6' }) => {
+const MetricCard = ({ label, value, icon, t, accent = '#FF5A00', bg = '#FFF1E6', onPress }) => {
   const mapped = METRIC_ICON_MAP[icon];
+  const resolvedBg = t?.mode === 'dark' ? `${accent}24` : bg;
+  const Wrap = onPress ? TouchableOpacity : View;
   return (
-    <View style={[styles.metricBox, { backgroundColor: t.surface, borderColor: t.border }]}>
-      <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: bg, justifyContent: 'center', alignItems: 'center' }}>
+    <Wrap
+      activeOpacity={0.8}
+      onPress={onPress}
+      style={[styles.metricBox, { backgroundColor: t.surface, borderColor: t.border }]}>
+      <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: resolvedBg, justifyContent: 'center', alignItems: 'center' }}>
         {mapped ? (
           <LocaljiIcon name={mapped} size={20} accentColor={accent} />
         ) : (
@@ -42,7 +48,7 @@ const MetricCard = ({ label, value, icon, t, accent = '#FF5A00', bg = '#FFF1E6' 
       </View>
       <Text style={[styles.metricValue, { color: t.textWhite, fontFamily: fonts.display }]}>{value}</Text>
       <Text style={[styles.metricLabel, { color: t.textMuted, fontFamily: fonts.medium }]}>{label}</Text>
-    </View>
+    </Wrap>
   );
 };
 
@@ -106,6 +112,7 @@ const AdminDashboardScreen = props => {
               t={t}
               accent="#D97706"
               bg="#FEFCE8"
+              onPress={() => props.navigation.navigate('AdminMerchantsTab')}
             />
             <MetricCard
               label="Active Campaigns"
@@ -140,9 +147,13 @@ const AdminDashboardScreen = props => {
             <Text style={[styles.savingsVal, { color: t.textWhite }]}>
               {formatCurrency(analytics?.total_customer_savings || 0)}
             </Text>
-            <Text style={[styles.reportsSub, { color: t.textSecondary }]}>
-              Open Reports: {analytics?.open_reports || 0}
-            </Text>
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() => props.navigation.navigate('AdminModerationTab')}>
+              <Text style={[styles.reportsSub, { color: t.textSecondary }]}>
+                Open Reports: {analytics?.open_reports || 0} →
+              </Text>
+            </TouchableOpacity>
           </View>
 
           <View style={styles.actionsWrap}>

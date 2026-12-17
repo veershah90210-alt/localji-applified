@@ -236,24 +236,28 @@ router.get('/places/autocomplete', async (req, res) => {
     const payload = await fetchOsmJson(url);
     const features = Array.isArray(payload?.features) ? payload.features : [];
     const cityLower = city.toLowerCase();
-    const predictions = features
-      .filter(f => !f.properties?.countrycode || f.properties.countrycode.toUpperCase() === 'IN')
-      .filter(f => {
-        if (!cityLower) return true;
-        const p = f.properties || {};
-        const candidates = [
-          p.city,
-          p.county,
-          p.district,
-          p.state_district,
-          p.locality,
-          p.state,
-          p.name,
-        ]
-          .filter(Boolean)
-          .map(s => String(s).toLowerCase());
-        return candidates.some(c => c.includes(cityLower) || cityLower.includes(c));
-      })
+    const indianFeatures = features.filter(
+      f => !f.properties?.countrycode || f.properties.countrycode.toUpperCase() === 'IN',
+    );
+    const cityFiltered = !cityLower
+      ? indianFeatures
+      : indianFeatures.filter(f => {
+          const p = f.properties || {};
+          const candidates = [
+            p.city,
+            p.county,
+            p.district,
+            p.state_district,
+            p.locality,
+            p.state,
+            p.name,
+          ]
+            .filter(Boolean)
+            .map(s => String(s).toLowerCase());
+          return candidates.some(c => c.includes(cityLower) || cityLower.includes(c));
+        });
+    const matchedFeatures = cityFiltered.length > 0 ? cityFiltered : indianFeatures;
+    const predictions = matchedFeatures
       .slice(0, 6)
       .map(f => {
         const p = f.properties || {};
@@ -354,6 +358,66 @@ router.get('/places/geocode', async (req, res) => {
       success: 0,
       status: 'error',
       message: `Failed to geocode address: ${err.message}`,
+    });
+  }
+});
+
+router.get('/places/reverse', async (req, res) => {
+  const lat = Number(req.query.lat);
+  const lng = Number(req.query.lng);
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180
+  ) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'Valid lat and lng query parameters are required',
+    });
+  }
+  try {
+    const url =
+      `https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(lat)}` +
+      `&lon=${encodeURIComponent(lng)}&zoom=18&format=json&addressdetails=1`;
+    const r = await fetchOsmJson(url);
+    const addr = r?.address || {};
+    const roadPart = [addr.house_number, addr.road].filter(Boolean).join(' ');
+    const areaPart = addr.neighbourhood || addr.suburb || addr.residential || addr.quarter;
+    const cityName =
+      addr.city || addr.town || addr.village || addr.municipality || addr.state_district || '';
+    const parts = [
+      addr.amenity || addr.shop || addr.building || '',
+      roadPart,
+      areaPart,
+      cityName,
+      addr.state,
+      addr.postcode,
+    ].filter(Boolean);
+    const uniqueParts = [];
+    for (const part of parts) {
+      if (uniqueParts[uniqueParts.length - 1] !== part) uniqueParts.push(part);
+    }
+    const landmark = addr.amenity || addr.shop || areaPart || '';
+    return res.json({
+      success: 1,
+      status: 'success',
+      data: {
+        address: uniqueParts.join(', ') || r?.display_name || '',
+        city: cityName,
+        landmark,
+        latitude: lat,
+        longitude: lng,
+      },
+    });
+  } catch (err) {
+    return res.status(502).json({
+      success: 0,
+      status: 'error',
+      message: `Failed to reverse geocode coordinates: ${err.message}`,
     });
   }
 });

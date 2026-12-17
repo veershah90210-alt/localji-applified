@@ -2,11 +2,14 @@ import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
+  Image,
+  TouchableOpacity,
   ScrollView,
   RefreshControl,
   StatusBar,
   StyleSheet,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -14,7 +17,8 @@ import axios from 'axios';
 import { useFocusEffect } from '@react-navigation/native';
 import { useMerchantContext } from '../../context/merchant_context';
 import { useBasicContext } from '../../context/basic_context';
-import CustomHeader from '../../Component/CustomHeader';
+import { useLoginContext } from '../../context/login_context';
+import LocaljiLogo from '../../Component/LocaljiLogo';
 import CustomButton from '../../Component/CustomButton';
 import ReviewCard from '../../Component/ReviewCard';
 import Loader from '../../Component/Loader';
@@ -39,7 +43,10 @@ const STAT_ICON_MAP = {
 const StatBox = ({ label, value, icon, t, accent, bg }) => {
   const mapped = STAT_ICON_MAP[icon];
   const resolvedAccent = accent || t?.gold || '#FF5A00';
-  const resolvedBg = bg || t?.goldFaint || '#FFF1E6';
+  const resolvedBg =
+    t?.mode === 'dark'
+      ? `${resolvedAccent}24`
+      : bg || t?.goldFaint || '#FFF1E6';
   return (
     <View style={[styles.statBox, { backgroundColor: t.surface, borderColor: t.border }]}>
       <View style={[styles.statIconCircle, { backgroundColor: resolvedBg }]}>
@@ -63,11 +70,14 @@ const MerchantDashboardScreen = props => {
     recent_activity,
     dashboard_loading,
   } = useMerchantContext();
-  const { theme } = useBasicContext();
+  const { theme, notifications_array, FetchNotifications } = useBasicContext();
+  const { user_info } = useLoginContext();
+  const insets = useSafeAreaInsets();
   const t = theme || colors;
   const [refreshing, setRefreshing] = useState(false);
   const [merchantReviews, setMerchantReviews] = useState([]);
   const [ratingSummary, setRatingSummary] = useState(null);
+  const unreadNotifications = (notifications_array || []).filter(n => !n.is_read).length;
 
   const fetchMerchantReviews = useCallback(async () => {
     try {
@@ -75,7 +85,7 @@ const MerchantDashboardScreen = props => {
       const res = await axios.get(`${BASE_URL}merchant/reviews`, {
         headers: { Accept: ACCEPT_HEADER, Authorization: `Bearer ${token}` },
       });
-      if (res.data?.success === 1) {
+      if (res?.data?.success === 1) {
         setMerchantReviews(res.data.data?.reviews || []);
         setRatingSummary(res.data.data?.rating_summary || null);
       }
@@ -87,31 +97,88 @@ const MerchantDashboardScreen = props => {
   useFocusEffect(
     useCallback(() => {
       FetchMerchantDashboard(props);
+      FetchNotifications(props);
       fetchMerchantReviews();
     }, []),
   );
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([FetchMerchantDashboard(props), fetchMerchantReviews()]);
+    await Promise.all([
+      FetchMerchantDashboard(props),
+      FetchNotifications(props),
+      fetchMerchantReviews(),
+    ]);
     setRefreshing(false);
   };
-
-  if (dashboard_loading && !refreshing && !dashboard && !merchant_profile) {
-    return (
-      <LinearGradient colors={t.gradient} style={styles.container}>
-        <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
-        <CustomHeader title="Merchant Hub" subtitle="ANALYTICS & OVERVIEW" />
-        <Loader />
-      </LinearGradient>
-    );
-  }
 
   const roleLabel = !merchant_profile
     ? 'ONBOARDING'
     : merchant_profile?.is_owner
     ? 'OWNER'
     : (merchant_profile?.role_title || merchant_profile?.role_tier || 'STAFF').toUpperCase();
+
+  const renderTopHeader = () => (
+    <View
+      style={[
+        styles.topHeader,
+        {
+          paddingTop: insets.top + 8,
+          backgroundColor: t.surface,
+          borderBottomColor: t.border,
+        },
+      ]}>
+      <View style={styles.headerRow}>
+        <LocaljiLogo size={34} showWordmark color={t.gold} />
+        <View style={styles.greetingWrap}>
+          <Text style={[styles.greeting, { color: t.textWhite }]} numberOfLines={1} ellipsizeMode="tail">
+            {merchant_profile?.business_name ||
+              (user_info?.name?.split(' ')[0] ? `Hi, ${user_info.name.split(' ')[0]}` : 'Merchant Hub')}
+          </Text>
+          <Text style={[styles.roleSub, { color: t.gold }]} numberOfLines={1}>
+            MERCHANT • {roleLabel}
+          </Text>
+        </View>
+
+        <TouchableOpacity
+          activeOpacity={0.8}
+          style={[styles.notifBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
+          onPress={() => props.navigation.navigate('NotificationsScreen')}>
+          <LocaljiIcon name="notifications" size={19} />
+          {unreadNotifications > 0 ? (
+            <View style={[styles.notifBadge, { backgroundColor: t.gold }]}>
+              <Text style={styles.notifBadgeText}>
+                {unreadNotifications > 9 ? '9+' : unreadNotifications}
+              </Text>
+            </View>
+          ) : null}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          activeOpacity={0.8}
+          style={styles.profileBtn}
+          onPress={() => props.navigation.navigate('ProfileScreen')}>
+          {user_info?.avatar_url ? (
+            <Image source={{ uri: user_info.avatar_url }} style={styles.profileAvatarImg} />
+          ) : (
+            <Text style={styles.profileAvatarText}>
+              {(user_info?.name || 'M').charAt(0).toUpperCase()}
+            </Text>
+          )}
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
+  if (dashboard_loading && !refreshing && !dashboard && !merchant_profile) {
+    return (
+      <LinearGradient colors={t.gradient} style={styles.container}>
+        <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
+        {renderTopHeader()}
+        <Loader />
+      </LinearGradient>
+    );
+  }
   const canManageCampaigns = Boolean(
     merchant_profile?.is_owner || merchant_profile?.can_manage_campaigns,
   );
@@ -120,15 +187,10 @@ const MerchantDashboardScreen = props => {
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
-      <CustomHeader
-        title={merchant_profile?.business_name || 'Merchant Hub'}
-        subtitle={`MERCHANT ANALYTICS • ${roleLabel}`}
-        rightIcon="settings-outline"
-        onRightPress={() => props.navigation.navigate('MerchantSettingsScreen')}
-      />
+      {renderTopHeader()}
 
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: 110 + insets.bottom }]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -274,6 +336,74 @@ export default MerchantDashboardScreen;
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  topHeader: {
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  greetingWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  greeting: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  roleSub: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    marginTop: 1,
+  },
+  notifBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+  },
+  notifBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 3,
+  },
+  notifBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '900',
+  },
+  profileBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FC8019',
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  profileAvatarImg: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+  },
+  profileAvatarText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '900',
+  },
   scroll: { padding: 16, paddingBottom: 100 },
   alertCard: {
     backgroundColor: 'rgba(243, 156, 18, 0.12)',

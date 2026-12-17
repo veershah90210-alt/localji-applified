@@ -46,6 +46,7 @@ router.post('/register', authenticate, (req, res) => {
     longitude = 77.5946,
     contact_number,
     email,
+    website = '',
     verification_info = '',
     images = [],
   } = req.body || {};
@@ -64,9 +65,13 @@ router.post('/register', authenticate, (req, res) => {
   }
 
   const resolvedSource =
-    address_source === 'openstreetmap' ||
-    address_source === 'google_maps' ||
-    String(google_place_id || '').trim()
+    address_source === 'map_pin' ||
+    address_source === 'city_center' ||
+    address_source === 'gps'
+      ? address_source
+      : address_source === 'openstreetmap' ||
+        address_source === 'google_maps' ||
+        String(google_place_id || '').trim()
       ? 'openstreetmap'
       : 'manual';
 
@@ -150,8 +155,8 @@ router.post('/register', authenticate, (req, res) => {
         `INSERT INTO merchants (
           owner_user_id, business_name, category_id, description, address, landmark,
           google_place_id, address_source, city, latitude, longitude, contact_number,
-          email, verification_info, images_json, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+          email, website, verification_info, images_json, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
       )
       .run(
         req.user.id,
@@ -167,6 +172,7 @@ router.post('/register', authenticate, (req, res) => {
         parsedLng,
         String(contact_number).trim(),
         String(email).trim().toLowerCase(),
+        String(website).trim(),
         String(verification_info).trim(),
         JSON.stringify(validImages),
       );

@@ -261,6 +261,23 @@ const OfferDetailsScreen = props => {
             </View>
           ) : null}
 
+          <View
+            style={[
+              styles.infoCard,
+              {
+                backgroundColor: t.surface,
+                borderColor: t.border,
+                flexDirection: 'row',
+                gap: 10,
+                alignItems: 'flex-start',
+              },
+            ]}>
+            <Ionicons name="shield-checkmark-outline" size={18} color={t.textMuted} style={{ marginTop: 1 }} />
+            <Text style={[styles.termsText, { color: t.textMuted, flex: 1, fontSize: 12, lineHeight: 17 }]}>
+              Offers are provided and fulfilled solely by the participating merchant. Localji is a discovery platform and is not responsible if a merchant refuses an offer.
+            </Text>
+          </View>
+
           <TouchableOpacity
             style={styles.reportBtn}
             onPress={() => setReportModal(true)}>

@@ -20,6 +20,7 @@ import RNFS from 'react-native-fs';
 import Share from 'react-native-share';
 import { triggerSelectionHaptic } from '../../Utils/haptics';
 import { useCouponContext } from '../../context/coupon_context';
+import { useOfferContext } from '../../context/offer_context';
 import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomButton from '../../Component/CustomButton';
@@ -60,6 +61,7 @@ const CouponQRScreen = props => {
   const couponId = props?.route?.params?.couponId || props?.route?.params?.coupon?.id;
   const fallbackCoupon = props?.route?.params?.coupon;
   const { FetchCouponDetail, selected_coupon, coupon_detail_loading } = useCouponContext();
+  const { ReportOffer, report_loading } = useOfferContext();
   const { theme } = useBasicContext();
   const insets = useSafeAreaInsets();
   const t = theme || colors;
@@ -259,6 +261,54 @@ const CouponQRScreen = props => {
                 onPress={handleShareCoupon}
                 style={styles.shareBtn}
               />
+            ) : null}
+
+            <View
+              style={{
+                flexDirection: 'row',
+                gap: 8,
+                alignItems: 'flex-start',
+                marginTop: 14,
+                padding: 10,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: t.border,
+                backgroundColor: t.background,
+              }}>
+              <Ionicons name="shield-checkmark-outline" size={16} color={t.textMuted} style={{ marginTop: 1 }} />
+              <Text style={{ flex: 1, fontSize: 11, lineHeight: 16, color: t.textMuted }}>
+                Offers are provided and fulfilled solely by the participating merchant. Localji is a discovery platform and is not responsible for merchant refusal.
+              </Text>
+            </View>
+
+            {coupon?.offer_id ? (
+              <TouchableOpacity
+                activeOpacity={0.75}
+                disabled={report_loading}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  ReportOffer(
+                    {
+                      offer_id: coupon.offer_id,
+                      reason: 'Merchant refused discount at checkout',
+                      details: `Coupon: ${coupon.coupon_code || ''}`,
+                    },
+                    props,
+                  );
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  marginTop: 12,
+                  paddingVertical: 8,
+                }}>
+                <Ionicons name="flag-outline" size={15} color={t.danger} />
+                <Text style={{ color: t.danger, fontSize: 13, fontWeight: '700' }}>
+                  {report_loading ? 'Submitting Report...' : 'Report Merchant Refusal'}
+                </Text>
+              </TouchableOpacity>
             ) : null}
           </View>
         </ScrollView>

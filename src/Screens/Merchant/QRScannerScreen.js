@@ -3,10 +3,12 @@ import {
   View,
   Text,
   Alert,
+  Keyboard,
   ScrollView,
   StatusBar,
   StyleSheet,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import { Camera } from 'react-native-camera-kit';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -32,6 +34,7 @@ const QRScannerScreen = props => {
     confirm_redemption_loading,
   } = useMerchantContext();
   const { theme } = useBasicContext();
+  const insets = useSafeAreaInsets();
   const t = theme || colors;
 
   const [hasCameraPerm, setHasCameraPerm] = useState(false);
@@ -68,6 +71,7 @@ const QRScannerScreen = props => {
   };
 
   const handleManualValidate = () => {
+    Keyboard.dismiss();
     if (!manualToken.trim()) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
@@ -80,6 +84,7 @@ const QRScannerScreen = props => {
   };
 
   const handleConfirm = async () => {
+    Keyboard.dismiss();
     const amt = Number(purchaseAmount);
     if (Number.isNaN(amt) || amt <= 0) {
       Toast.show({
@@ -141,7 +146,8 @@ const QRScannerScreen = props => {
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader title="QR Scanner" subtitle="VALIDATE & REDEEM" />
 
-      <KeyboardAwareContainer contentContainerStyle={styles.scroll}>
+      <KeyboardAwareContainer
+        contentContainerStyle={[styles.scroll, { paddingBottom: 110 + insets.bottom }]}>
         {scannerOpen && hasCameraPerm ? (
           <View style={styles.cameraWrap}>
             <Camera

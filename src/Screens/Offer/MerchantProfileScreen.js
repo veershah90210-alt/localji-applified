@@ -370,9 +370,23 @@ const MerchantProfileScreen = props => {
 
           <Text style={[styles.sectionTitle, { color: t.gold }]}>Active Deals</Text>
           {(merchant.offers || []).length === 0 ? (
-            <Text style={[styles.noReviews, { color: t.textMuted }]}>
-              No active campaigns running right now.
-            </Text>
+            <View
+              style={[
+                styles.emptyDealsCard,
+                { backgroundColor: t.surface, borderColor: t.border },
+              ]}>
+              <View style={[styles.emptyDealsIcon, { backgroundColor: t.goldFaint }]}>
+                <LocaljiIcon name="offers" size={22} accentColor={t.gold} />
+              </View>
+              <Text style={[styles.emptyDealsTitle, { color: t.textWhite }]}>
+                No Active Deals Right Now
+              </Text>
+              <Text style={[styles.emptyDealsSub, { color: t.textMuted }]}>
+                {merchant.is_following
+                  ? 'You are following this store — we will notify you when new deals go live.'
+                  : 'Follow this store to get notified as soon as new deals are posted.'}
+              </Text>
+            </View>
           ) : (
             merchant.offers.map(offer => (
               <OfferCard
@@ -444,9 +458,16 @@ const MerchantProfileScreen = props => {
 
           <View style={styles.reviewsWrap}>
             {(merchant.reviews || []).length === 0 ? (
-              <Text style={[styles.noReviews, { color: t.textMuted }]}>
-                No reviews yet. Be the first!
-              </Text>
+              <View
+                style={[
+                  styles.emptyReviewsCard,
+                  { backgroundColor: t.surface, borderColor: t.border },
+                ]}>
+                <Ionicons name="chatbubble-ellipses-outline" size={20} color={t.textMuted} />
+                <Text style={[styles.noReviews, { color: t.textMuted, marginTop: 4 }]}>
+                  No reviews yet. Be the first to share your experience!
+                </Text>
+              </View>
             ) : (
               merchant.reviews.map(rev => (
                 <ReviewCard
@@ -702,8 +723,43 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginRight: 16,
   },
-  reviewsWrap: { paddingHorizontal: 16, marginTop: 6 },
-  noReviews: { color: colors.textMuted, fontSize: 13, marginTop: 8 },
+  reviewsWrap: { paddingHorizontal: 16, marginTop: 8 },
+  noReviews: { color: colors.textMuted, fontSize: 13, marginTop: 8, textAlign: 'center' },
+  emptyDealsCard: {
+    marginHorizontal: 16,
+    marginTop: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingVertical: 22,
+    paddingHorizontal: 18,
+    alignItems: 'center',
+  },
+  emptyDealsIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  emptyDealsTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  emptyDealsSub: {
+    fontSize: 12,
+    lineHeight: 17,
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  emptyReviewsCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: colors.overlay,

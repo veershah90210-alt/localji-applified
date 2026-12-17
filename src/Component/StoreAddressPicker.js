@@ -1,86 +1,236 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   TouchableOpacity,
+  Modal,
+  ScrollView,
+  Keyboard,
+  Platform,
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
+import { WebView } from 'react-native-webview';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import Geolocation from '@react-native-community/geolocation';
 import axios from 'axios';
 import CustomInput from './CustomInput';
+import CustomButton from './CustomButton';
 import { useBasicContext } from '../context/basic_context';
+import { requestLocationPermission } from '../Utils/permissions';
+import { triggerSelectionHaptic } from '../Utils/haptics';
 import colors from '../Utils/colors';
 import { ACCEPT_HEADER, BASE_URL } from '../Utils/baseUrl';
 
+const DEFAULT_LAT = 20.5937;
+const DEFAULT_LNG = 78.9629;
+
+const getPosition = highAccuracy =>
+  new Promise((resolve, reject) => {
+    Geolocation.getCurrentPosition(
+      pos => resolve(pos),
+      err => reject(err),
+      {
+        enableHighAccuracy: highAccuracy,
+        timeout: highAccuracy ? 7000 : 12000,
+        maximumAge: highAccuracy ? 30000 : 120000,
+      },
+    );
+  });
+
+const buildPreviewHtml = (lat, lng) => `<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #eef2f6; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script>
+    var map = new maplibregl.Map({
+      container: 'map',
+      style: 'https://tiles.openfreemap.org/styles/liberty',
+      center: [${lng}, ${lat}],
+      zoom: 14,
+      interactive: false,
+      attributionControl: false
+    });
+    var pinEl = document.createElement('div');
+    pinEl.style.cssText = 'width:20px;height:20px;border-radius:50%;background:#FC8019;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.35);';
+    var marker = new maplibregl.Marker({ element: pinEl }).setLngLat([${lng}, ${lat}]).addTo(map);
+    window.updatePreview = function(nLat, nLng, zoom) {
+      map.jumpTo({ center: [nLng, nLat], zoom: zoom || 15 });
+      marker.setLngLat([nLng, nLat]);
+    };
+  </script>
+</body>
+</html>`;
+
+const buildInteractiveHtml = (lat, lng, initialZoom) => `<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #eef2f6; }
+    .maplibregl-ctrl-attrib { font-size: 9px !important; opacity: 0.6; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script>
+    var map = new maplibregl.Map({
+      container: 'map',
+      style: 'https://tiles.openfreemap.org/styles/liberty',
+      center: [${lng}, ${lat}],
+      zoom: ${initialZoom},
+      pitchWithRotate: false,
+      dragRotate: false,
+      attributionControl: { compact: true }
+    });
+    function postCenter() {
+      var c = map.getCenter();
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({
+          type: 'move',
+          lat: Number(c.lat.toFixed(6)),
+          lng: Number(c.lng.toFixed(6))
+        }));
+      }
+    }
+    map.on('move', postCenter);
+    map.on('moveend', postCenter);
+    map.on('click', function(e) {
+      map.easeTo({ center: [e.lngLat.lng, e.lngLat.lat], duration: 300 });
+    });
+    window.moveToCoords = function(nLat, nLng, zoom) {
+      map.flyTo({ center: [nLng, nLat], zoom: zoom || 17, duration: 650 });
+    };
+  </script>
+</body>
+</html>`;
+
 /**
- * Reusable store address picker supporting Google Maps Places lookup
- * with a fallback to nearby landmark + manual address entry.
+ * Clean interactive map pin + detailed address input for merchants.
+ * 1. Starts pin at selected city's center.
+ * 2. Opens full-screen draggable map with a landmark search bar and GPS target button.
+ * 3. Owner manually enters the detailed store address below.
  */
 const StoreAddressPicker = ({
   address = '',
-  landmark = '',
   city = '',
   latitude = null,
   longitude = null,
-  googlePlaceId = '',
-  addressSource = 'openstreetmap',
+  addressSource = 'city_center',
   disabled = false,
   onChange,
 }) => {
   const { theme } = useBasicContext();
+  const insets = useSafeAreaInsets();
   const t = theme || colors;
 
-  const [mode, setMode] = useState(
-    addressSource === 'manual' && !googlePlaceId && landmark ? 'manual' : 'openstreetmap',
-  );
+  const [mapModalVisible, setMapModalVisible] = useState(false);
+  const [draftLat, setDraftLat] = useState(latitude ?? DEFAULT_LAT);
+  const [draftLng, setDraftLng] = useState(longitude ?? DEFAULT_LNG);
   const [searchQuery, setSearchQuery] = useState('');
   const [predictions, setPredictions] = useState([]);
   const [searching, setSearching] = useState(false);
-  const [loadingDetails, setLoadingDetails] = useState(false);
-  const [geocodingManual, setGeocodingManual] = useState(false);
-  const [mapsConfigured, setMapsConfigured] = useState(true);
-  const [statusNote, setStatusNote] = useState('');
+  const [detectingGps, setDetectingGps] = useState(false);
+  const [searchNote, setSearchNote] = useState('');
+  const [modalKeyboardOpen, setModalKeyboardOpen] = useState(false);
+
+  const previewWebRef = useRef(null);
+  const modalWebRef = useRef(null);
   const timerRef = useRef(null);
 
-  useEffect(() => {
-    setPredictions([]);
-    setSearchQuery('');
-    setStatusNote('');
-  }, [city]);
+  const hasCoords = latitude != null && longitude != null;
+  const isPinConfirmed =
+    hasCoords &&
+    (addressSource === 'map_pin' ||
+      addressSource === 'gps' ||
+      addressSource === 'openstreetmap');
 
   useEffect(() => {
+    if (hasCoords && previewWebRef.current) {
+      const z = isPinConfirmed ? 16 : 12;
+      previewWebRef.current.injectJavaScript(
+        `window.updatePreview && window.updatePreview(${Number(latitude)}, ${Number(longitude)}, ${z}); true;`,
+      );
+    }
+  }, [latitude, longitude, hasCoords, isPinConfirmed]);
+
+  useEffect(() => {
+    const showEv = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEv = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEv, () => setModalKeyboardOpen(true));
+    const hideSub = Keyboard.addListener(hideEv, () => setModalKeyboardOpen(false));
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      showSub.remove();
+      hideSub.remove();
     };
   }, []);
+
+  const previewHtml = useMemo(
+    () => buildPreviewHtml(latitude ?? DEFAULT_LAT, longitude ?? DEFAULT_LNG),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  const modalHtml = useMemo(
+    () =>
+      buildInteractiveHtml(
+        latitude ?? DEFAULT_LAT,
+        longitude ?? DEFAULT_LNG,
+        isPinConfirmed ? 17 : 13,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mapModalVisible],
+  );
 
   const emit = patch => {
     if (!onChange) return;
     onChange({
       address,
-      landmark,
       city,
       latitude,
       longitude,
-      google_place_id: googlePlaceId,
-      address_source: mode,
+      address_source: addressSource,
       ...patch,
     });
   };
 
+  const openMapModal = () => {
+    if (disabled || !city) return;
+    triggerSelectionHaptic();
+    Keyboard.dismiss();
+    setDraftLat(latitude ?? DEFAULT_LAT);
+    setDraftLng(longitude ?? DEFAULT_LNG);
+    setSearchQuery('');
+    setPredictions([]);
+    setSearchNote('');
+    setModalKeyboardOpen(false);
+    setMapModalVisible(true);
+  };
+
+  const closeMapModal = () => {
+    Keyboard.dismiss();
+    setMapModalVisible(false);
+  };
+
   const handleSearchChange = text => {
     setSearchQuery(text);
-    setStatusNote('');
+    setSearchNote('');
     if (timerRef.current) clearTimeout(timerRef.current);
     const trimmed = text.trim();
-    if (!city) {
-      setPredictions([]);
-      if (trimmed.length >= 2) {
-        setStatusNote('Please select a city above first.');
-      }
-      return;
-    }
     if (trimmed.length < 2) {
       setPredictions([]);
       return;
@@ -92,275 +242,354 @@ const StoreAddressPicker = ({
           headers: { Accept: ACCEPT_HEADER },
           params: { input: trimmed, city: city || undefined },
         });
-        const configured = res.data?.configured !== false;
-        setMapsConfigured(configured);
-        setPredictions(Array.isArray(res.data?.data) ? res.data.data : []);
-        if (!configured) {
-          setStatusNote(
-            res.data?.message ||
-              'Map search unavailable. Switch to manual landmark & address below.',
+        const items = Array.isArray(res.data?.data) ? res.data.data : [];
+        setPredictions(items);
+        if (items.length === 0) {
+          setSearchNote(
+            'No match found. Try a well-known nearby landmark, chowk, or main road, or drag the map manually.',
           );
-        } else if (res.data?.message) {
-          setStatusNote(res.data.message);
         }
       } catch (_err) {
         setPredictions([]);
-        setStatusNote('Could not reach OpenStreetMap search. You can enter address manually below.');
+        setSearchNote('Search unavailable right now. Drag the map manually to place your pin.');
       } finally {
         setSearching(false);
       }
-    }, 350);
+    }, 300);
+  };
+
+  const moveModalMap = (lat, lng, zoom = 17) => {
+    setDraftLat(lat);
+    setDraftLng(lng);
+    modalWebRef.current?.injectJavaScript(
+      `window.moveToCoords && window.moveToCoords(${Number(lat)}, ${Number(lng)}, ${zoom}); true;`,
+    );
   };
 
   const handleSelectPrediction = async pred => {
+    triggerSelectionHaptic();
+    Keyboard.dismiss();
     setPredictions([]);
-    setSearchQuery(pred.main_text || pred.description);
-    if (pred.latitude !== null && pred.latitude !== undefined && pred.longitude !== null && pred.longitude !== undefined) {
-      emit({
-        address: pred.address || pred.description,
-        city: pred.city || city,
-        latitude: pred.latitude,
-        longitude: pred.longitude,
-        google_place_id: pred.place_id || '',
-        address_source: 'openstreetmap',
-      });
-      setStatusNote('');
+    setSearchQuery(pred.main_text || pred.description || '');
+    setSearchNote('');
+
+    if (pred.latitude != null && pred.longitude != null) {
+      moveModalMap(pred.latitude, pred.longitude, 17);
       return;
     }
-    setLoadingDetails(true);
     try {
       const res = await axios.get(`${BASE_URL}places/details`, {
         headers: { Accept: ACCEPT_HEADER },
         params: { place_id: pred.place_id },
       });
       const d = res.data?.data;
-      if (d) {
-        emit({
-          address: d.address || pred.description,
-          city: d.city || city,
-          latitude: d.latitude,
-          longitude: d.longitude,
-          google_place_id: d.place_id || pred.place_id,
-          address_source: 'openstreetmap',
-        });
-        setStatusNote('');
+      if (d?.latitude != null && d?.longitude != null) {
+        moveModalMap(d.latitude, d.longitude, 17);
       }
     } catch (_err) {
-      setStatusNote('Failed to fetch store coordinates from OpenStreetMap.');
-    } finally {
-      setLoadingDetails(false);
+      setSearchNote('Could not jump to that landmark. Drag the map manually to place the pin.');
     }
   };
 
-  const handleGeocodeManual = async () => {
-    const query = [landmark, address, city].filter(Boolean).join(', ').trim();
-    if (!query) {
-      setStatusNote('Enter a nearby landmark and city first.');
+  const handleJumpToGps = async () => {
+    if (detectingGps) return;
+    triggerSelectionHaptic();
+    Keyboard.dismiss();
+    setSearchNote('');
+    const granted = await requestLocationPermission();
+    if (!granted) {
+      setSearchNote('Location permission denied. Search a nearby landmark or drag the map.');
       return;
     }
-    setGeocodingManual(true);
-    setStatusNote('');
+    setDetectingGps(true);
     try {
-      let res = await axios.get(`${BASE_URL}places/geocode`, {
-        headers: { Accept: ACCEPT_HEADER },
-        params: { address: query },
-      });
-      let d = res.data?.data;
-      if (!d && landmark && city) {
-        res = await axios.get(`${BASE_URL}places/geocode`, {
-          headers: { Accept: ACCEPT_HEADER },
-          params: { address: `${landmark}, ${city}` },
-        });
-        d = res.data?.data;
+      let pos;
+      try {
+        pos = await getPosition(false);
+      } catch (_err) {
+        pos = await getPosition(true);
       }
-      if (d?.latitude && d?.longitude) {
-        emit({
-          latitude: d.latitude,
-          longitude: d.longitude,
-          address_source: 'manual',
-        });
-        setStatusNote('');
-      } else {
-        setStatusNote('Could not find coordinates for that landmark. Try a well-known nearby road or chowk.');
-      }
+      moveModalMap(pos.coords.latitude, pos.coords.longitude, 17);
     } catch (_err) {
-      setStatusNote('Failed to look up coordinates on OpenStreetMap.');
+      setSearchNote('Unable to get GPS fix. Ensure GPS is enabled or search a nearby landmark.');
     } finally {
-      setGeocodingManual(false);
+      setDetectingGps(false);
     }
   };
 
-  const switchMode = nextMode => {
-    setMode(nextMode);
-    setPredictions([]);
-    setStatusNote('');
+  const handleConfirmPin = () => {
+    triggerSelectionHaptic();
+    Keyboard.dismiss();
     emit({
-      address_source: nextMode,
-      ...(nextMode === 'manual' ? { google_place_id: '' } : {}),
+      latitude: Number(draftLat),
+      longitude: Number(draftLng),
+      address_source: 'map_pin',
     });
+    setMapModalVisible(false);
   };
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.headerRow}>
-        <Text style={[styles.sectionTitle, { color: t.textWhite }]}>
-          Store Location & Address *
+      <Text style={[styles.label, { color: t.gold }]}>STORE MAP PIN *</Text>
+
+      {/* Clear accuracy & how-to note for the owner */}
+      <View
+        style={[
+          styles.accuracyBanner,
+          { backgroundColor: t.goldFaint, borderColor: t.border },
+        ]}>
+        <Ionicons name="navigate-circle-outline" size={18} color={t.gold} style={{ marginTop: 1 }} />
+        <Text style={[styles.accuracyText, { color: t.textSecondary }]}>
+          Customers use this pin for directions. Tap the map below, search a{' '}
+          <Text style={{ fontWeight: '700', color: t.textWhite }}>nearby landmark or road</Text>{' '}
+          to jump close, then drag the pin accurately onto your exact shop.
         </Text>
-        <TouchableOpacity
-          disabled={disabled}
-          onPress={() => switchMode(mode === 'openstreetmap' ? 'manual' : 'openstreetmap')}>
-          <Text style={[styles.switchLink, { color: t.gold }]}>
-            {mode === 'openstreetmap'
-              ? 'Not on OpenStreetMap?'
-              : 'Search OpenStreetMap instead'}
-          </Text>
-        </TouchableOpacity>
       </View>
 
-      {mode === 'openstreetmap' ? (
-        <View>
-          <CustomInput
-            label={city ? `Search Store / Landmark in ${city}` : 'Search Store on OpenStreetMap'}
-            placeholder={
-              city
-                ? `Type store or street in ${city}...`
-                : 'Select a city above first...'
-            }
-            value={searchQuery}
-            onChangeText={handleSearchChange}
-            icon="map-outline"
-            editable={!disabled && Boolean(city)}
-          />
-
-          {searching || loadingDetails ? (
-            <View style={styles.loadingRow}>
-              <ActivityIndicator size="small" color={t.gold} />
-              <Text style={[styles.helperText, { color: t.textMuted }]}>
-                {loadingDetails ? 'Fetching coordinates...' : 'Searching OpenStreetMap...'}
-              </Text>
-            </View>
-          ) : null}
-
-          {predictions.length > 0 ? (
-            <View
-              style={[
-                styles.dropdown,
-                { backgroundColor: t.surface, borderColor: t.border },
-              ]}>
-              {predictions.map(p => (
-                <TouchableOpacity
-                  key={p.place_id}
-                  style={[styles.predItem, { borderBottomColor: t.border }]}
-                  onPress={() => handleSelectPrediction(p)}>
-                  <Ionicons name="location" size={16} color={t.gold} />
-                  <View style={styles.predTextWrap}>
-                    <Text style={[styles.predMain, { color: t.textWhite }]} numberOfLines={1}>
-                      {p.main_text}
-                    </Text>
-                    {p.secondary_text ? (
-                      <Text style={[styles.predSub, { color: t.textMuted }]} numberOfLines={1}>
-                        {p.secondary_text}
-                      </Text>
-                    ) : null}
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : null}
-
-          {statusNote ? (
-            <Text style={[styles.noteText, { color: mapsConfigured ? t.textMuted : '#D97706' }]}>
-              {statusNote}
-            </Text>
-          ) : null}
-
-          {address ? (
-            <View
-              style={[
-                styles.selectedBox,
-                { backgroundColor: t.goldFaint, borderColor: t.border },
-              ]}>
-              <View style={styles.selectedHeader}>
-                <Ionicons
-                  name={googlePlaceId ? 'checkmark-circle' : 'location-outline'}
-                  size={16}
-                  color={t.gold}
-                />
-                <Text style={[styles.selectedBadge, { color: t.gold }]}>
-                  {googlePlaceId ? 'Selected from OpenStreetMap' : 'Current Store Address'}
-                </Text>
-              </View>
-              <Text style={[styles.selectedAddr, { color: t.textWhite }]}>{address}</Text>
-              {city ? (
-                <Text style={[styles.selectedMeta, { color: t.textMuted }]}>
-                  City: {city}
-                  {latitude && longitude
-                    ? ` • (${Number(latitude).toFixed(4)}, ${Number(longitude).toFixed(4)})`
-                    : ''}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-
-          <TouchableOpacity
-            disabled={disabled}
-            style={styles.manualFallbackBtn}
-            onPress={() => switchMode('manual')}>
-            <Ionicons name="create-outline" size={14} color={t.textMuted} />
-            <Text style={[styles.manualFallbackText, { color: t.textMuted }]}>
-              Store not listed on OpenStreetMap? Add nearby landmark & enter manually
-            </Text>
-          </TouchableOpacity>
+      {!city ? (
+        <View
+          style={[
+            styles.emptyPinBox,
+            { backgroundColor: t.background, borderColor: t.border },
+          ]}>
+          <Ionicons name="map-outline" size={20} color={t.textMuted} />
+          <Text style={[styles.emptyPinText, { color: t.textMuted }]}>
+            Select your city above first — the map will open at the city centre so you can place your exact pin.
+          </Text>
         </View>
       ) : (
-        <View>
-          <View
-            style={[
-              styles.manualBanner,
-              { backgroundColor: t.goldFaint, borderColor: t.border },
-            ]}>
-            <Ionicons name="navigate-outline" size={15} color={t.gold} />
-            <Text style={[styles.manualBannerText, { color: t.textSecondary }]}>
-              Enter a nearby landmark so customers can find your store easily.
-            </Text>
+        <TouchableOpacity
+          activeOpacity={0.9}
+          disabled={disabled}
+          onPress={openMapModal}
+          style={[
+            styles.previewCard,
+            {
+              backgroundColor: t.background,
+              borderColor: isPinConfirmed ? t.success || '#16A34A' : t.gold,
+            },
+          ]}>
+          <View style={styles.previewMapWrap} pointerEvents="none">
+            <WebView
+              ref={previewWebRef}
+              source={{ html: previewHtml }}
+              style={styles.previewWebView}
+              scrollEnabled={false}
+              javaScriptEnabled
+              androidLayerType="hardware"
+              originWhitelist={['*']}
+            />
           </View>
 
-          <CustomInput
-            label="Nearby Landmark *"
-            placeholder="e.g., Opposite Metro Gate 2, Near Phoenix Mall"
-            value={landmark}
-            onChangeText={val => emit({ landmark: val, address_source: 'manual' })}
-            icon="flag-outline"
-            editable={!disabled}
-          />
-          <CustomInput
-            label="Full Store Address *"
-            placeholder="Shop No, Building, Street, Area"
-            value={address}
-            onChangeText={val => emit({ address: val, address_source: 'manual' })}
-            icon="location-outline"
-            editable={!disabled}
-          />
-          <TouchableOpacity
-            disabled={disabled || geocodingManual}
-            style={[styles.geocodeBtn, { borderColor: t.gold, backgroundColor: t.goldFaint }]}
-            onPress={handleGeocodeManual}>
-            {geocodingManual ? (
-              <ActivityIndicator size="small" color={t.gold} />
-            ) : (
-              <Ionicons name="locate-outline" size={16} color={t.gold} />
-            )}
-            <Text style={[styles.geocodeBtnText, { color: t.gold }]}>
-              {latitude && longitude
-                ? `Location Pinned (${Number(latitude).toFixed(4)}, ${Number(longitude).toFixed(4)}) — Tap to Update`
-                : 'Pin Location from Landmark'}
+          <View
+            style={[
+              styles.previewFooter,
+              { backgroundColor: t.surface, borderTopColor: t.border },
+            ]}>
+            <View style={styles.previewStatusLeft}>
+              <Ionicons
+                name={isPinConfirmed ? 'checkmark-circle' : 'alert-circle-outline'}
+                size={18}
+                color={isPinConfirmed ? t.success || '#16A34A' : '#D97706'}
+              />
+              <View style={styles.previewTextWrap}>
+                <Text style={[styles.previewTitle, { color: t.textWhite }]}>
+                  {isPinConfirmed
+                    ? 'Exact Store Pin Confirmed'
+                    : `Currently at ${city} Centre (Approximate)`}
+                </Text>
+                <Text style={[styles.previewSub, { color: t.textSecondary }]}>
+                  {isPinConfirmed
+                    ? `Saved pin: ${Number(latitude).toFixed(5)}, ${Number(longitude).toFixed(5)}`
+                    : 'Tap here to move pin to your exact store'}
+                </Text>
+              </View>
+            </View>
+            <View style={[styles.openMapPill, { backgroundColor: t.goldFaint }]}>
+              <Text style={[styles.openMapText, { color: t.gold }]}>
+                {isPinConfirmed ? 'Adjust Pin' : 'Pin on Map'}
+              </Text>
+            </View>
+          </View>
+        </TouchableOpacity>
+      )}
+
+      <CustomInput
+        label="Detailed Store Address *"
+        placeholder="Shop / Floor No., Building Name, Street, Area, Nearby Landmark"
+        value={address}
+        onChangeText={val => emit({ address: val })}
+        multiline
+        numberOfLines={3}
+        icon="location-outline"
+        editable={!disabled}
+      />
+
+      {/* Full-Screen Interactive Map Modal (Flex layout so search never clips) */}
+      <Modal
+        visible={mapModalVisible}
+        animationType="slide"
+        onRequestClose={closeMapModal}>
+        <View style={[styles.modalContainer, { backgroundColor: t.background }]}>
+          {/* Top Solid Search Header (never overlapped by map or bottom sheet) */}
+          <View
+            style={[
+              styles.searchHeader,
+              {
+                backgroundColor: t.surface,
+                borderBottomColor: t.border,
+                paddingTop: Math.max(insets.top + 8, 14),
+              },
+            ]}>
+            <View
+              style={[
+                styles.searchBarRow,
+                { backgroundColor: t.background, borderColor: t.border },
+              ]}>
+              <TouchableOpacity onPress={closeMapModal} style={styles.closeIconBtn}>
+                <Ionicons name="arrow-back" size={20} color={t.textWhite} />
+              </TouchableOpacity>
+              <TextInput
+                value={searchQuery}
+                onChangeText={handleSearchChange}
+                placeholder={`Search nearby landmark or road in ${city || 'city'}...`}
+                placeholderTextColor={t.textMuted}
+                style={[styles.searchInput, { color: t.textWhite }]}
+                returnKeyType="search"
+                autoCorrect={false}
+              />
+              {searching ? (
+                <ActivityIndicator size="small" color={t.gold} style={styles.searchLoader} />
+              ) : searchQuery.length > 0 ? (
+                <TouchableOpacity
+                  onPress={() => {
+                    setSearchQuery('');
+                    setPredictions([]);
+                    setSearchNote('');
+                  }}
+                  style={styles.closeIconBtn}>
+                  <Ionicons name="close-circle" size={18} color={t.textMuted} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+
+            <Text style={[styles.searchHelperText, { color: t.textSecondary }]}>
+              Search a nearby landmark, market, or main road to jump close, then drag the map to your shop.
             </Text>
-          </TouchableOpacity>
-          {statusNote ? (
-            <Text style={[styles.noteText, { color: '#D97706' }]}>{statusNote}</Text>
+
+            {searchNote ? (
+              <Text style={[styles.searchNoteText, { color: '#D97706' }]}>
+                {searchNote}
+              </Text>
+            ) : null}
+
+            {predictions.length > 0 ? (
+              <ScrollView
+                style={[
+                  styles.predictionsScroll,
+                  { backgroundColor: t.surface, borderColor: t.border },
+                ]}
+                keyboardShouldPersistTaps="handled"
+                nestedScrollEnabled>
+                {predictions.map((p, idx) => (
+                  <TouchableOpacity
+                    key={`${p.place_id || 'place'}-${idx}`}
+                    style={[styles.predItem, { borderBottomColor: t.border }]}
+                    onPress={() => handleSelectPrediction(p)}>
+                    <Ionicons name="location" size={16} color={t.gold} />
+                    <View style={styles.predTextWrap}>
+                      <Text style={[styles.predMain, { color: t.textWhite }]} numberOfLines={1}>
+                        {p.main_text}
+                      </Text>
+                      {p.secondary_text ? (
+                        <Text style={[styles.predSub, { color: t.textMuted }]} numberOfLines={1}>
+                          {p.secondary_text}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            ) : null}
+          </View>
+
+          {/* Map Area */}
+          <View style={styles.mapFlexArea}>
+            <WebView
+              ref={modalWebRef}
+              source={{ html: modalHtml }}
+              style={styles.modalWebView}
+              javaScriptEnabled
+              androidLayerType="hardware"
+              originWhitelist={['*']}
+              onMessage={event => {
+                try {
+                  const payload = JSON.parse(event.nativeEvent.data);
+                  if (payload?.type === 'move') {
+                    setDraftLat(payload.lat);
+                    setDraftLng(payload.lng);
+                  }
+                } catch (_e) {}
+              }}
+            />
+
+            {/* Centered Fixed Pin Overlay */}
+            <View style={styles.centerPinOverlay} pointerEvents="none">
+              <View style={[styles.pinHead, { backgroundColor: t.gold }]}>
+                <Ionicons name="storefront" size={16} color="#FFFFFF" />
+              </View>
+              <View style={[styles.pinStem, { backgroundColor: t.gold }]} />
+              <View style={styles.pinShadow} />
+            </View>
+
+            {/* Small Floating GPS Target Button */}
+            {!modalKeyboardOpen ? (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={detectingGps}
+                onPress={handleJumpToGps}
+                style={[
+                  styles.gpsFab,
+                  {
+                    backgroundColor: t.surface,
+                    borderColor: t.border,
+                  },
+                ]}>
+                {detectingGps ? (
+                  <ActivityIndicator size="small" color={t.gold} />
+                ) : (
+                  <Ionicons name="locate" size={22} color={t.gold} />
+                )}
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          {/* Bottom Confirm Bar (hidden while typing in search so nothing clips) */}
+          {!modalKeyboardOpen ? (
+            <View
+              style={[
+                styles.bottomSheet,
+                {
+                  backgroundColor: t.surface,
+                  borderTopColor: t.border,
+                  paddingBottom: Math.max(insets.bottom + 12, 20),
+                },
+              ]}>
+              <Text style={[styles.sheetHint, { color: t.textWhite }]}>
+                Place the orange pin directly on your shop
+              </Text>
+              <Text style={[styles.sheetUrgency, { color: t.textSecondary }]}>
+                Accuracy matters: customers follow these exact coordinates ({Number(draftLat).toFixed(5)}, {Number(draftLng).toFixed(5)}) to reach your store.
+              </Text>
+              <CustomButton
+                title="Confirm Exact Store Pin"
+                icon="checkmark-circle-outline"
+                onPress={handleConfirmPin}
+              />
+            </View>
           ) : null}
         </View>
-      )}
+      </Modal>
     </View>
   );
 };
@@ -369,44 +598,143 @@ export default StoreAddressPicker;
 
 const styles = StyleSheet.create({
   wrap: {
+    marginBottom: 4,
+  },
+  label: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
     marginBottom: 8,
   },
-  headerRow: {
+  accuracyBanner: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
+    alignItems: 'flex-start',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 10,
   },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  switchLink: {
+  accuracyText: {
+    flex: 1,
     fontSize: 12,
-    fontWeight: '700',
+    lineHeight: 17,
   },
-  loadingRow: {
+  emptyPinBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 14,
+  },
+  emptyPinText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  previewCard: {
+    borderWidth: 1.5,
+    borderRadius: 14,
+    overflow: 'hidden',
+    marginBottom: 14,
+  },
+  previewMapWrap: {
+    height: 145,
+    width: '100%',
+    overflow: 'hidden',
+  },
+  previewWebView: {
+    flex: 1,
+    backgroundColor: '#eef2f6',
+  },
+  previewFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    gap: 8,
+  },
+  previewStatusLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 8,
+    flex: 1,
   },
-  helperText: {
+  previewTextWrap: {
+    flex: 1,
+  },
+  previewTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  previewSub: {
+    fontSize: 11,
+    marginTop: 1,
+  },
+  openMapPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  openMapText: {
     fontSize: 12,
+    fontWeight: '800',
   },
-  dropdown: {
+  modalContainer: {
+    flex: 1,
+  },
+  searchHeader: {
+    paddingHorizontal: 14,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    zIndex: 30,
+  },
+  searchBarRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
     borderRadius: 12,
-    marginBottom: 10,
-    overflow: 'hidden',
+    paddingHorizontal: 6,
+    height: 46,
+  },
+  closeIconBtn: {
+    padding: 6,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingHorizontal: 6,
+    paddingVertical: 0,
+  },
+  searchLoader: {
+    marginRight: 8,
+  },
+  searchHelperText: {
+    fontSize: 11,
+    lineHeight: 15,
+    marginTop: 6,
+  },
+  searchNoteText: {
+    fontSize: 12,
+    marginTop: 6,
+  },
+  predictionsScroll: {
+    marginTop: 8,
+    maxHeight: 220,
+    borderWidth: 1,
+    borderRadius: 12,
   },
   predItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
+    paddingVertical: 11,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   predTextWrap: {
     flex: 1,
@@ -419,71 +747,80 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginTop: 2,
   },
-  noteText: {
-    fontSize: 12,
-    marginBottom: 8,
+  mapFlexArea: {
+    flex: 1,
+    position: 'relative',
   },
-  selectedBox: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 8,
-  },
-  selectedHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 4,
-  },
-  selectedBadge: {
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  selectedAddr: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  selectedMeta: {
-    fontSize: 11,
-    marginTop: 4,
-  },
-  manualFallbackBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 6,
-  },
-  manualFallbackText: {
-    fontSize: 12,
-    textDecorationLine: 'underline',
-    flexShrink: 1,
-  },
-  manualBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    marginBottom: 10,
-  },
-  manualBannerText: {
-    fontSize: 12,
+  modalWebView: {
     flex: 1,
   },
-  geocodeBtn: {
-    flexDirection: 'row',
+  centerPinOverlay: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    marginLeft: -18,
+    marginTop: -44,
+    width: 36,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  pinHead: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 10,
+    borderWidth: 2.5,
+    borderColor: '#FFFFFF',
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
   },
-  geocodeBtnText: {
+  pinStem: {
+    width: 3,
+    height: 10,
+    borderBottomLeftRadius: 2,
+    borderBottomRightRadius: 2,
+  },
+  pinShadow: {
+    width: 10,
+    height: 4,
+    borderRadius: 5,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    marginTop: 1,
+  },
+  gpsFab: {
+    position: 'absolute',
+    right: 16,
+    bottom: 16,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  bottomSheet: {
+    borderTopWidth: 1,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
+  sheetHint: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  sheetUrgency: {
     fontSize: 12,
-    fontWeight: '700',
+    lineHeight: 17,
+    marginTop: 3,
+    marginBottom: 12,
   },
 });

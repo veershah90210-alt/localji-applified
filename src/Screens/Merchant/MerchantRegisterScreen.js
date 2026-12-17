@@ -21,6 +21,7 @@ import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import StoreAddressPicker from '../../Component/StoreAddressPicker';
+import CityPickerField from '../../Component/CityPickerField';
 import LocaljiIcon, { getCategorySvgIconName } from '../../Component/LocaljiIcon';
 import colors from '../../Utils/colors';
 import { requestCameraPermission, requestStoragePermission } from '../../Utils/permissions';
@@ -47,12 +48,14 @@ const MerchantRegisterScreen = props => {
   const [latitude, setLatitude] = useState(null);
   const [longitude, setLongitude] = useState(null);
   const [googlePlaceId, setGooglePlaceId] = useState('');
-  const [addressSource, setAddressSource] = useState('openstreetmap');
+  const [addressSource, setAddressSource] = useState('city_center');
   const [contactNumber, setContactNumber] = useState('');
   const [email, setEmail] = useState('');
+  const [website, setWebsite] = useState('');
   const [description, setDescription] = useState('');
   const [verificationInfo, setVerificationInfo] = useState('');
   const [selectedImages, setSelectedImages] = useState([]);
+  const [agreedPartnerTerms, setAgreedPartnerTerms] = useState(false);
 
   useEffect(() => {
     FetchCategories();
@@ -166,16 +169,8 @@ const MerchantRegisterScreen = props => {
     if (!isNonEmpty(address)) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
-        title: 'Address Required',
-        textBody: 'Please select your store on OpenStreetMap or enter address manually.',
-      });
-      return;
-    }
-    if (addressSource === 'manual' && !isNonEmpty(landmark)) {
-      Toast.show({
-        type: ALERT_TYPE.WARNING,
-        title: 'Landmark Required',
-        textBody: 'Please enter a nearby landmark when adding address manually.',
+        title: 'Detailed Address Required',
+        textBody: 'Please enter your detailed store address.',
       });
       return;
     }
@@ -203,6 +198,14 @@ const MerchantRegisterScreen = props => {
       });
       return;
     }
+    if (!agreedPartnerTerms) {
+      Toast.show({
+        type: ALERT_TYPE.WARNING,
+        title: 'Partner Agreement Required',
+        textBody: 'Please agree to the Localji Merchant Partner Terms before submitting.',
+      });
+      return;
+    }
 
     const ok = await RegisterMerchant(
       {
@@ -216,6 +219,7 @@ const MerchantRegisterScreen = props => {
         ...(latitude !== null && longitude !== null ? { latitude, longitude } : {}),
         contact_number: contactNumber.trim(),
         email: email.trim().toLowerCase(),
+        website: website.trim(),
         description: description.trim(),
         verification_info: verificationInfo.trim(),
         images: selectedImages,
@@ -238,6 +242,9 @@ const MerchantRegisterScreen = props => {
     value: c.name,
     cityObj: c,
   }));
+  if (city && !cityOptions.some(o => o.value?.toLowerCase() === city.toLowerCase())) {
+    cityOptions.unshift({ label: city, value: city, cityObj: null });
+  }
 
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
@@ -308,7 +315,7 @@ const MerchantRegisterScreen = props => {
           />
         </View>
 
-        {/* Section 2: Store Location (City First, then OSM / Landmark) */}
+        {/* Section 2: Store Location */}
         <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
           <View style={styles.sectionHeader}>
             <View style={[styles.stepBadge, { backgroundColor: t.gold }]}>
@@ -317,49 +324,30 @@ const MerchantRegisterScreen = props => {
             <Text style={[styles.sectionTitle, { color: t.textWhite }]}>Store Location</Text>
           </View>
 
-          <Text style={[styles.label, { color: t.gold }]}>CITY (ALL INDIAN CITIES) *</Text>
-          <Dropdown
-            style={[styles.dropdown, { backgroundColor: t.background, borderColor: t.border }]}
-            placeholderStyle={[styles.dropdownPlaceholder, { color: t.textMuted }]}
-            selectedTextStyle={[styles.dropdownText, { color: t.textWhite }]}
-            inputSearchStyle={[styles.dropdownSearch, { color: t.textWhite, borderColor: t.border }]}
-            containerStyle={[styles.dropdownContainer, { backgroundColor: t.surface, borderColor: t.border }]}
-            itemTextStyle={[styles.dropdownItemText, { color: t.textWhite }]}
-            activeColor={t.goldFaint}
-            search
-            searchPlaceholder="Search Indian city..."
-            onChangeText={handleCitySearch}
-            data={cityOptions}
-            labelField="label"
-            valueField="value"
+          <CityPickerField
+            label="CITY *"
             value={city}
-            placeholder="Select your city first..."
-            onChange={item => {
-              setCity(item.value);
-              setAddress('');
-              setLandmark('');
-              setGooglePlaceId('');
-              setLatitude(item.cityObj?.latitude ?? null);
-              setLongitude(item.cityObj?.longitude ?? null);
+            placeholder="Select your city..."
+            onSelect={cityObj => {
+              setCity(cityObj.name);
+              setLatitude(cityObj.latitude ?? null);
+              setLongitude(cityObj.longitude ?? null);
+              setAddressSource('city_center');
             }}
           />
 
           <StoreAddressPicker
             address={address}
-            landmark={landmark}
             city={city}
             latitude={latitude}
             longitude={longitude}
-            googlePlaceId={googlePlaceId}
             addressSource={addressSource}
             onChange={loc => {
               setAddress(loc.address ?? '');
-              setLandmark(loc.landmark ?? '');
-              setCity(prev => prev || loc.city || '');
+              if (loc.city) setCity(loc.city);
               setLatitude(loc.latitude ?? null);
               setLongitude(loc.longitude ?? null);
-              setGooglePlaceId(loc.google_place_id ?? '');
-              setAddressSource(loc.address_source ?? 'openstreetmap');
+              setAddressSource(loc.address_source ?? 'city_center');
             }}
           />
         </View>
@@ -387,6 +375,14 @@ const MerchantRegisterScreen = props => {
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
+            autoCapitalize="none"
+          />
+          <CustomInput
+            label="Website (Optional)"
+            placeholder="https://yourstore.com"
+            value={website}
+            onChangeText={setWebsite}
+            keyboardType="url"
             autoCapitalize="none"
           />
           <CustomInput
@@ -445,6 +441,31 @@ const MerchantRegisterScreen = props => {
                 ))}
               </ScrollView>
             ) : null}
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => setAgreedPartnerTerms(prev => !prev)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'flex-start',
+                gap: 10,
+                padding: 12,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: agreedPartnerTerms ? t.gold : t.border,
+                backgroundColor: agreedPartnerTerms ? t.goldFaint : t.background,
+                marginBottom: 14,
+              }}>
+              <Ionicons
+                name={agreedPartnerTerms ? 'checkbox' : 'square-outline'}
+                size={20}
+                color={agreedPartnerTerms ? t.gold : t.textMuted}
+                style={{ marginTop: 1 }}
+              />
+              <Text style={{ flex: 1, fontSize: 12, lineHeight: 18, color: t.textSecondary }}>
+                I agree to honour all active, valid Localji coupons during their stated campaign period. I understand Localji may suspend or delist my business if valid redemptions are refused.
+              </Text>
+            </TouchableOpacity>
 
             <CustomButton
               title="Submit for Admin Approval"

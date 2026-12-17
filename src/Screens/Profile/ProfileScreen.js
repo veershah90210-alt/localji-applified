@@ -78,7 +78,7 @@ const ScaleRow = ({ children, onPress, style, disabled = false }) => {
 const ProfileScreen = props => {
   const { user_info, token, setLogout, DeleteAccount, RefreshProfile } = useLoginContext();
   const insets = useSafeAreaInsets();
-  const { theme, theme_mode, ToggleThemeMode } = useBasicContext();
+  const { theme, theme_mode, ToggleThemeMode, notifications_array, FetchNotifications } = useBasicContext();
   const {
     staff_invitations,
     dashboard,
@@ -100,12 +100,14 @@ const ProfileScreen = props => {
     useCallback(() => {
       if (!token) return;
       FetchStaffInvitations(props);
+      FetchNotifications(props);
       RefreshProfile();
       if (user_info?.role === 'merchant') {
         FetchMerchantDashboard(props);
       }
     }, [token, user_info?.role]),
   );
+  const unreadCount = (notifications_array || []).filter(n => !n.is_read).length;
 
   const stats = user_info?.stats || {};
   const totalSaved = Math.round(stats.total_saved ?? 0);
@@ -212,6 +214,25 @@ const ProfileScreen = props => {
           style={[styles.navIconBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
           onPress={() => props.navigation.navigate('NotificationsScreen')}>
           <LocaljiIcon name="notifications" size={20} />
+          {unreadCount > 0 ? (
+            <View
+              style={{
+                position: 'absolute',
+                top: -3,
+                right: -3,
+                minWidth: 16,
+                height: 16,
+                borderRadius: 8,
+                backgroundColor: t.gold,
+                justifyContent: 'center',
+                alignItems: 'center',
+                paddingHorizontal: 3,
+              }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </Text>
+            </View>
+          ) : null}
         </TouchableOpacity>
       </View>
 
@@ -294,7 +315,7 @@ const ProfileScreen = props => {
           <View style={styles.statsRow}>
             <ScaleRow
               style={styles.statCol}
-              onPress={() => props.navigation.navigate('CampaignsTab')}>
+              onPress={() => props.navigation.navigate('MainTab', { screen: 'CampaignsTab' })}>
               <GlassCard style={styles.statCard}>
                 <Text style={[styles.statValue, { color: t.gold }]}>
                   {dashboard?.active_campaigns ?? 0}
@@ -306,7 +327,7 @@ const ProfileScreen = props => {
             </ScaleRow>
             <ScaleRow
               style={styles.statCol}
-              onPress={() => props.navigation.navigate('MerchantDashTab')}>
+              onPress={() => props.navigation.navigate('MainTab', { screen: 'MerchantDashTab' })}>
               <GlassCard style={styles.statCard}>
                 <Text style={[styles.statValue, { color: t.textWhite }]}>
                   {dashboard?.total_redeemed ?? 0}
@@ -318,7 +339,7 @@ const ProfileScreen = props => {
             </ScaleRow>
             <ScaleRow
               style={styles.statCol}
-              onPress={() => props.navigation.navigate('MerchantDashTab')}>
+              onPress={() => props.navigation.navigate('MainTab', { screen: 'MerchantDashTab' })}>
               <GlassCard style={styles.statCard}>
                 <Text style={[styles.statValue, { color: t.textWhite }]}>
                   {dashboard?.total_views ?? 0}
@@ -345,7 +366,7 @@ const ProfileScreen = props => {
             </ScaleRow>
             <ScaleRow
               style={styles.statCol}
-              onPress={() => props.navigation.navigate('WalletTab')}>
+              onPress={() => props.navigation.navigate('MainTab', { screen: 'WalletTab' })}>
               <GlassCard style={styles.statCard}>
                 <Text style={[styles.statValue, { color: t.textWhite }]}>{couponsClaimed}</Text>
                 <Text style={[styles.statLabel, { color: t.textMuted }]} numberOfLines={1}>
@@ -416,7 +437,7 @@ const ProfileScreen = props => {
             label: 'Change Password',
             subtitle: 'Update your account security credentials',
             onPress: () => props.navigation.navigate('ChangePasswordScreen'),
-            isLast: user_info?.role === 'admin',
+            isLast: user_info?.role !== 'customer',
           })}
           {user_info?.role === 'customer'
             ? renderSettingRow({
@@ -424,14 +445,6 @@ const ProfileScreen = props => {
                 label: 'Register Your Business',
                 subtitle: 'Become a Localji merchant partner',
                 onPress: () => props.navigation.navigate('MerchantRegisterScreen'),
-                isLast: true,
-              })
-            : user_info?.role === 'merchant'
-            ? renderSettingRow({
-                icon: 'storefront-outline',
-                label: 'Business Profile & Staff',
-                subtitle: 'Manage photos, hours, details & team',
-                onPress: () => props.navigation.navigate('MerchantSettingsScreen'),
                 isLast: true,
               })
             : null}

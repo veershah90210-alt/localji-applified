@@ -23,6 +23,7 @@ import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import StoreAddressPicker from '../../Component/StoreAddressPicker';
+import CityPickerField from '../../Component/CityPickerField';
 import colors from '../../Utils/colors';
 import { parseMerchantImages } from '../../Utils/media';
 import { requestCameraPermission, requestStoragePermission } from '../../Utils/permissions';
@@ -279,17 +280,22 @@ const MerchantSettingsScreen = props => {
     return { color: t.warning, label: 'PENDING CONSENT' };
   };
 
+  const isBusinessTab = props?.route?.name === 'BusinessTab';
+
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Business & Staff"
         subtitle={`MERCHANT SETTINGS • ${roleLabel}`}
-        onBack={() => props.navigation.goBack()}
+        onBack={!isBusinessTab ? () => props.navigation.goBack() : undefined}
       />
 
       <KeyboardAwareContainer
-        contentContainerStyle={[styles.scroll, { paddingBottom: 40 + insets.bottom }]}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: (isBusinessTab ? 100 : 40) + insets.bottom },
+        ]}
         keyboardVerticalOffset={72}>
         {!merchant_profile ? (
           <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
@@ -384,60 +390,31 @@ const MerchantSettingsScreen = props => {
                 onChangeText={setBusinessName}
                 editable={isOwner}
               />
-              <Text style={[styles.cityLabel, { color: t.gold }]}>CITY (ALL INDIAN CITIES)</Text>
-              <Dropdown
-                disable={!isOwner}
-                style={[styles.cityDropdown, { backgroundColor: t.background, borderColor: t.border }]}
-                placeholderStyle={{ color: t.textMuted, fontSize: 14 }}
-                selectedTextStyle={{ color: t.textWhite, fontSize: 14 }}
-                inputSearchStyle={{ color: t.textWhite, borderColor: t.border, borderRadius: 8, fontSize: 14 }}
-                containerStyle={{ backgroundColor: t.surface, borderColor: t.border }}
-                itemTextStyle={{ color: t.textWhite, fontSize: 14 }}
-                activeColor={t.goldFaint}
-                search
-                searchPlaceholder="Search Indian city..."
-                onChangeText={handleCitySearch}
-                data={(() => {
-                  const opts = (cities_array || []).map(c => ({
-                    label: `${c.name}${c.state && c.state !== 'India' ? `, ${c.state}` : ''}`,
-                    value: c.name,
-                    cityObj: c,
-                  }));
-                  if (city && !opts.some(o => o.value?.toLowerCase() === city.toLowerCase())) {
-                    opts.unshift({ label: city, value: city, cityObj: null });
-                  }
-                  return opts;
-                })()}
-                labelField="label"
-                valueField="value"
+              <CityPickerField
+                label="CITY *"
                 value={city}
                 placeholder="Select city..."
-                onChange={item => {
-                  setCity(item.value);
-                  setAddress('');
-                  setLandmark('');
-                  setGooglePlaceId('');
-                  setLatitude(item.cityObj?.latitude ?? null);
-                  setLongitude(item.cityObj?.longitude ?? null);
+                disabled={!isOwner}
+                onSelect={cityObj => {
+                  setCity(cityObj.name);
+                  setLatitude(cityObj.latitude ?? null);
+                  setLongitude(cityObj.longitude ?? null);
+                  setAddressSource('city_center');
                 }}
               />
               <StoreAddressPicker
                 address={address}
-                landmark={landmark}
                 city={city}
                 latitude={latitude}
                 longitude={longitude}
-                googlePlaceId={googlePlaceId}
                 addressSource={addressSource}
                 disabled={!isOwner}
                 onChange={loc => {
                   setAddress(loc.address ?? '');
-                  setLandmark(loc.landmark ?? '');
-                  setCity(loc.city ?? '');
+                  if (loc.city) setCity(loc.city);
                   setLatitude(loc.latitude ?? null);
                   setLongitude(loc.longitude ?? null);
-                  setGooglePlaceId(loc.google_place_id ?? '');
-                  setAddressSource(loc.address_source ?? 'openstreetmap');
+                  setAddressSource(loc.address_source ?? 'city_center');
                 }}
               />
               <CustomInput

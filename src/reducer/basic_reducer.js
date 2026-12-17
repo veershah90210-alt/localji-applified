@@ -47,7 +47,7 @@ const basic_reducer = (state, action) => {
       return {
         ...state,
         notifications_array: state.notifications_array.map(n =>
-          n.id === action.payload ? { ...n, is_read: 1 } : n,
+          !action.payload || n.id === action.payload ? { ...n, is_read: 1 } : n,
         ),
       };
 

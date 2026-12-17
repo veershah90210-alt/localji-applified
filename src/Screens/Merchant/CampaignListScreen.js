@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, StatusBar, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
 import { useMerchantContext } from '../../context/merchant_context';
@@ -22,6 +23,7 @@ const CampaignListScreen = props => {
   const { user_info } = useLoginContext();
   const { theme } = useBasicContext();
   const t = theme || colors;
+  const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
 
   const canManageCampaigns = Boolean(
@@ -69,7 +71,7 @@ const CampaignListScreen = props => {
         <FlatList
           data={campaigns_array}
           keyExtractor={item => String(item.id)}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: 110 + insets.bottom, flexGrow: 1 }]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
