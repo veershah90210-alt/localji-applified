@@ -38,8 +38,8 @@ const BrandOfferCard = ({ item, onPress, compact = false }) => {
           {item?.title}
         </Text>
         {item?.coupon_code ? (
-          <View style={[styles.codeBox, { backgroundColor: t.goldFaint, borderColor: t.gold }]}>
-            <Text style={[styles.codeValue, { color: t.gold }]}>{item.coupon_code}</Text>
+          <View style={[styles.codeBox, { backgroundColor: t.surfaceLight, borderColor: t.border }]}>
+            <Text style={[styles.codeValue, { color: t.textWhite }]}>{item.coupon_code}</Text>
           </View>
         ) : null}
       </View>
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(74, 144, 226, 0.45)',
+    borderColor: colors.border,
   },
   compactCard: {
     width: 245,

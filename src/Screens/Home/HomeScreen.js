@@ -30,7 +30,8 @@ import FadeImage from '../../Component/FadeImage';
 import LocaljiIcon, { getCategorySvgIconName } from '../../Component/LocaljiIcon';
 import { triggerLightImpact, triggerSelectionHaptic } from '../../Utils/haptics';
 import axios from 'axios';
-import { ACCEPT_HEADER, search_offers_url } from '../../Utils/baseUrl';
+import { ACCEPT_HEADER, unified_search_url } from '../../Utils/baseUrl';
+import { scoreSearchMatch } from '../../Utils/search';
 import colors from '../../Utils/colors';
 import { getOfferImageUri } from '../../Utils/media';
 import { formatCurrency } from '../../Utils/validation';
@@ -130,13 +131,11 @@ const HomeScreen = props => {
     props.navigation.navigate('MerchantProfileScreen', { merchantId: item.id });
   };
 
-  const submitHomeSearch = (overrideText = null, autoFocus = false) => {
+  const submitHomeSearch = (overrideText = null) => {
     const q = String(overrideText !== null ? overrideText : homeSearchQuery).trim();
     triggerSelectionHaptic();
-    props.navigation.navigate('ExploreTab', {
+    props.navigation.navigate('SearchScreen', {
       initialQuery: q,
-      autoFocusSearch: autoFocus,
-      focusSearchTs: Date.now(),
     });
   };
 
@@ -155,7 +154,7 @@ const HomeScreen = props => {
           selected_location?.city && selected_location.city !== 'Nearby (GPS)'
             ? selected_location.city
             : undefined;
-        const res = await axios.get(search_offers_url, {
+        const res = await axios.get(unified_search_url, {
           params: {
             q,
             city: cityParam,
@@ -172,7 +171,7 @@ const HomeScreen = props => {
       } finally {
         if (!cancelled) setRemoteSearching(false);
       }
-    }, 220);
+    }, 200);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -180,12 +179,21 @@ const HomeScreen = props => {
   }, [homeSearchQuery, selected_location?.city, selected_location?.latitude, selected_location?.longitude]);
 
   const quickSearchResults = useMemo(() => {
-    const q = homeSearchQuery.trim().toLowerCase();
+    const q = homeSearchQuery.trim();
     if (!q) return [];
-    const results = [];
-    const seenOfferIds = new Set();
+    const byKey = new Map();
+
+    for (const r of remoteSearchOffers) {
+      if (!r?.key) continue;
+      byKey.set(r.key, {
+        kind: r.kind || 'offer',
+        key: r.key,
+        match_score: r.match_score || 10,
+        item: r,
+      });
+    }
+
     const offerPools = [
-      ...remoteSearchOffers,
       ...(home_feed?.featured || []),
       ...(home_feed?.nearby || []),
       ...(home_feed?.trending || []),
@@ -193,29 +201,59 @@ const HomeScreen = props => {
       ...(home_feed?.recent || []),
     ];
     for (const o of offerPools) {
-      if (!o?.id || seenOfferIds.has(o.id)) continue;
-      seenOfferIds.add(o.id);
-      const hay = `${o.title || ''} ${o.business_name || ''} ${o.category_name || ''} ${o.description || ''}`.toLowerCase();
-      if (hay.includes(q)) {
-        results.push({ kind: 'offer', key: `o-${o.id}`, item: o });
+      if (!o?.id) continue;
+      const key = `offer-${o.id}`;
+      if (byKey.has(key)) continue;
+      const discountStr =
+        o.discount_type === 'percentage'
+          ? `${o.discount_value}% off`
+          : `${o.discount_value || ''} off`;
+      const score = scoreSearchMatch(
+        q,
+        [o.title, o.business_name],
+        [o.category_name, o.highlights, discountStr],
+        [o.description, o.terms, o.address, o.city],
+      );
+      if (score > 0) {
+        byKey.set(key, { kind: 'offer', key, match_score: score, item: o });
       }
-      if (results.length >= 4) break;
     }
     for (const m of home_feed?.popular_merchants || []) {
-      const hay = `${m.business_name || ''} ${m.category_name || ''} ${m.city || ''}`.toLowerCase();
-      if (hay.includes(q)) {
-        results.push({ kind: 'merchant', key: `m-${m.id}`, item: m });
+      if (!m?.id) continue;
+      const key = `merchant-${m.id}`;
+      if (byKey.has(key)) continue;
+      const score = scoreSearchMatch(
+        q,
+        [m.business_name],
+        [m.category_name, m.highlights],
+        [m.description, m.address, m.landmark, m.city],
+      );
+      if (score > 0) {
+        byKey.set(key, { kind: 'merchant', key, match_score: score, item: m });
       }
-      if (results.length >= 6) break;
     }
     for (const b of home_feed?.brand_offers || []) {
-      const hay = `${b.brand_name || ''} ${b.title || ''} ${b.coupon_code || ''}`.toLowerCase();
-      if (hay.includes(q)) {
-        results.push({ kind: 'brand', key: `b-${b.id}`, item: b });
+      if (!b?.id) continue;
+      const key = `brand-${b.id}`;
+      if (byKey.has(key)) continue;
+      const score = scoreSearchMatch(
+        q,
+        [b.brand_name, b.title],
+        [b.coupon_code],
+        [b.description, b.terms],
+      );
+      if (score > 0) {
+        byKey.set(key, { kind: 'brand', key, match_score: score, item: b });
       }
-      if (results.length >= 7) break;
     }
-    return results.slice(0, 6);
+
+    const sorted = Array.from(byKey.values()).sort((a, b) => {
+      if ((b.match_score || 0) !== (a.match_score || 0)) {
+        return (b.match_score || 0) - (a.match_score || 0);
+      }
+      return (a.item?.distance_km ?? 9999) - (b.item?.distance_km ?? 9999);
+    });
+    return sorted.slice(0, 6);
   }, [homeSearchQuery, remoteSearchOffers, home_feed]);
 
   const renderQuickResults = (isSticky = false) => {
@@ -274,7 +312,7 @@ const HomeScreen = props => {
           <Text style={[styles.quickResultEmpty, { color: t.textMuted }]}>
             {remoteSearching
               ? `Searching "${q}"...`
-              : `No quick matches for "${q}". Search the full catalog in Explore.`}
+              : `No quick matches for "${q}". Tap below to run a full search.`}
           </Text>
         )}
         <TouchableOpacity
@@ -282,7 +320,7 @@ const HomeScreen = props => {
           style={styles.quickResultsFooter}
           onPress={() => submitHomeSearch()}>
           <Text style={[styles.quickResultsFooterText, { color: t.gold }]} numberOfLines={1}>
-            See all results for "{q}" in Explore
+            See all results for "{q}"
           </Text>
           <Ionicons name="arrow-forward" size={16} color={t.gold} />
         </TouchableOpacity>
@@ -547,17 +585,17 @@ const HomeScreen = props => {
                   <View key={cat.id} style={styles.categoryCell}>
                     <TouchableOpacity
                       activeOpacity={0.8}
-                      style={[
-                        styles.categoryTile,
-                        { backgroundColor: t.surfaceLight, borderColor: t.border },
-                      ]}
+                      style={styles.categoryTile}
                       onPress={() => {
                         triggerSelectionHaptic();
                         props.navigation.navigate('ExploreTab', { categoryId: cat.id });
                       }}>
-                      <LocaljiIcon name={getCategorySvgIconName(cat.name)} size={28} />
+                      <LocaljiIcon name={getCategorySvgIconName(cat.name)} size={42} />
                     </TouchableOpacity>
-                    <Text style={[styles.categoryLabel, { color: t.textSecondary }]} numberOfLines={1} ellipsizeMode="tail">
+                    <Text
+                      style={[styles.categoryLabel, { color: t.textSecondary }]}
+                      numberOfLines={2}
+                      ellipsizeMode="tail">
                       {cat.name}
                     </Text>
                   </View>
@@ -766,9 +804,6 @@ const HomeScreen = props => {
                             style={styles.spotlightImg}
                             resizeMode="cover"
                           />
-                          <View style={styles.spotlightTag}>
-                            <Text style={styles.spotlightTagText}>FEATURED</Text>
-                          </View>
                           <View style={styles.spotlightDiscount}>
                             <Text style={styles.spotlightDiscountText}>{discountText}</Text>
                           </View>
@@ -790,8 +825,8 @@ const HomeScreen = props => {
                                 Min. bill {formatCurrency(item.min_purchase || 0)}
                               </Text>
                             </View>
-                            <View style={[styles.claimBtn, { backgroundColor: t.surface, borderColor: t.gold }]}>
-                              <Text style={[styles.claimBtnText, { color: t.gold }]}>SAVE COUPON</Text>
+                            <View style={[styles.claimBtn, { backgroundColor: t.goldFaint, borderColor: 'transparent' }]}>
+                              <Text style={[styles.claimBtnText, { color: t.gold }]}>Save</Text>
                             </View>
                           </View>
                         </View>
@@ -994,8 +1029,8 @@ const HomeScreen = props => {
                       </Text>
                     </View>
                     {brand.coupon_code ? (
-                      <View style={[styles.brandCodePill, { backgroundColor: t.goldFaint, borderColor: t.gold }]}>
-                        <Text style={[styles.brandCodeText, { color: t.gold }]}>{brand.coupon_code}</Text>
+                      <View style={[styles.brandCodePill, { backgroundColor: t.surfaceLight, borderColor: t.border }]}>
+                        <Text style={[styles.brandCodeText, { color: t.textWhite }]}>{brand.coupon_code}</Text>
                       </View>
                     ) : null}
                   </ScalePressable>
@@ -1004,7 +1039,7 @@ const HomeScreen = props => {
             </View>
           ) : null}
 
-          {/* Freshly Added Deals (Vertical 2-Column Grid) */}
+          {/* Freshly Added Deals (Amazon-style horizontal cards) */}
           {recentDeals.length > 0 ? (
             <View style={styles.sectionBlock}>
               <View style={styles.sectionHeader}>
@@ -1013,41 +1048,9 @@ const HomeScreen = props => {
                   <Text style={styles.seeAll}>Browse</Text>
                 </TouchableOpacity>
               </View>
-              <View style={styles.recentGrid}>
-                {recentDeals.map(item => {
-                  const discountLabel =
-                    item?.discount_type === 'percentage'
-                      ? `${item.discount_value}% OFF`
-                      : item?.discount_value
-                      ? `${formatCurrency(item.discount_value)} OFF`
-                      : 'DEAL';
-                  return (
-                    <ScalePressable
-                      key={`recent-${item.id}`}
-                      scaleTo={0.97}
-                      style={[
-                        styles.recentCard,
-                        { backgroundColor: t.surface, borderColor: t.border },
-                      ]}
-                      onPress={() => openOffer(item)}>
-                      <FadeImage
-                        source={{ uri: getOfferImageUri(item) }}
-                        style={styles.recentImg}
-                        resizeMode="cover"
-                      />
-                      <View style={styles.recentBody}>
-                        <Text style={[styles.recentDiscount, { color: t.gold }]}>{discountLabel}</Text>
-                        <Text style={[styles.recentTitle, { color: t.textWhite }]} numberOfLines={2}>
-                          {item.title}
-                        </Text>
-                        <Text style={[styles.recentMeta, { color: t.textMuted }]} numberOfLines={1}>
-                          {item.business_name}
-                        </Text>
-                      </View>
-                    </ScalePressable>
-                  );
-                })}
-              </View>
+              {recentDeals.map(item => (
+                <OfferCard key={`recent-${item.id}`} item={item} onPress={openOffer} />
+              ))}
             </View>
           ) : null}
 
@@ -1273,28 +1276,27 @@ const styles = StyleSheet.create({
   categoryCell: {
     width: '24%',
     alignItems: 'center',
+    overflow: 'visible',
   },
   categoryTile: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: '#F8F9FA',
-    borderWidth: 1,
-    borderColor: '#EBECEF',
-    padding: 9,
+    width: 56,
+    height: 52,
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'visible',
   },
   categoryIcon: {
     width: '100%',
     height: '100%',
   },
   categoryLabel: {
-    marginTop: 5,
-    fontSize: 10.5,
+    marginTop: 4,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: '600',
     color: '#374151',
     textAlign: 'center',
+    paddingHorizontal: 2,
   },
   feedWrap: {
     flex: 1,

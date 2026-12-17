@@ -5,6 +5,7 @@ import {
   isStrongPassword,
   formatCurrency,
 } from '../src/Utils/validation';
+import { scoreSearchMatch } from '../src/Utils/search';
 
 describe('Validation & Formatting Helpers', () => {
   test('isValidEmail validates emails', () => {
@@ -33,5 +34,17 @@ describe('Validation & Formatting Helpers', () => {
     expect(isStrongPassword('Password123')).toBe(false);
     expect(isStrongPassword('Password@')).toBe(false);
     expect(isStrongPassword('Pa@1')).toBe(false);
+  });
+
+  test('scoreSearchMatch ranks exact/primary matches above body-only matches', () => {
+    const exactScore = scoreSearchMatch('pizza', ['Pizza Paradise'], ['Food'], ['Great crust']);
+    const tagScore = scoreSearchMatch('pizza', ['Local Bistro'], ['Wood-fired Pizza'], ['Dinner']);
+    const bodyScore = scoreSearchMatch('pizza', ['Corner Cafe'], ['Cafe'], ['Also serves pizza']);
+    const noMatch = scoreSearchMatch('pizza', ['Hair Studio'], ['Salon'], ['Haircut']);
+
+    expect(exactScore).toBeGreaterThan(tagScore);
+    expect(tagScore).toBeGreaterThan(bodyScore);
+    expect(bodyScore).toBeGreaterThan(0);
+    expect(noMatch).toBe(0);
   });
 });

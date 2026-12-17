@@ -923,4 +923,15 @@ describe('Profile Enhancements, Merchant Photos & Password Change', () => {
       .send({ campaign_id: campId, status: 'active' });
     expect(toggleRes.status).toBe(403);
   });
+
+  test('GET /search returns deals and stores sorted by descending match_score', async () => {
+    const res = await request(app).get('/api/v1/search').query({ q: 'coffee' });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(1);
+    const items = res.body.data || [];
+    expect(items.length).toBeGreaterThan(0);
+    for (let i = 1; i < items.length; i += 1) {
+      expect(items[i - 1].match_score).toBeGreaterThanOrEqual(items[i].match_score);
+    }
+  });
 });

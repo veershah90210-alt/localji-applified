@@ -168,7 +168,7 @@ const AdminMerchantsScreen = props => {
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
-      <CustomHeader title="Merchants" subtitle="APPROVAL & VERIFICATION" />
+      <CustomHeader title="Merchants" />
 
       <View style={styles.filterRow}>
         {[

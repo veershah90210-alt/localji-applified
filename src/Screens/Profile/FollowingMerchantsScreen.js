@@ -57,7 +57,6 @@ const FollowingMerchantsScreen = props => {
       <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title="Followed Businesses"
-        subtitle="YOUR FAVORITE STORES"
         onBack={() => props.navigation.goBack()}
       />
       {loading && !refreshing ? (

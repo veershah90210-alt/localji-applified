@@ -88,7 +88,6 @@ const AdminBrandOffersScreen = props => {
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Brand Offers"
-        subtitle="EXTERNAL OFFICIAL DEALS"
         rightIcon="add"
         onRightPress={() => setModalVisible(true)}
       />

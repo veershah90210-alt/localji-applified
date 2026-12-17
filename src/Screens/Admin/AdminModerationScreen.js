@@ -73,7 +73,7 @@ const AdminModerationScreen = props => {
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
-      <CustomHeader title="Moderation" subtitle="REPORTS & COMPLAINTS" />
+      <CustomHeader title="Moderation" />
 
       {reports_loading && !refreshing ? (
         <Loader />

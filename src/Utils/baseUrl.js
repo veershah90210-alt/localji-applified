@@ -25,6 +25,7 @@ export const mark_notification_read_url = BASE_URL + 'notifications/read';
 // Customer Discovery
 export const get_home_feed_url = BASE_URL + 'offers/home';
 export const search_offers_url = BASE_URL + 'offers/search';
+export const unified_search_url = BASE_URL + 'search';
 export const get_offer_detail_url = BASE_URL + 'offers/';
 export const get_merchant_detail_url = BASE_URL + 'merchants/';
 export const toggle_favorite_url = BASE_URL + 'offers/favorite';

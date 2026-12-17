@@ -203,7 +203,6 @@ const ProfileScreen = props => {
             <LocaljiLogo size={34} showWordmark color={t.gold} />
           )}
           <View style={styles.navLeft}>
-            <Text style={[styles.navEyebrow, { fontFamily: fonts.heading, color: t.gold }]}>YOUR ACCOUNT</Text>
             <Text style={[styles.navTitle, { fontFamily: fonts.display, color: t.textWhite }]} numberOfLines={1}>
               My Profile
             </Text>
@@ -247,24 +246,18 @@ const ProfileScreen = props => {
         <View style={styles.heroHeaderWrap}>
           {/* Sculpted Avatar Ring */}
           <View style={styles.avatarHaloOuter}>
-            <LinearGradient
-              colors={['#FC8019', '#FF9E44', '#FFD2A6']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.avatarRing}>
-              <View style={[styles.avatarInner, { backgroundColor: t.surface }]}>
-                {user_info?.avatar_url ? (
-                  <Image
-                    source={{ uri: user_info.avatar_url }}
-                    style={styles.avatarImg}
-                  />
-                ) : (
-                  <Text style={[styles.avatarText, { color: t.gold }]}>
-                    {displayName.charAt(0).toUpperCase()}
-                  </Text>
-                )}
-              </View>
-            </LinearGradient>
+            <View style={[styles.avatarInner, { backgroundColor: t.surface, borderWidth: 1, borderColor: t.border }]}>
+              {user_info?.avatar_url ? (
+                <Image
+                  source={{ uri: user_info.avatar_url }}
+                  style={styles.avatarImg}
+                />
+              ) : (
+                <Text style={[styles.avatarText, { color: t.gold }]}>
+                  {displayName.charAt(0).toUpperCase()}
+                </Text>
+              )}
+            </View>
             <TouchableOpacity
               activeOpacity={0.85}
               style={[styles.editBadgeBtn, { borderColor: t.background }]}

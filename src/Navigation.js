@@ -9,6 +9,7 @@ import LoginScreen from './Screens/LoginScreen';
 import RegisterScreen from './Screens/Auth/RegisterScreen';
 import OnboardingInterestsScreen from './Screens/Auth/OnboardingInterestsScreen';
 import MainTab from './Screens/MainTab';
+import SearchScreen from './Screens/Home/SearchScreen';
 
 import OfferDetailsScreen from './Screens/Offer/OfferDetailsScreen';
 import BrandOfferDetailsScreen from './Screens/Offer/BrandOfferDetailsScreen';
@@ -65,6 +66,7 @@ const Navigation = () => {
         <Stack.Screen name="OfferDetailsScreen" component={OfferDetailsScreen} />
         <Stack.Screen name="BrandOfferDetailsScreen" component={BrandOfferDetailsScreen} />
         <Stack.Screen name="MerchantProfileScreen" component={MerchantProfileScreen} />
+        <Stack.Screen name="SearchScreen" component={SearchScreen} />
 
         <Stack.Screen
           name="CouponQRScreen"

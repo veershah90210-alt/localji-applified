@@ -73,7 +73,7 @@ const AdminDashboardScreen = props => {
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
-      <CustomHeader title="Admin Console" subtitle="PLATFORM GOVERNANCE" />
+      <CustomHeader title="Admin Console" />
 
       {analytics_loading && !refreshing && !analytics ? (
         <Loader />
@@ -140,9 +140,9 @@ const AdminDashboardScreen = props => {
             />
           </View>
 
-          <View style={[styles.savingsCard, { backgroundColor: t.surface, borderColor: t.gold }]}>
-            <Text style={[styles.savingsLabel, { color: t.gold }]}>
-              TOTAL PLATFORM CUSTOMER SAVINGS
+          <View style={[styles.savingsCard, { backgroundColor: t.surface, borderColor: t.border }]}>
+            <Text style={[styles.savingsLabel, { color: t.textMuted }]}>
+              Customer Savings
             </Text>
             <Text style={[styles.savingsVal, { color: t.textWhite }]}>
               {formatCurrency(analytics?.total_customer_savings || 0)}

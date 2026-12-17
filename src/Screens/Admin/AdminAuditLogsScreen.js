@@ -33,7 +33,6 @@ const AdminAuditLogsScreen = props => {
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Audit Logs"
-        subtitle="SECURITY & COMPLIANCE"
         onBack={() => props.navigation.goBack()}
       />
 

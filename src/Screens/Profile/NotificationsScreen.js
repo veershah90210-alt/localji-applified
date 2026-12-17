@@ -42,7 +42,6 @@ const NotificationsScreen = props => {
       <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title="Notifications"
-        subtitle="UPDATES & ALERTS"
         onBack={() => props.navigation.goBack()}
         rightIcon={unreadCount > 0 ? 'checkmark-done-outline' : undefined}
         onRightPress={

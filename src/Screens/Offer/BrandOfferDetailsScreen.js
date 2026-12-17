@@ -41,7 +41,6 @@ const BrandOfferDetailsScreen = props => {
       <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title={brandOffer.brand_name || 'Brand Offer'}
-        subtitle="EXTERNAL BRAND PROMOTION"
         onBack={() => props.navigation.goBack()}
       />
       <ScrollView
@@ -71,9 +70,9 @@ const BrandOfferDetailsScreen = props => {
                   message: `🎉 Found an awesome deal on Localji! ✨\n\n🏷️ ${brandName}${offerTitle}\n🎟️ Promo Code: ${brandOffer.coupon_code}${linkLine}\n\n🧡 Discovered on Localji — Save more on your favourite brands!`,
                 }).catch(() => {});
               }}
-              style={[styles.codeBox, { backgroundColor: t.background, borderColor: t.gold }]}>
+              style={[styles.codeBox, { backgroundColor: t.surfaceLight, borderColor: t.border }]}>
               <Text style={[styles.codeLabel, { color: t.textMuted }]}>PROMO CODE • TAP TO SHARE</Text>
-              <Text selectable style={[styles.codeValue, { color: t.gold }]}>{brandOffer.coupon_code}</Text>
+              <Text selectable style={[styles.codeValue, { color: t.textWhite }]}>{brandOffer.coupon_code}</Text>
             </TouchableOpacity>
           ) : null}
 

@@ -18,12 +18,60 @@ function enrichOffer(row, lat, lng) {
   };
 }
 
+function scoreSearchMatch(rawQuery, primaryTexts = [], tagTexts = [], bodyTexts = []) {
+  const q = String(rawQuery || '').trim().toLowerCase();
+  if (!q) return 0;
+  const tokens = q.split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return 0;
+
+  const primary = primaryTexts.filter(Boolean).join(' ').toLowerCase();
+  const tags = tagTexts.filter(Boolean).join(' ').toLowerCase();
+  const body = bodyTexts.filter(Boolean).join(' ').toLowerCase();
+  const combined = `${primary} ${tags} ${body}`;
+
+  let score = 0;
+  if (primary === q) score += 140;
+  else if (primary.startsWith(q)) score += 90;
+  else if (primary.includes(q)) score += 65;
+
+  if (tags.includes(q)) score += 45;
+  if (body.includes(q)) score += 20;
+
+  let matchedTokens = 0;
+  for (const tok of tokens) {
+    let tokMatched = false;
+    if (primary.includes(tok)) {
+      score += 35;
+      tokMatched = true;
+    }
+    if (tags.includes(tok)) {
+      score += 24;
+      tokMatched = true;
+    }
+    if (body.includes(tok)) {
+      score += 10;
+      tokMatched = true;
+    }
+    if (tokMatched) matchedTokens += 1;
+  }
+
+  if (matchedTokens === 0) return 0;
+  if (tokens.length > 1) {
+    score += Math.round((matchedTokens / tokens.length) * 40);
+    // Slight penalty if not all tokens matched anywhere
+    if (matchedTokens < tokens.length && !combined.includes(q)) {
+      score = Math.max(1, Math.round(score * 0.55));
+    }
+  }
+  return score;
+}
+
 function baseOfferQuery() {
   return `
     SELECT
       o.id, o.title, o.description, o.terms, o.image_url, o.views_count, o.is_featured, o.created_at,
-      m.id AS merchant_id, m.business_name, m.address, m.city, m.latitude, m.longitude, m.contact_number,
-      m.images_json AS merchant_images_json,
+      m.id AS merchant_id, m.business_name, m.address, m.landmark, m.city, m.latitude, m.longitude, m.contact_number,
+      m.highlights, m.images_json AS merchant_images_json,
       c.id AS category_id, c.name AS category_name,
       cc.id AS campaign_id, cc.discount_type, cc.discount_value, cc.min_purchase, cc.max_discount,
       cc.total_limit, cc.issued_count, cc.per_user_limit, cc.valid_from, cc.valid_until, cc.status AS campaign_status
@@ -152,14 +200,21 @@ router.get('/offers/search', optionalAuth, (req, res) => {
   let rows = db.prepare(baseOfferQuery()).all();
 
   if (q) {
-    const query = String(q).toLowerCase();
-    rows = rows.filter(
-      r =>
-        r.title.toLowerCase().includes(query) ||
-        r.business_name.toLowerCase().includes(query) ||
-        (r.category_name || '').toLowerCase().includes(query) ||
-        r.description.toLowerCase().includes(query),
-    );
+    rows = rows
+      .map(r => {
+        const discountStr =
+          r.discount_type === 'percentage'
+            ? `${r.discount_value}% off`
+            : `${r.discount_value || ''} off`;
+        const match_score = scoreSearchMatch(
+          q,
+          [r.title, r.business_name],
+          [r.category_name, r.highlights, discountStr],
+          [r.description, r.terms, r.address, r.landmark, r.city],
+        );
+        return { ...r, match_score };
+      })
+      .filter(r => r.match_score > 0);
   }
   if (category_id) {
     rows = rows.filter(r => String(r.category_id) === String(category_id));
@@ -200,6 +255,119 @@ router.get('/offers/search', optionalAuth, (req, res) => {
     success: 1,
     status: 'success',
     data: enriched,
+  });
+});
+
+router.get('/search', optionalAuth, (req, res) => {
+  const { q = '', city, lat, lng } = req.query;
+  const trimmedQ = String(q || '').trim();
+  if (!trimmedQ) {
+    return res.json({ success: 1, status: 'success', data: [] });
+  }
+
+  const db = getDb();
+  const hasExplicitCity = city && String(city).trim() !== '' && city !== 'Nearby (GPS)';
+  const cityLower = hasExplicitCity ? String(city).trim().toLowerCase() : '';
+
+  const offerRows = db.prepare(baseOfferQuery()).all();
+  const merchantRows = db
+    .prepare(
+      `SELECT m.*, c.name AS category_name,
+              (SELECT COUNT(*) FROM coupon_campaigns cc WHERE cc.merchant_id = m.id AND cc.status = 'active' AND cc.valid_until >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) AS active_campaigns_count
+       FROM merchants m
+       JOIN users u ON u.id = m.owner_user_id
+       LEFT JOIN categories c ON c.id = m.category_id
+       WHERE m.status = 'approved' AND u.is_active = 1`,
+    )
+    .all();
+
+  const nowIso = new Date().toISOString();
+  const brandRows = db
+    .prepare(
+      `SELECT * FROM brand_offers
+       WHERE status = 'active'
+         AND (valid_from IS NULL OR valid_from = '' OR valid_from <= ?)
+         AND (valid_until IS NULL OR valid_until = '' OR valid_until >= ?)`,
+    )
+    .all(nowIso, nowIso);
+
+  const results = [];
+
+  for (const r of offerRows) {
+    const discountStr =
+      r.discount_type === 'percentage'
+        ? `${r.discount_value}% off`
+        : `${r.discount_value || ''} off`;
+    let score = scoreSearchMatch(
+      trimmedQ,
+      [r.title, r.business_name],
+      [r.category_name, r.highlights, discountStr],
+      [r.description, r.terms, r.address, r.landmark, r.city],
+    );
+    if (score <= 0) continue;
+    if (cityLower && String(r.city || '').toLowerCase() === cityLower) {
+      score += 8;
+    }
+    const enriched = enrichOffer(r, lat, lng);
+    results.push({
+      kind: 'offer',
+      key: `offer-${r.id}`,
+      match_score: score,
+      ...enriched,
+    });
+  }
+
+  for (const m of merchantRows) {
+    let score = scoreSearchMatch(
+      trimmedQ,
+      [m.business_name],
+      [m.category_name, m.highlights],
+      [m.description, m.address, m.landmark, m.city],
+    );
+    if (score <= 0) continue;
+    if (cityLower && String(m.city || '').toLowerCase() === cityLower) {
+      score += 8;
+    }
+    const distance_km =
+      lat && lng ? haversineDistanceKm(lat, lng, m.latitude, m.longitude) : null;
+    results.push({
+      kind: 'merchant',
+      key: `merchant-${m.id}`,
+      match_score: score,
+      distance_km,
+      ...m,
+    });
+  }
+
+  for (const b of brandRows) {
+    const score = scoreSearchMatch(
+      trimmedQ,
+      [b.brand_name, b.title],
+      [b.coupon_code],
+      [b.description, b.terms],
+    );
+    if (score <= 0) continue;
+    results.push({
+      kind: 'brand',
+      key: `brand-${b.id}`,
+      match_score: score,
+      distance_km: null,
+      ...b,
+    });
+  }
+
+  results.sort((a, b) => {
+    if (b.match_score !== a.match_score) return b.match_score - a.match_score;
+    const distA = a.distance_km ?? 9999;
+    const distB = b.distance_km ?? 9999;
+    if (distA !== distB) return distA - distB;
+    return (b.id || 0) - (a.id || 0);
+  });
+
+  return res.json({
+    success: 1,
+    status: 'success',
+    data: results,
   });
 });
 
@@ -329,6 +497,119 @@ router.get('/merchants', optionalAuth, (req, res) => {
     success: 1,
     status: 'success',
     data: enriched,
+  });
+});
+
+router.get('/search', optionalAuth, (req, res) => {
+  const { q = '', city, lat, lng } = req.query;
+  const trimmedQ = String(q || '').trim();
+  if (!trimmedQ) {
+    return res.json({ success: 1, status: 'success', data: [] });
+  }
+
+  const db = getDb();
+  const hasExplicitCity = city && String(city).trim() !== '' && city !== 'Nearby (GPS)';
+  const cityLower = hasExplicitCity ? String(city).trim().toLowerCase() : '';
+
+  const offerRows = db.prepare(baseOfferQuery()).all();
+  const merchantRows = db
+    .prepare(
+      `SELECT m.*, c.name AS category_name,
+              (SELECT COUNT(*) FROM coupon_campaigns cc WHERE cc.merchant_id = m.id AND cc.status = 'active' AND cc.valid_until >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) AS active_campaigns_count
+       FROM merchants m
+       JOIN users u ON u.id = m.owner_user_id
+       LEFT JOIN categories c ON c.id = m.category_id
+       WHERE m.status = 'approved' AND u.is_active = 1`,
+    )
+    .all();
+
+  const nowIso = new Date().toISOString();
+  const brandRows = db
+    .prepare(
+      `SELECT * FROM brand_offers
+       WHERE status = 'active'
+         AND (valid_from IS NULL OR valid_from = '' OR valid_from <= ?)
+         AND (valid_until IS NULL OR valid_until = '' OR valid_until >= ?)`,
+    )
+    .all(nowIso, nowIso);
+
+  const results = [];
+
+  for (const r of offerRows) {
+    const discountStr =
+      r.discount_type === 'percentage'
+        ? `${r.discount_value}% off`
+        : `${r.discount_value || ''} off`;
+    let score = scoreSearchMatch(
+      trimmedQ,
+      [r.title, r.business_name],
+      [r.category_name, r.highlights, discountStr],
+      [r.description, r.terms, r.address, r.landmark, r.city],
+    );
+    if (score <= 0) continue;
+    if (cityLower && String(r.city || '').toLowerCase() === cityLower) {
+      score += 8;
+    }
+    const enriched = enrichOffer(r, lat, lng);
+    results.push({
+      kind: 'offer',
+      key: `offer-${r.id}`,
+      match_score: score,
+      ...enriched,
+    });
+  }
+
+  for (const m of merchantRows) {
+    let score = scoreSearchMatch(
+      trimmedQ,
+      [m.business_name],
+      [m.category_name, m.highlights],
+      [m.description, m.address, m.landmark, m.city],
+    );
+    if (score <= 0) continue;
+    if (cityLower && String(m.city || '').toLowerCase() === cityLower) {
+      score += 8;
+    }
+    const distance_km =
+      lat && lng ? haversineDistanceKm(lat, lng, m.latitude, m.longitude) : null;
+    results.push({
+      kind: 'merchant',
+      key: `merchant-${m.id}`,
+      match_score: score,
+      distance_km,
+      ...m,
+    });
+  }
+
+  for (const b of brandRows) {
+    const score = scoreSearchMatch(
+      trimmedQ,
+      [b.brand_name, b.title],
+      [b.coupon_code],
+      [b.description, b.terms],
+    );
+    if (score <= 0) continue;
+    results.push({
+      kind: 'brand',
+      key: `brand-${b.id}`,
+      match_score: score,
+      distance_km: null,
+      ...b,
+    });
+  }
+
+  results.sort((a, b) => {
+    if (b.match_score !== a.match_score) return b.match_score - a.match_score;
+    const distA = a.distance_km ?? 9999;
+    const distB = b.distance_km ?? 9999;
+    if (distA !== distB) return distA - distB;
+    return (b.id || 0) - (a.id || 0);
+  });
+
+  return res.json({
+    success: 1,
+    status: 'success',
+    data: results,
   });
 });
 

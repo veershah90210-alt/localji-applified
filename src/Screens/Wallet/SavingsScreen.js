@@ -62,7 +62,7 @@ const SavingsScreen = props => {
   return (
     <View style={[styles.container, { backgroundColor: t.background }]}>
       <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
-      <CustomHeader title="Total Savings" subtitle="VERIFIED REDEMPTIONS" />
+      <CustomHeader title="Total Savings" onBack={() => props.navigation.goBack()} />
 
       {(!savings_loaded || savings_loading) && !refreshing && !(savings_summary?.history?.length) ? (
         <Loader />

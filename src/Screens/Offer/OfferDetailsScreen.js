@@ -155,7 +155,6 @@ const OfferDetailsScreen = props => {
       <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title="Deal Details"
-        subtitle="VERIFIED LOCAL OFFER"
         onBack={() => props.navigation.goBack()}
       />
 

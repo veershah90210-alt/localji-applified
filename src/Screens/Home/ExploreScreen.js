@@ -67,7 +67,7 @@ const ScalePressable = ({ children, onPress, style }) => {
   );
 };
 
-const OfferFeedCard = React.memo(({ item, onPress, t, isTopPick = false }) => {
+const OfferFeedCard = React.memo(({ item, onPress, t }) => {
   const discountLabel =
     item?.discount_type === 'percentage'
       ? `${item.discount_value}% OFF`
@@ -89,78 +89,45 @@ const OfferFeedCard = React.memo(({ item, onPress, t, isTopPick = false }) => {
         style={[
           styles.feedCard,
           { backgroundColor: t.surface, borderColor: t.border },
-          isTopPick && { borderColor: t.gold },
         ]}>
-        <View
-          style={[
-            styles.feedImgWrap,
-            { backgroundColor: t.surfaceLight },
-            isTopPick && styles.feedHeroImgWrap,
-          ]}>
+        <View style={[styles.feedImgWrap, { backgroundColor: t.surfaceLight }]}>
           <Image
             source={{ uri: getOfferImageUri(item) }}
             style={styles.thumbImg}
             resizeMode="cover"
           />
-          <LinearGradient
-            colors={['rgba(0, 0, 0, 0.04)', 'rgba(11, 13, 18, 0.72)']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0, y: 1 }}
-            style={styles.heroScrim}
-          />
-          {isTopPick ? (
-            <>
-              <View style={styles.topPickGlassBadge}>
-                <Ionicons name="sparkles" size={11} color="#FC8019" />
-                <Text style={styles.topPickGlassText}>TOP PICK</Text>
-              </View>
-              <View style={[styles.discountRibbonHero, { backgroundColor: t.gold }]}>
-                <Text style={styles.discountBadgeText}>{discountLabel}</Text>
-              </View>
-            </>
-          ) : (
-            <View style={[styles.discountBadge, { backgroundColor: t.gold }]}>
-              <Text style={styles.discountBadgeText}>{discountLabel}</Text>
-            </View>
-          )}
-          {item?.distance_km !== null && item?.distance_km !== undefined ? (
-            <View style={styles.distanceBadge}>
-              <LocaljiIcon name="location" size={10} inkColor="#FFFFFF" accentColor="#FFFFFF" />
-              <Text style={styles.distanceBadgeText}>{item.distance_km} km</Text>
-            </View>
-          ) : null}
         </View>
 
         <View style={styles.feedBody}>
-          <View style={styles.feedTextCol}>
-            <Text
-              style={[
-                styles.feedTitle,
-                { color: t.textWhite },
-                isTopPick && styles.feedHeroTitle,
-              ]}
-              numberOfLines={1}
-              ellipsizeMode="tail">
-              {item?.title || 'Local Offer'}
-            </Text>
-            <Text style={[styles.feedMeta, { color: t.textMuted }]} numberOfLines={1} ellipsizeMode="tail">
-              {metaParts.join(' • ')}
-            </Text>
+          <View style={styles.feedBadgeRow}>
+            <View style={[styles.discountBadge, { backgroundColor: t.gold }]}>
+              <Text style={styles.discountBadgeText}>{discountLabel}</Text>
+            </View>
+            {item?.category_name ? (
+              <Text style={[styles.feedCatText, { color: t.textMuted }]} numberOfLines={1}>
+                {item.category_name}
+              </Text>
+            ) : null}
           </View>
-          <View
-            style={[
-              styles.feedCtaPill,
-              isTopPick
-                ? { backgroundColor: t.gold, borderColor: t.gold }
-                : { backgroundColor: t.goldFaint, borderColor: t.gold },
-            ]}>
-            <Text
-              style={[
-                styles.feedCtaText,
-                { color: isTopPick ? '#FFFFFF' : t.gold },
-              ]}>
-              {isTopPick ? 'Claim Deal' : 'View Deal'}
-            </Text>
+
+          <Text
+            style={[styles.feedTitle, { color: t.textWhite }]}
+            numberOfLines={2}
+            ellipsizeMode="tail">
+            {item?.title || 'Local Offer'}
+          </Text>
+          <Text style={[styles.feedMeta, { color: t.textMuted }]} numberOfLines={1} ellipsizeMode="tail">
+            {metaParts.join(' • ')}
+          </Text>
+
+          <View style={styles.feedFooterRow}>
+            {item?.distance_km !== null && item?.distance_km !== undefined ? (
+              <View style={styles.distanceBadge}>
+                <LocaljiIcon name="location" size={10} inkColor={t.textMuted} accentColor={t.gold} />
+                <Text style={[styles.distanceBadgeText, { color: t.textMuted }]}>{item.distance_km} km</Text>
+              </View>
+            ) : <View />}
+            <Text style={[styles.feedCtaText, { color: t.gold }]}>View Deal →</Text>
           </View>
         </View>
       </View>
@@ -543,11 +510,10 @@ const ExploreScreen = props => {
                   subtitle="Try adjusting your search or filter options."
                 />
               }
-              renderItem={({ item, index }) => (
+              renderItem={({ item }) => (
                 <OfferFeedCard
                   item={item}
                   t={t}
-                  isTopPick={index === 0 && !query.trim()}
                   onPress={offer =>
                     props.navigation.navigate('OfferDetailsScreen', {
                       offerId: offer.id,
@@ -941,102 +907,69 @@ const styles = StyleSheet.create({
   },
   feedCardWrap: {
     paddingHorizontal: 16,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   feedCard: {
-    borderRadius: 18,
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    borderRadius: 14,
     borderWidth: 1,
-    overflow: 'hidden',
+    padding: 10,
+    gap: 12,
   },
   feedImgWrap: {
-    height: 168,
-    width: '100%',
-    position: 'relative',
-  },
-  feedHeroImgWrap: {
-    height: 204,
-  },
-  heroScrim: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 84,
+    width: 112,
+    height: 114,
+    borderRadius: 10,
+    overflow: 'hidden',
   },
   thumbImg: {
     width: '100%',
     height: '100%',
   },
-  topPickGlassBadge: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
+  feedBadgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(11, 13, 18, 0.72)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
+    gap: 6,
   },
-  topPickGlassText: {
-    fontFamily: fonts.heading,
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 0.7,
-  },
-  discountRibbonHero: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    borderRadius: 10,
+  feedCatText: {
+    fontSize: 11,
+    fontWeight: '600',
+    flex: 1,
   },
   discountBadge: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
     backgroundColor: '#FC8019',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 9,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
   },
   discountBadgeText: {
     fontFamily: fonts.heading,
     color: '#FFFFFF',
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.3,
   },
   distanceBadge: {
-    position: 'absolute',
-    bottom: 10,
-    right: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(11, 13, 18, 0.74)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 9,
+    gap: 3,
   },
   distanceBadgeText: {
     fontFamily: fonts.medium,
-    color: '#FFFFFF',
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   feedBody: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingVertical: 2,
+  },
+  feedFooterRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
+    marginTop: 6,
   },
   feedTextCol: {
     flex: 1,

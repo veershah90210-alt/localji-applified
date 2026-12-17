@@ -14,7 +14,6 @@ const NotificationCard = ({ item, onPress }) => {
       style={[
         styles.card,
         { backgroundColor: t.surface, borderColor: t.border },
-        unread && { borderColor: t.gold, backgroundColor: t.goldFaint },
       ]}
       onPress={() => onPress && onPress(item)}
       activeOpacity={0.85}>
@@ -26,7 +25,12 @@ const NotificationCard = ({ item, onPress }) => {
           style={styles.icon}
         />
         <View style={styles.content}>
-          <Text style={[styles.title, { color: t.textWhite }]}>{item?.title}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={[styles.title, { color: t.textWhite, flex: 1 }]}>{item?.title}</Text>
+            {unread ? (
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.gold }} />
+            ) : null}
+          </View>
           <Text style={[styles.body, { color: t.textSecondary }]}>{item?.body}</Text>
           <Text style={[styles.date, { color: t.textMuted }]}>{formatDate(item?.created_at)}</Text>
         </View>

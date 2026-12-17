@@ -186,7 +186,6 @@ const MerchantProfileScreen = props => {
       <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title="Merchant Store"
-        subtitle="LOCAL PARTNER"
         onBack={() => props.navigation.goBack()}
       />
       {(merchant_detail_loading && !refreshing) || !merchant ? (

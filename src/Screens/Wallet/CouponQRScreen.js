@@ -135,7 +135,6 @@ const CouponQRScreen = props => {
       <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title="QR Pass"
-        subtitle="SHOW AT CHECKOUT"
         onBack={() => props.navigation.goBack()}
       />
 

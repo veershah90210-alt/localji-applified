@@ -44,7 +44,6 @@ const AdminCategoriesScreen = props => {
       <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
       <CustomHeader
         title="Categories"
-        subtitle="MASTER TAXONOMY"
         onBack={() => props.navigation.goBack()}
       />
 
