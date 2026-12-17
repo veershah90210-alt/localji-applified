@@ -122,6 +122,50 @@ function runMigrations(db = getDb()) {
     delLegacyMerchant.run(name);
   }
   db.exec('DELETE FROM merchants WHERE category_id IS NULL OR category_id NOT IN (SELECT id FROM categories)');
+
+  const campTable = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'coupon_campaigns'")
+    .get();
+  if (campTable?.sql && campTable.sql.includes('total_limit > 0')) {
+    db.exec('PRAGMA foreign_keys = OFF;');
+    db.exec(`
+      BEGIN IMMEDIATE;
+      CREATE TABLE coupon_campaigns_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        merchant_id INTEGER NOT NULL REFERENCES merchants(id) ON DELETE CASCADE,
+        offer_id INTEGER REFERENCES offers(id) ON DELETE SET NULL,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        discount_type TEXT NOT NULL CHECK (discount_type IN ('percentage', 'fixed')),
+        discount_value REAL NOT NULL CHECK (discount_value > 0),
+        min_purchase REAL NOT NULL DEFAULT 0 CHECK (min_purchase >= 0),
+        max_discount REAL CHECK (max_discount IS NULL OR max_discount >= 0),
+        total_limit INTEGER NOT NULL DEFAULT 0 CHECK (total_limit >= 0),
+        issued_count INTEGER NOT NULL DEFAULT 0 CHECK (issued_count >= 0 AND (total_limit = 0 OR issued_count <= total_limit)),
+        per_user_limit INTEGER NOT NULL DEFAULT 1 CHECK (per_user_limit >= 1),
+        valid_from TEXT NOT NULL,
+        valid_until TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('draft', 'active', 'paused', 'expired', 'removed')) DEFAULT 'active',
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      INSERT INTO coupon_campaigns_new (
+        id, merchant_id, offer_id, title, description, discount_type, discount_value,
+        min_purchase, max_discount, total_limit, issued_count, per_user_limit,
+        valid_from, valid_until, status, created_at
+      )
+      SELECT
+        id, merchant_id, offer_id, title, description, discount_type, discount_value,
+        min_purchase, max_discount, total_limit, issued_count, per_user_limit,
+        valid_from, valid_until, status, created_at
+      FROM coupon_campaigns;
+      DROP TABLE coupon_campaigns;
+      ALTER TABLE coupon_campaigns_new RENAME TO coupon_campaigns;
+      CREATE INDEX IF NOT EXISTS idx_campaigns_merchant_status ON coupon_campaigns(merchant_id, status);
+      COMMIT;
+    `);
+    db.exec('PRAGMA foreign_keys = ON;');
+  }
+
   db.exec('UPDATE coupon_campaigns SET total_limit = 0 WHERE total_limit > 0');
 }
 

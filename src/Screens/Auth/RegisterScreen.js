@@ -16,7 +16,7 @@ import CustomButton from '../../Component/CustomButton';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import LocaljiLogo from '../../Component/LocaljiLogo';
 import LocaljiIcon from '../../Component/LocaljiIcon';
-import { isValidEmail, isValidMobile, isNonEmpty } from '../../Utils/validation';
+import { isValidEmail, isValidMobile, isNonEmpty, isStrongPassword } from '../../Utils/validation';
 import { fonts } from '../../Utils/typography';
 
 const RegisterScreen = props => {
@@ -54,11 +54,11 @@ const RegisterScreen = props => {
       });
       return;
     }
-    if (password.trim().length < 6) {
+    if (!isStrongPassword(password)) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
         title: 'Weak Password',
-        textBody: 'Password must be at least 6 characters.',
+        textBody: 'Password must be at least 6 characters with at least 1 number and 1 symbol.',
       });
       return;
     }
@@ -164,7 +164,7 @@ const RegisterScreen = props => {
           />
           <CustomInput
             label="Password *"
-            placeholder="Minimum 6 characters"
+            placeholder="Min. 6 chars, 1 number & 1 symbol"
             value={password}
             onChangeText={setPassword}
             icon="lock-closed-outline"

@@ -77,6 +77,28 @@ describe('Authentication & Security', () => {
     expect(res.status).toBe(409);
   });
 
+  test('Rejects weak password without number and symbol', async () => {
+    const noSym = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        name: 'Weak User',
+        email: 'weak.nosym@localji.in',
+        phone: '9888888890',
+        password: 'Password123',
+      });
+    expect(noSym.status).toBe(400);
+
+    const noNum = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        name: 'Weak User 2',
+        email: 'weak.nonum@localji.in',
+        phone: '9888888891',
+        password: 'Password@',
+      });
+    expect(noNum.status).toBe(400);
+  });
+
   test('Rejects invalid login credentials', async () => {
     const res = await request(app)
       .post('/api/v1/auth/login')

@@ -2,6 +2,7 @@ import {
   isValidEmail,
   isValidMobile,
   isNonEmpty,
+  isStrongPassword,
   formatCurrency,
 } from '../src/Utils/validation';
 
@@ -24,5 +25,13 @@ describe('Validation & Formatting Helpers', () => {
   test('formatCurrency formats INR values', () => {
     expect(formatCurrency(100)).toBe('₹100');
     expect(formatCurrency(45.5)).toBe('₹45.50');
+  });
+
+  test('isStrongPassword requires length >= 6, at least 1 number and 1 symbol', () => {
+    expect(isStrongPassword('Pass@1')).toBe(true);
+    expect(isStrongPassword('Customer@123')).toBe(true);
+    expect(isStrongPassword('Password123')).toBe(false);
+    expect(isStrongPassword('Password@')).toBe(false);
+    expect(isStrongPassword('Pa@1')).toBe(false);
   });
 });

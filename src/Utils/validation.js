@@ -12,6 +12,11 @@ export const isNonEmpty = val => {
   return String(val || '').trim().length > 0;
 };
 
+export const isStrongPassword = val => {
+  const str = String(val || '').trim();
+  return str.length >= 6 && /\d/.test(str) && /[^A-Za-z0-9\s]/.test(str);
+};
+
 export const formatCurrency = amount => {
   const num = Number(amount || 0);
   if (Number.isNaN(num)) {

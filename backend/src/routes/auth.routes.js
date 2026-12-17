@@ -120,6 +120,11 @@ function permanentlyDeleteUser(tx, userId) {
   tx.prepare('DELETE FROM users WHERE id = ?').run(userId);
 }
 
+function isStrongPassword(password) {
+  const str = String(password || '').trim();
+  return str.length >= 6 && /\d/.test(str) && /[^A-Za-z0-9\s]/.test(str);
+}
+
 router.post('/register', (req, res) => {
   const {
     name,
@@ -136,6 +141,13 @@ router.post('/register', (req, res) => {
       success: 0,
       status: 'error',
       message: 'Name, email, phone, and password are required',
+    });
+  }
+  if (!isStrongPassword(password)) {
+    return res.status(400).json({
+      success: 0,
+      status: 'error',
+      message: 'Password must be at least 6 characters and include at least 1 number and 1 symbol',
     });
   }
   const normalizedRole = role === 'merchant' ? 'merchant' : 'customer';
@@ -349,11 +361,11 @@ router.post('/change-password', authenticate, (req, res) => {
   }
   const trimmedCurrent = String(current_password).trim();
   const trimmedNew = String(new_password).trim();
-  if (trimmedNew.length < 6) {
+  if (!isStrongPassword(trimmedNew)) {
     return res.status(400).json({
       success: 0,
       status: 'error',
-      message: 'New password must be at least 6 characters',
+      message: 'New password must be at least 6 characters and include at least 1 number and 1 symbol',
     });
   }
   if (trimmedNew === trimmedCurrent) {

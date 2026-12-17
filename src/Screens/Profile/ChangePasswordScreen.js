@@ -10,7 +10,7 @@ import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import colors from '../../Utils/colors';
-import { isNonEmpty } from '../../Utils/validation';
+import { isNonEmpty, isStrongPassword } from '../../Utils/validation';
 
 const ChangePasswordScreen = props => {
   const { ChangePassword, password_loading } = useLoginContext();
@@ -32,11 +32,11 @@ const ChangePasswordScreen = props => {
       });
       return;
     }
-    if (trimmedNew.length < 6) {
+    if (!isStrongPassword(trimmedNew)) {
       Toast.show({
         type: ALERT_TYPE.WARNING,
         title: 'Weak Password',
-        textBody: 'New password must be at least 6 characters.',
+        textBody: 'Password must be at least 6 characters with at least 1 number and 1 symbol.',
       });
       return;
     }
@@ -79,7 +79,7 @@ const ChangePasswordScreen = props => {
         <View style={[styles.infoBox, { backgroundColor: t.goldFaint, borderColor: t.border }]}>
           <Ionicons name="shield-checkmark-outline" size={20} color={t.gold} />
           <Text style={[styles.infoText, { color: t.textSecondary }]}>
-            Choose a strong password with at least 6 characters that you don't use elsewhere.
+            Choose a strong password with at least 6 characters, 1 number, and 1 symbol that you don't use elsewhere.
           </Text>
         </View>
 
@@ -95,7 +95,7 @@ const ChangePasswordScreen = props => {
           />
           <CustomInput
             label="New Password"
-            placeholder="At least 6 characters"
+            placeholder="Min. 6 chars, 1 number & 1 symbol"
             value={newPassword}
             onChangeText={setNewPassword}
             icon="key-outline"
