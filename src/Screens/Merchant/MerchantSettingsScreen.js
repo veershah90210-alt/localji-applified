@@ -24,6 +24,7 @@ import CustomButton from '../../Component/CustomButton';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import StoreAddressPicker from '../../Component/StoreAddressPicker';
 import CityPickerField from '../../Component/CityPickerField';
+import HighlightsInput from '../../Component/HighlightsInput';
 import colors from '../../Utils/colors';
 import { parseMerchantImages } from '../../Utils/media';
 import { requestCameraPermission, requestStoragePermission } from '../../Utils/permissions';
@@ -67,7 +68,6 @@ const MerchantSettingsScreen = props => {
   );
   const [city, setCity] = useState(merchant_profile?.city || '');
   const [address, setAddress] = useState(merchant_profile?.address || '');
-  const [landmark, setLandmark] = useState(merchant_profile?.landmark || '');
   const [latitude, setLatitude] = useState(merchant_profile?.latitude ?? null);
   const [longitude, setLongitude] = useState(merchant_profile?.longitude ?? null);
   const [googlePlaceId, setGooglePlaceId] = useState(merchant_profile?.google_place_id || '');
@@ -105,7 +105,6 @@ const MerchantSettingsScreen = props => {
     setBusinessName(merchant_profile?.business_name || '');
     setCity(merchant_profile?.city || '');
     setAddress(merchant_profile?.address || '');
-    setLandmark(merchant_profile?.landmark || '');
     setLatitude(merchant_profile?.latitude ?? null);
     setLongitude(merchant_profile?.longitude ?? null);
     setGooglePlaceId(merchant_profile?.google_place_id || '');
@@ -206,20 +205,11 @@ const MerchantSettingsScreen = props => {
 
   const handleSaveProfile = () => {
     if (!isOwner) return;
-    if (addressSource === 'manual' && !landmark.trim()) {
-      Toast.show({
-        type: ALERT_TYPE.WARNING,
-        title: 'Landmark Required',
-        textBody: 'Please enter a nearby landmark when adding address manually.',
-      });
-      return;
-    }
     UpdateMerchantProfile(
       {
         business_name: businessName.trim(),
         city: city.trim(),
         address: address.trim(),
-        landmark: landmark.trim(),
         google_place_id: googlePlaceId,
         address_source: addressSource,
         ...(latitude !== null && longitude !== null ? { latitude, longitude } : {}),
@@ -446,11 +436,9 @@ const MerchantSettingsScreen = props => {
                 autoCapitalize="none"
                 editable={isOwner}
               />
-              <CustomInput
-                label="Highlights & Amenities (separate with •)"
+              <HighlightsInput
                 value={highlights}
-                onChangeText={setHighlights}
-                placeholder="e.g. Outdoor seating • Free Wi-Fi • Pet-friendly"
+                onChange={setHighlights}
                 editable={isOwner}
               />
               <CustomInput

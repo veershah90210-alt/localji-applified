@@ -14,7 +14,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
-import Svg, { Defs, RadialGradient, Stop, Circle } from 'react-native-svg';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useLoginContext } from '../../context/login_context';
@@ -25,6 +24,7 @@ import CustomButton from '../../Component/CustomButton';
 import LocaljiLogo from '../../Component/LocaljiLogo';
 import LocaljiIcon from '../../Component/LocaljiIcon';
 import colors from '../../Utils/colors';
+import { fonts } from '../../Utils/typography';
 
 const PROFILE_ICON_MAP = {
   'person-outline': 'edit',
@@ -33,7 +33,6 @@ const PROFILE_ICON_MAP = {
   'help-circle-outline': 'help',
   'log-out-outline': 'logout',
 };
-import { fonts } from '../../Utils/typography';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 
@@ -384,15 +383,15 @@ const ProfileScreen = props => {
         {(staff_invitations || []).length > 0 ? (
           <GlassCard peach style={styles.inviteCard}>
             <View style={styles.inviteHeader}>
-              <Ionicons name="briefcase-outline" size={18} color="#FF6200" />
-              <Text style={styles.inviteHeading}>
+              <Ionicons name="briefcase-outline" size={18} color={t.gold} />
+              <Text style={[styles.inviteHeading, { color: t.gold }]}>
                 PENDING STAFF INVITATIONS ({staff_invitations.length})
               </Text>
             </View>
             {staff_invitations.map(inv => (
-              <View key={inv.id} style={styles.inviteItem}>
-                <Text style={styles.inviteBiz}>{inv.business_name}</Text>
-                <Text style={styles.inviteMeta}>
+              <View key={inv.id} style={[styles.inviteItem, { borderTopColor: t.border }]}>
+                <Text style={[styles.inviteBiz, { color: t.textWhite }]}>{inv.business_name}</Text>
+                <Text style={[styles.inviteMeta, { color: t.textMuted }]}>
                   Role: {inv.role_title} ({inv.role_tier === 'manager' ? 'Manager' : 'Staff'}) • Invited by{' '}
                   {inv.invited_by_name || 'Owner'}
                 </Text>
@@ -417,7 +416,7 @@ const ProfileScreen = props => {
         ) : null}
 
         {/* Grouped Settings: Account */}
-        <Text style={styles.sectionTitle}>ACCOUNT</Text>
+        <Text style={[styles.sectionTitle, { color: t.textMuted }]}>ACCOUNT</Text>
         <GlassCard style={styles.groupCard}>
           {renderSettingRow({
             icon: 'person-outline',
@@ -490,7 +489,7 @@ const ProfileScreen = props => {
         </GlassCard>
 
         {/* Grouped Settings: Support */}
-        <Text style={styles.sectionTitle}>SUPPORT</Text>
+        <Text style={[styles.sectionTitle, { color: t.textMuted }]}>SUPPORT</Text>
         <GlassCard style={styles.groupCard}>
           {renderSettingRow({
             icon: 'help-circle-outline',
@@ -653,6 +652,8 @@ const styles = StyleSheet.create({
   },
   avatarHaloOuter: {
     position: 'relative',
+    width: 96,
+    height: 96,
     marginBottom: 12,
   },
   avatarRing: {
@@ -667,8 +668,9 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   avatarInner: {
-    flex: 1,
-    borderRadius: 45,
+    width: '100%',
+    height: '100%',
+    borderRadius: 48,
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',

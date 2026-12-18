@@ -47,6 +47,9 @@ router.post('/register', authenticate, (req, res) => {
     contact_number,
     email,
     website = '',
+    opening_hours = '',
+    highlights = '',
+    price_range = '',
     verification_info = '',
     images = [],
   } = req.body || {};
@@ -155,8 +158,9 @@ router.post('/register', authenticate, (req, res) => {
         `INSERT INTO merchants (
           owner_user_id, business_name, category_id, description, address, landmark,
           google_place_id, address_source, city, latitude, longitude, contact_number,
-          email, website, verification_info, images_json, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+          email, website, opening_hours, highlights, price_range, verification_info,
+          images_json, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
       )
       .run(
         req.user.id,
@@ -173,6 +177,9 @@ router.post('/register', authenticate, (req, res) => {
         String(contact_number).trim(),
         String(email).trim().toLowerCase(),
         String(website).trim(),
+        String(opening_hours).trim(),
+        String(highlights).trim(),
+        String(price_range).trim(),
         String(verification_info).trim(),
         JSON.stringify(validImages),
       );

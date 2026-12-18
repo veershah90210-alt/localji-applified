@@ -22,6 +22,7 @@ import CustomButton from '../../Component/CustomButton';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import StoreAddressPicker from '../../Component/StoreAddressPicker';
 import CityPickerField from '../../Component/CityPickerField';
+import HighlightsInput from '../../Component/HighlightsInput';
 import LocaljiIcon, { getCategorySvgIconName } from '../../Component/LocaljiIcon';
 import colors from '../../Utils/colors';
 import { requestCameraPermission, requestStoragePermission } from '../../Utils/permissions';
@@ -43,7 +44,6 @@ const MerchantRegisterScreen = props => {
   const [businessName, setBusinessName] = useState('');
   const [categoryId, setCategoryId] = useState(1);
   const [address, setAddress] = useState('');
-  const [landmark, setLandmark] = useState('');
   const [city, setCity] = useState('');
   const [latitude, setLatitude] = useState(null);
   const [longitude, setLongitude] = useState(null);
@@ -52,6 +52,9 @@ const MerchantRegisterScreen = props => {
   const [contactNumber, setContactNumber] = useState('');
   const [email, setEmail] = useState('');
   const [website, setWebsite] = useState('');
+  const [openingHours, setOpeningHours] = useState('');
+  const [priceRange, setPriceRange] = useState('');
+  const [highlights, setHighlights] = useState('');
   const [description, setDescription] = useState('');
   const [verificationInfo, setVerificationInfo] = useState('');
   const [selectedImages, setSelectedImages] = useState([]);
@@ -212,7 +215,6 @@ const MerchantRegisterScreen = props => {
         business_name: businessName.trim(),
         category_id: categoryId,
         address: address.trim(),
-        landmark: landmark.trim(),
         google_place_id: googlePlaceId,
         address_source: addressSource,
         city: city.trim() || 'Bengaluru',
@@ -220,6 +222,9 @@ const MerchantRegisterScreen = props => {
         contact_number: contactNumber.trim(),
         email: email.trim().toLowerCase(),
         website: website.trim(),
+        opening_hours: openingHours.trim(),
+        price_range: priceRange.trim(),
+        highlights: highlights.trim(),
         description: description.trim(),
         verification_info: verificationInfo.trim(),
         images: selectedImages,
@@ -312,6 +317,25 @@ const MerchantRegisterScreen = props => {
             onChangeText={setDescription}
             multiline
             numberOfLines={3}
+          />
+
+          <CustomInput
+            label="Opening Hours (Optional)"
+            placeholder="e.g. Mon–Sun: 10:00 AM – 10:00 PM"
+            value={openingHours}
+            onChangeText={setOpeningHours}
+          />
+
+          <CustomInput
+            label="Price Range (Optional)"
+            placeholder="e.g. ₹₹ • ₹800 for two"
+            value={priceRange}
+            onChangeText={setPriceRange}
+          />
+
+          <HighlightsInput
+            value={highlights}
+            onChange={setHighlights}
           />
         </View>
 

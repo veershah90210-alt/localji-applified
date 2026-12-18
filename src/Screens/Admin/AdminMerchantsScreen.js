@@ -303,7 +303,7 @@ const AdminMerchantsScreen = props => {
               <DetailRow
                 icon="location-outline"
                 label="Address & City"
-                value={[selectedMerchant?.address, selectedMerchant?.landmark, selectedMerchant?.city]
+                value={[selectedMerchant?.address, selectedMerchant?.city]
                   .filter(Boolean)
                   .join(', ')}
                 t={t}

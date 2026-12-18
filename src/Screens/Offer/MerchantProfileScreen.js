@@ -304,7 +304,6 @@ const MerchantProfileScreen = props => {
               <View style={{ flex: 1 }}>
                 <Text style={[styles.infoText, { color: t.textSecondary }]}>
                   {merchant.address}
-                  {merchant.landmark ? `\nLandmark: ${merchant.landmark}` : ''}
                 </Text>
                 {merchant.latitude && merchant.longitude ? (
                   <View style={styles.mapsLinkRow}>

@@ -131,7 +131,7 @@ const SearchScreen = props => {
         trimmed,
         [m.business_name],
         [m.category_name, m.highlights],
-        [m.description, m.address, m.landmark, m.city],
+        [m.description, m.address, m.city],
       );
       if (score > 0) {
         byKey.set(key, { kind: 'merchant', key, match_score: score, ...m });

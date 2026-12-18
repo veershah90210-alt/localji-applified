@@ -934,4 +934,44 @@ describe('Profile Enhancements, Merchant Photos & Password Change', () => {
       expect(items[i - 1].match_score).toBeGreaterThanOrEqual(items[i].match_score);
     }
   });
+
+  test('POST /merchant/register persists opening_hours, price_range, highlights, and landmark', async () => {
+    const custRes = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        name: 'Full Details Owner',
+        email: 'fulldetails@localji.in',
+        phone: '9333333331',
+        password: 'Password@123',
+      });
+    expect(custRes.status).toBe(201);
+
+    const merchRes = await request(app)
+      .post('/api/v1/merchant/register')
+      .set('Authorization', `Bearer ${custRes.body.data.token}`)
+      .send({
+        business_name: 'Full Details Bistro',
+        category_id: 1,
+        description: 'Artisanal coffee and brunch',
+        address: '42 Indiranagar 100ft Rd',
+        landmark: 'Opposite Metro Pillar 64',
+        address_source: 'map_pin',
+        city: 'Bengaluru',
+        latitude: 12.9784,
+        longitude: 77.6408,
+        contact_number: '9333333331',
+        email: 'bistro@localji.in',
+        website: 'https://bistro.localji.in',
+        opening_hours: 'Mon-Sun: 8:00 AM - 10:00 PM',
+        price_range: '₹₹ • ₹700 for two',
+        highlights: 'Outdoor seating • Free Wi-Fi • Pet-friendly',
+        images: ['https://example.com/1.jpg', 'https://example.com/2.jpg'],
+      });
+
+    expect(merchRes.status).toBe(201);
+    expect(merchRes.body.data.opening_hours).toBe('Mon-Sun: 8:00 AM - 10:00 PM');
+    expect(merchRes.body.data.price_range).toBe('₹₹ • ₹700 for two');
+    expect(merchRes.body.data.highlights).toBe('Outdoor seating • Free Wi-Fi • Pet-friendly');
+    expect(merchRes.body.data.landmark).toBe('Opposite Metro Pillar 64');
+  });
 });
