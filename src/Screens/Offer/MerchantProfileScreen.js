@@ -130,7 +130,11 @@ const MerchantProfileScreen = props => {
           setReviewModal(false);
           setEditingReview(null);
           setComment('');
-          await FetchMerchantDetail(merchant.id, props);
+          await FetchMerchantDetail(
+            merchant.id,
+            { lat: selected_location?.latitude, lng: selected_location?.longitude },
+            props,
+          );
         }
       } catch (err) {
         Toast.show({
@@ -150,7 +154,11 @@ const MerchantProfileScreen = props => {
     );
     setReviewModal(false);
     setComment('');
-    await FetchMerchantDetail(merchant.id, props);
+    await FetchMerchantDetail(
+      merchant.id,
+      { lat: selected_location?.latitude, lng: selected_location?.longitude },
+      props,
+    );
   };
 
   const handleConfirmDeleteReview = async () => {
@@ -168,7 +176,11 @@ const MerchantProfileScreen = props => {
           textBody: 'Your review has been removed.',
         });
         setDeleteTarget(null);
-        await FetchMerchantDetail(merchant.id, props);
+        await FetchMerchantDetail(
+          merchant.id,
+          { lat: selected_location?.latitude, lng: selected_location?.longitude },
+          props,
+        );
       }
     } catch (err) {
       Toast.show({
@@ -357,12 +369,39 @@ const MerchantProfileScreen = props => {
               </View>
             ) : null}
             {merchant.website ? (
-              <View style={styles.detailItem}>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                style={styles.detailItem}
+                onPress={async () => {
+                  const raw = String(merchant.website || '').trim();
+                  if (!raw) return;
+                  triggerSelectionHaptic();
+                  const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+                  try {
+                    await Linking.openURL(url);
+                  } catch (_err) {
+                    Toast.show({
+                      type: ALERT_TYPE.WARNING,
+                      title: 'Unable to Open Website',
+                      textBody: 'Could not open this website link on your device.',
+                    });
+                  }
+                }}>
                 <View style={[styles.detailIconCircle, { backgroundColor: t.goldFaint }]}>
                   <Ionicons name="globe-outline" size={16} color={t.gold} />
                 </View>
-                <Text style={[styles.infoText, { color: t.gold }]}>{merchant.website}</Text>
-              </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.infoText, { color: t.gold }]} numberOfLines={1}>
+                    {merchant.website}
+                  </Text>
+                  <View style={styles.mapsLinkRow}>
+                    <Ionicons name="open-outline" size={12} color={t.textWhite} />
+                    <Text style={[styles.mapsLinkText, { color: t.textWhite }]}>
+                      Visit Website
+                    </Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
             ) : null}
           </View>
 
@@ -402,7 +441,9 @@ const MerchantProfileScreen = props => {
 
           <View style={styles.reviewsHeader}>
             <Text style={[styles.sectionTitle, { color: t.gold }]}>Customer Reviews</Text>
-            <TouchableOpacity onPress={openNewReview}>
+            <TouchableOpacity
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={openNewReview}>
               <Text style={[styles.writeReview, { color: t.gold }]}>+ Write Review</Text>
             </TouchableOpacity>
           </View>
@@ -484,6 +525,7 @@ const MerchantProfileScreen = props => {
       <Modal visible={Boolean(previewUri)} transparent animationType="fade">
         <View style={[styles.previewOverlay, { backgroundColor: t.overlay }]}>
           <TouchableOpacity
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             style={styles.previewClose}
             onPress={() => setPreviewUri(null)}>
             <Ionicons name="close-circle" size={34} color="#FFFFFF" />

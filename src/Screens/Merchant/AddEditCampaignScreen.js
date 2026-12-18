@@ -233,7 +233,7 @@ const AddEditCampaignScreen = props => {
         min_purchase: minPur,
         max_discount: maxDisc,
         total_limit: 0,
-        per_user_limit: 1,
+        per_user_limit: existing?.per_user_limit ?? 1,
         valid_from: fromIso,
         valid_until: untilIso,
       },

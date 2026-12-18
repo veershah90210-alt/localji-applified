@@ -10,12 +10,14 @@ import {
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useLoginContext } from '../../context/login_context';
+import { useBasicContext } from '../../context/basic_context';
 import CustomHeader from '../../Component/CustomHeader';
 import CustomInput from '../../Component/CustomInput';
 import CustomButton from '../../Component/CustomButton';
 import KeyboardAwareContainer from '../../Component/KeyboardAwareContainer';
 import LocaljiLogo from '../../Component/LocaljiLogo';
 import LocaljiIcon from '../../Component/LocaljiIcon';
+import colors from '../../Utils/colors';
 import { isValidEmail, isValidMobile, isNonEmpty, isStrongPassword } from '../../Utils/validation';
 import { fonts } from '../../Utils/typography';
 
@@ -28,6 +30,8 @@ const RegisterScreen = props => {
   const [role, setRole] = useState('customer');
 
   const { RegisterUser, register_loading } = useLoginContext();
+  const { theme } = useBasicContext();
+  const t = theme || colors;
 
   const handleRegister = async () => {
     if (!isNonEmpty(name)) {
@@ -76,8 +80,8 @@ const RegisterScreen = props => {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
+    <View style={[styles.container, { backgroundColor: t.background }]}>
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title="Create Account"
         subtitle="LOCALJI"
@@ -86,17 +90,17 @@ const RegisterScreen = props => {
       <KeyboardAwareContainer
         contentContainerStyle={styles.scroll}
         keyboardVerticalOffset={72}>
-        <View style={styles.heroRow}>
-          <LocaljiLogo size={42} showWordmark color="#FC8019" />
+        <View style={[styles.heroRow, { backgroundColor: t.surface, borderColor: t.border }]}>
+          <LocaljiLogo size={42} showWordmark color={t.gold} />
           <View style={styles.heroTextWrap}>
-            <Text style={styles.heroTitle}>Save at neighborhood stores</Text>
-            <Text style={styles.heroSub}>
+            <Text style={[styles.heroTitle, { color: t.textWhite }]}>Save at neighborhood stores</Text>
+            <Text style={[styles.heroSub, { color: t.textMuted }]}>
               Claim QR coupons for cafes, salons, dining, and retail near you.
             </Text>
           </View>
         </View>
 
-        <Text style={styles.sectionLabel}>I AM JOINING AS</Text>
+        <Text style={[styles.sectionLabel, { color: t.textMuted }]}>I AM JOINING AS</Text>
         <View style={styles.roleRow}>
           {[
             {
@@ -117,9 +121,18 @@ const RegisterScreen = props => {
               <TouchableOpacity
                 key={item.key}
                 activeOpacity={0.85}
-                style={[styles.roleCard, active && styles.roleCardActive]}
+                style={[
+                  styles.roleCard,
+                  { backgroundColor: t.surface, borderColor: t.border },
+                  active && { backgroundColor: t.goldFaint, borderColor: t.gold },
+                ]}
                 onPress={() => setRole(item.key)}>
-                <View style={[styles.roleIconBox, active && styles.roleIconBoxActive]}>
+                <View
+                  style={[
+                    styles.roleIconBox,
+                    { backgroundColor: t.goldFaint },
+                    active && { backgroundColor: t.gold },
+                  ]}>
                   <LocaljiIcon
                     name={item.key === 'customer' ? 'customer' : 'business'}
                     size={20}
@@ -127,16 +140,16 @@ const RegisterScreen = props => {
                     accentColor={active ? '#FFFFFF' : undefined}
                   />
                 </View>
-                <Text style={[styles.roleTitle, active && styles.roleTitleActive]}>
+                <Text style={[styles.roleTitle, { color: t.textWhite }, active && { color: t.gold, fontWeight: '800' }]}>
                   {item.label}
                 </Text>
-                <Text style={styles.roleDesc}>{item.desc}</Text>
+                <Text style={[styles.roleDesc, { color: t.textMuted }]}>{item.desc}</Text>
               </TouchableOpacity>
             );
           })}
         </View>
 
-        <View style={styles.formCard}>
+        <View style={[styles.formCard, { backgroundColor: t.surface, borderColor: t.border }]}>
           <CustomInput
             label="Full Name *"
             placeholder="e.g., Aarav Sharma"
@@ -187,9 +200,9 @@ const RegisterScreen = props => {
           activeOpacity={0.75}
           style={styles.footerLink}
           onPress={() => props.navigation.goBack()}>
-          <Text style={styles.footerText}>
+          <Text style={[styles.footerText, { color: t.textMuted }]}>
             Already have an account?{' '}
-            <Text style={styles.footerHighlight}>Sign In</Text>
+            <Text style={[styles.footerHighlight, { color: t.gold }]}>Sign In</Text>
           </Text>
         </TouchableOpacity>
       </KeyboardAwareContainer>

@@ -26,6 +26,7 @@ const CustomHeader = ({
         {onBack ? (
           <TouchableOpacity
             activeOpacity={0.75}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={[styles.iconBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
             onPress={onBack}>
             <Ionicons name="arrow-back" size={20} color={t.textWhite} />
@@ -48,6 +49,7 @@ const CustomHeader = ({
         {rightIcon ? (
           <TouchableOpacity
             activeOpacity={0.75}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={[styles.iconBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
             onPress={onRightPress}>
             {rightIcon === 'settings-outline' ? (

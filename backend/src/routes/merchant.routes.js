@@ -215,7 +215,7 @@ router.get('/dashboard', authenticate, requireRole('merchant', 'admin'), (req, r
   const campaignStats = db
     .prepare(
       `SELECT COALESCE(SUM(issued_count), 0) AS total_issued,
-              SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active_campaigns
+              SUM(CASE WHEN status = 'active' AND valid_from <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now') AND valid_until >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now') THEN 1 ELSE 0 END) AS active_campaigns
        FROM coupon_campaigns WHERE merchant_id = ?`,
     )
     .get(merchant.id);

@@ -116,7 +116,7 @@ const EditProfileScreen = props => {
 
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title="Edit Profile"
         subtitle="PERSONAL DETAILS"

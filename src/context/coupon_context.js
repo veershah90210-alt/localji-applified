@@ -77,8 +77,8 @@ export const Couponprovider = ({ children }) => {
       if (res.data?.success === 1 || res.data?.status === 'success') {
         dispatch({ type: CLAIM_COUPON_SUCCESS, payload: res.data.data });
         invalidateCache('wallet:');
-        invalidateCache('home:');
-        invalidateCache('search:');
+        invalidateCache('home_v2:');
+        invalidateCache('search_v2:');
         Toast.show({
           type: ALERT_TYPE.SUCCESS,
           title: 'Coupon Claimed!',

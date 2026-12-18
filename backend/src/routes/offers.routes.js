@@ -138,7 +138,7 @@ router.get('/offers/home', optionalAuth, (req, res) => {
     .prepare(
       `SELECT m.id, m.business_name, m.address, m.city, m.latitude, m.longitude, m.followers_count, m.images_json,
               c.name AS category_name,
-              (SELECT COUNT(*) FROM coupon_campaigns cc WHERE cc.merchant_id = m.id AND cc.status = 'active') AS active_campaigns_count
+              (SELECT COUNT(*) FROM coupon_campaigns cc WHERE cc.merchant_id = m.id AND cc.status = 'active' AND cc.valid_from <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now') AND cc.valid_until >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) AS active_campaigns_count
        FROM merchants m
        JOIN users u ON u.id = m.owner_user_id
        LEFT JOIN categories c ON c.id = m.category_id
@@ -500,119 +500,6 @@ router.get('/merchants', optionalAuth, (req, res) => {
   });
 });
 
-router.get('/search', optionalAuth, (req, res) => {
-  const { q = '', city, lat, lng } = req.query;
-  const trimmedQ = String(q || '').trim();
-  if (!trimmedQ) {
-    return res.json({ success: 1, status: 'success', data: [] });
-  }
-
-  const db = getDb();
-  const hasExplicitCity = city && String(city).trim() !== '' && city !== 'Nearby (GPS)';
-  const cityLower = hasExplicitCity ? String(city).trim().toLowerCase() : '';
-
-  const offerRows = db.prepare(baseOfferQuery()).all();
-  const merchantRows = db
-    .prepare(
-      `SELECT m.*, c.name AS category_name,
-              (SELECT COUNT(*) FROM coupon_campaigns cc WHERE cc.merchant_id = m.id AND cc.status = 'active' AND cc.valid_until >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) AS active_campaigns_count
-       FROM merchants m
-       JOIN users u ON u.id = m.owner_user_id
-       LEFT JOIN categories c ON c.id = m.category_id
-       WHERE m.status = 'approved' AND u.is_active = 1`,
-    )
-    .all();
-
-  const nowIso = new Date().toISOString();
-  const brandRows = db
-    .prepare(
-      `SELECT * FROM brand_offers
-       WHERE status = 'active'
-         AND (valid_from IS NULL OR valid_from = '' OR valid_from <= ?)
-         AND (valid_until IS NULL OR valid_until = '' OR valid_until >= ?)`,
-    )
-    .all(nowIso, nowIso);
-
-  const results = [];
-
-  for (const r of offerRows) {
-    const discountStr =
-      r.discount_type === 'percentage'
-        ? `${r.discount_value}% off`
-        : `${r.discount_value || ''} off`;
-    let score = scoreSearchMatch(
-      trimmedQ,
-      [r.title, r.business_name],
-      [r.category_name, r.highlights, discountStr],
-      [r.description, r.terms, r.address, r.landmark, r.city],
-    );
-    if (score <= 0) continue;
-    if (cityLower && String(r.city || '').toLowerCase() === cityLower) {
-      score += 8;
-    }
-    const enriched = enrichOffer(r, lat, lng);
-    results.push({
-      kind: 'offer',
-      key: `offer-${r.id}`,
-      match_score: score,
-      ...enriched,
-    });
-  }
-
-  for (const m of merchantRows) {
-    let score = scoreSearchMatch(
-      trimmedQ,
-      [m.business_name],
-      [m.category_name, m.highlights],
-      [m.description, m.address, m.landmark, m.city],
-    );
-    if (score <= 0) continue;
-    if (cityLower && String(m.city || '').toLowerCase() === cityLower) {
-      score += 8;
-    }
-    const distance_km =
-      lat && lng ? haversineDistanceKm(lat, lng, m.latitude, m.longitude) : null;
-    results.push({
-      kind: 'merchant',
-      key: `merchant-${m.id}`,
-      match_score: score,
-      distance_km,
-      ...m,
-    });
-  }
-
-  for (const b of brandRows) {
-    const score = scoreSearchMatch(
-      trimmedQ,
-      [b.brand_name, b.title],
-      [b.coupon_code],
-      [b.description, b.terms],
-    );
-    if (score <= 0) continue;
-    results.push({
-      kind: 'brand',
-      key: `brand-${b.id}`,
-      match_score: score,
-      distance_km: null,
-      ...b,
-    });
-  }
-
-  results.sort((a, b) => {
-    if (b.match_score !== a.match_score) return b.match_score - a.match_score;
-    const distA = a.distance_km ?? 9999;
-    const distB = b.distance_km ?? 9999;
-    if (distA !== distB) return distA - distB;
-    return (b.id || 0) - (a.id || 0);
-  });
-
-  return res.json({
-    success: 1,
-    status: 'success',
-    data: results,
-  });
-});
-
 router.get('/merchants/following', authenticate, (req, res) => {
   const db = getDb();
   const rows = db
@@ -816,10 +703,39 @@ router.post('/reviews', authenticate, (req, res) => {
   }
   const db = getDb();
   const merchantExists = db
-    .prepare("SELECT id FROM merchants WHERE id = ? AND status = 'approved'")
+    .prepare("SELECT id, owner_user_id FROM merchants WHERE id = ? AND status = 'approved'")
     .get(merchant_id);
   if (!merchantExists) {
     return res.status(404).json({ success: 0, status: 'error', message: 'Merchant not found' });
+  }
+  if (Number(merchantExists.owner_user_id) === Number(req.user.id)) {
+    return res.status(403).json({
+      success: 0,
+      status: 'error',
+      message: 'You cannot review your own business',
+    });
+  }
+  const isStaff = db
+    .prepare(
+      "SELECT 1 FROM merchant_staff WHERE merchant_id = ? AND user_id = ? AND is_active = 1 AND status = 'accepted'",
+    )
+    .get(merchant_id, req.user.id);
+  if (isStaff) {
+    return res.status(403).json({
+      success: 0,
+      status: 'error',
+      message: 'Staff members cannot review their own business',
+    });
+  }
+  const existingReview = db
+    .prepare('SELECT id FROM reviews WHERE merchant_id = ? AND user_id = ?')
+    .get(merchant_id, req.user.id);
+  if (existingReview) {
+    return res.status(409).json({
+      success: 0,
+      status: 'error',
+      message: 'You have already reviewed this business',
+    });
   }
   const info = db
     .prepare('INSERT INTO reviews (merchant_id, user_id, rating, comment) VALUES (?, ?, ?, ?)')

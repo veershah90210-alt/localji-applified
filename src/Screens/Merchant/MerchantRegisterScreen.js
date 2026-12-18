@@ -9,6 +9,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Dropdown } from 'react-native-element-dropdown';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
@@ -38,6 +39,7 @@ const MerchantRegisterScreen = props => {
   } = useBasicContext();
   const { RegisterMerchant, register_merchant_loading } = useMerchantContext();
   const { RefreshProfile } = useLoginContext();
+  const insets = useSafeAreaInsets();
   const t = theme || colors;
   const citySearchTimerRef = useRef(null);
 
@@ -253,14 +255,14 @@ const MerchantRegisterScreen = props => {
 
   return (
     <LinearGradient colors={t.gradient} style={styles.container}>
-      <StatusBar backgroundColor={t.themecolor} barStyle={t.statusBar} />
+      <StatusBar translucent backgroundColor="transparent" barStyle={t.statusBar} />
       <CustomHeader
         title="Create Business"
         subtitle="PARTNER WITH LOCALJI"
         onBack={() => props.navigation.goBack()}
       />
       <KeyboardAwareContainer
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: 40 + insets.bottom }]}
         keyboardVerticalOffset={72}>
         {/* Section 1: Business Identity */}
         <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>
@@ -280,7 +282,7 @@ const MerchantRegisterScreen = props => {
 
           <Text style={[styles.label, { color: t.gold }]}>BUSINESS CATEGORY *</Text>
           <Dropdown
-            style={[styles.dropdown, { backgroundColor: t.background, borderColor: t.border }]}
+            style={[styles.dropdown, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
             placeholderStyle={[styles.dropdownPlaceholder, { color: t.textMuted }]}
             selectedTextStyle={[styles.dropdownText, { color: t.textWhite }]}
             containerStyle={[styles.dropdownContainer, { backgroundColor: t.surface, borderColor: t.border }]}
@@ -552,7 +554,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
     height: 48,
     marginBottom: 14,

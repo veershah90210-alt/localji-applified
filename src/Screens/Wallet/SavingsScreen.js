@@ -82,14 +82,14 @@ const SavingsScreen = props => {
           ListHeaderComponent={
             <View style={styles.summaryWrap}>
               <View style={[styles.summaryCard, { backgroundColor: t.surface, borderColor: t.border }]}>
-                <View style={styles.summaryIconWrap}>
-                  <LocaljiIcon name="total_savings" size={26} accentColor="#1BA672" />
+                <View style={[styles.summaryIconWrap, { backgroundColor: t.surfaceMint }]}>
+                  <LocaljiIcon name="total_savings" size={26} accentColor={t.success} />
                 </View>
-                <Text style={styles.totalLabel}>TOTAL CONFIRMED SAVINGS</Text>
-                <Text style={styles.totalValue}>
+                <Text style={[styles.totalLabel, { color: t.success }]}>TOTAL CONFIRMED SAVINGS</Text>
+                <Text style={[styles.totalValue, { color: t.textWhite }]}>
                   {formatCurrency(savings_summary?.total_saved || 0)}
                 </Text>
-                <Text style={styles.subValue}>
+                <Text style={[styles.subValue, { color: t.textMuted }]}>
                   Across {savings_summary?.redeemed_count || 0} store redemptions
                 </Text>
               </View>

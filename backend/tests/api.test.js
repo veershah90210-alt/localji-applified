@@ -974,4 +974,40 @@ describe('Profile Enhancements, Merchant Photos & Password Change', () => {
     expect(merchRes.body.data.highlights).toBe('Outdoor seating • Free Wi-Fi • Pet-friendly');
     expect(merchRes.body.data.landmark).toBe('Opposite Metro Pillar 64');
   });
+
+  test('POST /reviews rejects self-reviews and duplicate reviews from the same user', async () => {
+    const merchLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'merchant@localji.in', password: 'Merchant@123' });
+    const merchToken = merchLogin.body.data.token;
+    const merchantId = merchLogin.body.data.user.merchant.id;
+
+    const selfRev = await request(app)
+      .post('/api/v1/reviews')
+      .set('Authorization', `Bearer ${merchToken}`)
+      .send({ merchant_id: merchantId, rating: 5, comment: 'Best store!' });
+    expect(selfRev.status).toBe(403);
+
+    const custReg = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        name: 'Reviewer One',
+        email: 'reviewer1@localji.in',
+        phone: '9222222221',
+        password: 'Password@123',
+      });
+    const custToken = custReg.body.data.token;
+
+    const firstRev = await request(app)
+      .post('/api/v1/reviews')
+      .set('Authorization', `Bearer ${custToken}`)
+      .send({ merchant_id: merchantId, rating: 4, comment: 'Great coffee' });
+    expect(firstRev.status).toBe(201);
+
+    const dupRev = await request(app)
+      .post('/api/v1/reviews')
+      .set('Authorization', `Bearer ${custToken}`)
+      .send({ merchant_id: merchantId, rating: 5, comment: 'Spamming again' });
+    expect(dupRev.status).toBe(409);
+  });
 });

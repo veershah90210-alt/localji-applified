@@ -19,7 +19,7 @@ const MerchantCard = ({ item, onPress, compact = false }) => {
       ]}
       onPress={() => onPress && onPress(item)}
       scaleTo={0.98}>
-      <View style={styles.imageWrap}>
+      <View style={[styles.imageWrap, { backgroundColor: t.surfaceLight }]}>
         <FadeImage
           source={{ uri: getMerchantImageUri(item) }}
           style={styles.coverImage}

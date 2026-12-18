@@ -209,6 +209,7 @@ const ProfileScreen = props => {
         </View>
         <TouchableOpacity
           activeOpacity={0.75}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           style={[styles.navIconBtn, { backgroundColor: t.surfaceLight, borderColor: t.border }]}
           onPress={() => props.navigation.navigate('NotificationsScreen')}>
           <LocaljiIcon name="notifications" size={20} />
@@ -259,6 +260,7 @@ const ProfileScreen = props => {
             </View>
             <TouchableOpacity
               activeOpacity={0.85}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={[styles.editBadgeBtn, { borderColor: t.background }]}
               onPress={() => props.navigation.navigate('EditProfileScreen')}>
               <LocaljiIcon name="camera" size={14} inkColor="#FFFFFF" accentColor="#FFFFFF" />

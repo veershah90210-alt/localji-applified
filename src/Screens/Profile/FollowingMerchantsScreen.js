@@ -5,7 +5,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ALERT_TYPE, Toast } from '@sokunsamnang/react-native-alert-notification';
 import { useBasicContext } from '../../context/basic_context';
+import { useLoginContext } from '../../context/login_context';
 import CustomHeader from '../../Component/CustomHeader';
 import MerchantCard from '../../Component/MerchantCard';
 import Loader from '../../Component/Loader';
@@ -15,6 +17,7 @@ import { ACCEPT_HEADER, BASE_URL } from '../../Utils/baseUrl';
 
 const FollowingMerchantsScreen = props => {
   const { theme } = useBasicContext();
+  const { setLogout } = useLoginContext();
   const insets = useSafeAreaInsets();
   const t = theme || colors;
   const [merchants, setMerchants] = useState([]);
@@ -30,15 +33,34 @@ const FollowingMerchantsScreen = props => {
           Authorization: `Bearer ${token}`,
         },
       });
+      if (res.data?.status === 'Token is Expired') {
+        setLogout(props);
+        return;
+      }
       if (res.data?.success === 1) {
         setMerchants(res.data.data || []);
+      } else {
+        Toast.show({
+          type: ALERT_TYPE.DANGER,
+          title: 'Error',
+          textBody: res.data?.message || 'Unable to load followed businesses.',
+        });
       }
     } catch (err) {
       console.log('fetchFollowing error:', err);
+      if (err.response?.data?.status === 'Token is Expired') {
+        setLogout(props);
+        return;
+      }
+      Toast.show({
+        type: ALERT_TYPE.DANGER,
+        title: 'Connection Error',
+        textBody: err.response?.data?.message || 'Unable to load followed businesses.',
+      });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setLogout]);
 
   useFocusEffect(
     useCallback(() => {
